@@ -1,0 +1,54 @@
+# -*- coding: utf-8 -*-
+"""
+Website language resolver services.
+
+Version: 1.0.0
+Author: Timur Kady
+email: kadyevtr@yandex.com
+"""
+
+from __future__ import annotations
+
+import re
+
+
+
+class LanguageResolver:
+    """Resolve configured language codes with a single fallback policy."""
+
+    def __init__(self, fallback_languages: list[str] | tuple[str, ...] = ("en",)) -> None:
+        """Store the normalized fallback language list."""
+        self.language_pattern = re.compile(r"^[a-z]{2}$")
+        self.fallback_languages = self._normalize_fallback_languages(fallback_languages)
+
+    def parse_language_csv(self, language_csv: str | None) -> list[str]:
+        """Parse CSV into sorted unique two-letter lowercase language codes."""
+        unique_languages = self._extract_languages(language_csv)
+        if unique_languages:
+            return unique_languages
+        return list(self.fallback_languages)
+
+    def get_active_languages(self) -> list[str]:
+        """Read singleton site configuration and return active language codes."""
+        from cms.models import SiteConfiguration
+
+        language_csv = SiteConfiguration.get_solo().languages
+        return self.parse_language_csv(language_csv)
+
+    def _normalize_fallback_languages(self, fallback_languages: list[str] | tuple[str, ...]) -> tuple[str, ...]:
+        normalized_languages = self._extract_languages(",".join(fallback_languages))
+        return tuple(normalized_languages) or ("en",)
+
+    def _extract_languages(self, language_csv: str | None) -> list[str]:
+        tokens = []
+        for language_code in (language_csv or "").split(","):
+            normalized_code = language_code.strip().lower()
+            if not normalized_code:
+                continue
+            if not self.language_pattern.match(normalized_code):
+                continue
+            tokens.append(normalized_code)
+        return sorted(set(tokens))
+
+
+#TheEnd

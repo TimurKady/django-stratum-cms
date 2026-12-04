@@ -1,0 +1,56 @@
+{# templates/blocks/why.html #}
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.title|default:'Advantages'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+
+    {% if block.title %}
+      <h2 class="h2 fw-bold mb-4 text-center">{{ block.title|safe }}</h2>
+    {% endif %}
+
+    {% if block.subtitle %}
+      <p class="lead text-center mb-4">{{ block.subtitle|safe }}</p>
+    {% endif %}
+
+    {% if block.text %}
+      <p class="mb-5 mx-5 px-5 text-center">{{ block.text|safe }}</p>
+    {% endif %}
+
+    <div class="row g-4 pt-4">
+
+      {% for item in block.items.all %}
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="card h-100 border rounded-1">
+            <div class="card-body p-4">
+
+              <div class="d-flex gap-3 pb-4">
+                <div class="align-items-center bg-body-secondary d-flex flex-shrink-0 fs-4 justify-content-center rounded-circle" style="width:44px;height:44px;">
+                  {% if item.icon %}
+                    <i class="{{ item.icon }}"></i>
+                  {% endif %}
+                </div>
+
+                {% if item.title %}
+                  <div class="align-content-center fw-bold text-uppercase">
+                    {{ item.title }}
+                  </div>
+                {% endif %}
+              </div>
+
+              {% if item.subtitle %}
+                <div class="fw-medium mb-2">
+                  {{ item.subtitle }}
+                </div>
+              {% endif %}
+
+              {% if item.text_html %}
+                <div class="">
+                  {{ item.text_html|safe }}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+
+    </div>
+  </div>
+</section>

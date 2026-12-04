@@ -1,0 +1,83 @@
+{% load website_extras %}
+{# templates/blocks/hero.html #}
+<section class="hero-section py-5 {{ block.data.section_style|default:'text-bg-primary' }}" aria-label="{{ block.data.title|default:'Hero'|striptags }}" id="pb-{{ block.pk }}">
+
+  {# Overlay layer #}
+  {% if block.data.image %}
+    <div class="background-overlay">
+      <img
+        src="{{ MEDIA_URL }}{{ block.data.image }}"
+        alt=""
+        class="w-100 h-100 u-cover"
+      />
+    </div>
+  {% endif %}
+
+  {# Content layer #}
+  <div class="container py-5 position-relative">
+    <div class="row align-items-center g-4">
+      <div class="col-12 col-lg-8 text-center text-lg-start">
+
+        {% if block.title %}
+          <h1 class="hero-title display-2 fw-normal text-center text-lg-start py-4 text-break">
+            {{ block.title|safe }}
+          </h1>
+        {% endif %}
+
+        {% if block.subtitle %}
+          <p class="hero-subtitle lead col-12 col-lg-10 fs-4 p-0 mb-2">
+            {{ block.subtitle|safe }}
+          </p>
+        {% endif %}
+
+        {% if block.text %}
+          <p class="hero-copy col-12 col-lg-10 py-2 mb-4">
+            {{ block.text|safe }}
+          </p>
+        {% endif %}
+
+        <div class="py-4">
+          <div class="hero-actions d-grid d-sm-flex flex-sm-wrap gap-3 justify-content-center justify-content-lg-start w-100">
+
+            {% if block.data.button1_text and block.data.button1_link %}
+              <a 
+                class="btn {{ block.data.button1_style|default:'btn-warning' }} rounded-1 px-4 py-2"
+                href="{{ block.data.button1_link|resolve_link:lang }}"
+                aria-label="{{ block.title}}"
+              >
+                {% if block.data.button1_icon %}
+                  <i class="{{ block.data.button1_icon }} me-2"></i>
+                {% endif %}
+                {{ block.data.button1_text }}
+              </a>
+            {% endif %}
+
+            {% if block.data.button2_text and block.data.button2_link %}
+              <a 
+                class="btn {{ block.data.button2_style|default:'btn-success' }} rounded-1 px-4 py-2"
+                aria-label="{{ block.title}}"
+                href="{{ block.data.button2_link|resolve_link:lang }}"
+              >
+                {% if block.data.button2_icon %}
+                  <i class="{{ block.data.button2_icon }} me-2"></i>
+                {% endif %}
+                {{ block.data.button2_text }}
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-4 text-center text-lg-end m-0 p-2">
+        {% if block.data.badge_text %}
+          <div class="bg-body-tertiary bg-opacity-25 fw-medium hero-badge ms-lg-auto p-4 rounded-4 shadow-sm text-center">
+            <p class="fs-5 my-4">
+              {{ block.data.badge_text|safe }}
+            </p>
+          </div> 
+        {% endif %}
+      </div> 
+    </div>
+
+  </div>
+</section>

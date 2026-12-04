@@ -1,0 +1,42 @@
+{# templates/blocks/hero.html #}
+<section class="hero-section py-5 {{ block.data.section_style|default:'text-bg-primary' }}" aria-label="{{ block.data.title|default:'Hero'|striptags }}" id="pb-{{ block.pk }}">
+
+  {# Overlay layer #}
+  {% if block.data.image %}
+    <div class="background-overlay">
+      <img
+        src="{{ MEDIA_URL }}{{ block.data.image }}"
+        alt=""
+        class="w-100 h-100 u-cover"
+      />
+    </div>
+  {% endif %}
+
+  {# Content layer #}
+  <div class="container position-relative">
+    <div class="row align-items-center g-4">
+      <div class="col-12 col-lg-8 text-center text-lg-start">
+
+        {% if block.title %}
+          <h1 class="hero-title display-3 fw-normal text-center text-lg-start py-4 text-break">
+            {{ block.title|safe }}
+          </h1>
+        {% endif %}
+
+        {% if block.subtitle %}
+          <p class="hero-subtitle lead col-12 col-lg-10 fs-4 p-0 mb-2">
+            {{ block.subtitle|safe }}
+          </p>
+        {% endif %}
+
+        {% if block.text %}
+          <p class="hero-copy col-12 col-lg-10 py-2 mb-4">
+            {{ block.text|safe }}
+          </p>
+        {% endif %}
+
+      </div>
+    </div>
+
+  </div>
+</section>

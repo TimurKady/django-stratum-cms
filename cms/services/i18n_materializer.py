@@ -1,0 +1,363 @@
+# -*- coding: utf-8 -*-
+"""
+Website i18n Materializer Services
+
+Version: 1.0.0
+Author: Timur Kady
+email: kadyevtr@yandex.com
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable, Iterable
+from copy import deepcopy
+from typing import Any
+from django.db import transaction
+from django.utils.safestring import mark_safe
+
+from cms.models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n
+from cms.models.blockitem import MARKDOWN_EXTENSIONS, render_block_item_markdown
+
+logger = logging.getLogger(__name__)
+
+
+class I18nMaterializer:
+    """Service class for creating localized PageBlockI18n entries from PageBlock models."""
+
+    def __init__(self, *, data_key_whitelist: Iterable[str] | None = None) -> None:
+        """Initialize materializer settings for data JSON translation."""
+        default_data_key_whitelist = {"badge_text", "button1_text", "button2_text"}
+        self.data_key_whitelist = set(data_key_whitelist or default_data_key_whitelist)
+
+    def materialize_block(
+        self,
+        block: PageBlock,
+        languages: Iterable[str],
+        translate_fn: Callable[..., str],
+        translation_failures: list[dict] | None = None,
+    ) -> list[PageBlockI18n]:
+        """Create or update PageBlockI18n records for each language using provided translator."""
+        materialized_blocks: list[PageBlockI18n] = []
+        for lang in languages:
+            localized_block = self._write_authoritative(
+                lang=lang,
+                translate_fn=translate_fn,
+                build=lambda fn, lang=lang: self._block_payload(block, lang, fn, translation_failures),
+                write=lambda payload, lang=lang: PageBlockI18n.objects.update_or_create(
+                    block=block, lang=lang, defaults=payload)[0],
+            )
+            materialized_blocks.append(localized_block)
+        return materialized_blocks
+
+    def _block_payload(self, block: PageBlock, lang: str, translate_fn: Callable[..., str],
+                       translation_failures: list[dict] | None) -> dict:
+        translated_payload = {
+            "title": self._safe_translate_text(
+                block.title,
+                lang,
+                translate_fn,
+                context=self._build_translation_context(
+                    entity=f"PageBlock:{block.pk}",
+                    lang=lang,
+                    path="PageBlock.title",
+                    translation_failures=translation_failures,
+                ),
+            ),
+            "subtitle": self._safe_translate_text(
+                block.subtitle,
+                lang,
+                translate_fn,
+                context=self._build_translation_context(
+                    entity=f"PageBlock:{block.pk}",
+                    lang=lang,
+                    path="PageBlock.subtitle",
+                    translation_failures=translation_failures,
+                ),
+            ),
+            "text": self._safe_translate_text(
+                block.text,
+                lang,
+                translate_fn,
+                context=self._build_translation_context(
+                    entity=f"PageBlock:{block.pk}",
+                    lang=lang,
+                    path="PageBlock.text",
+                    translation_failures=translation_failures,
+                ),
+            ),
+            "data_json": self._materialize_data_payload(
+                block.data,
+                lang,
+                translate_fn,
+                entity=f"PageBlock:{block.pk}",
+                translation_failures=translation_failures,
+            ),
+        }
+        return translated_payload
+
+    def materialize_item(
+        self,
+        item: BlockItem,
+        languages: Iterable[str],
+        translate_fn: Callable[..., str],
+        markdown_renderer: Callable[[str], str],
+        translation_failures: list[dict] | None = None,
+    ) -> list[BlockItemI18n]:
+        """Create or update BlockItemI18n records for each language with markdown html materialization."""
+        self._validate_markdown_renderer(markdown_renderer)
+        materialized_items: list[BlockItemI18n] = []
+        for lang in languages:
+            localized_item = self._write_authoritative(
+                lang=lang,
+                translate_fn=translate_fn,
+                build=lambda fn, lang=lang: self._item_payload(item, lang, fn, markdown_renderer, translation_failures),
+                write=lambda payload, lang=lang: BlockItemI18n.objects.update_or_create(
+                    item=item, lang=lang, defaults=payload)[0],
+            )
+            materialized_items.append(localized_item)
+        return materialized_items
+
+    def _item_payload(self, item: BlockItem, lang: str, translate_fn: Callable[..., str],
+                      markdown_renderer: Callable[[str], str], translation_failures: list[dict] | None) -> dict:
+        translated_text = self._safe_translate_text(
+            item.text,
+            lang,
+            translate_fn,
+            context=self._build_translation_context(
+                entity=f"BlockItem:{item.pk}",
+                lang=lang,
+                path="BlockItem.text",
+                translation_failures=translation_failures,
+            ),
+        )
+        translated_payload = {
+            "title": self._safe_translate_text(
+                item.title,
+                lang,
+                translate_fn,
+                context=self._build_translation_context(
+                    entity=f"BlockItem:{item.pk}",
+                    lang=lang,
+                    path="BlockItem.title",
+                    translation_failures=translation_failures,
+                ),
+            ),
+            "subtitle": self._safe_translate_text(
+                item.subtitle,
+                lang,
+                translate_fn,
+                context=self._build_translation_context(
+                    entity=f"BlockItem:{item.pk}",
+                    lang=lang,
+                    path="BlockItem.subtitle",
+                    translation_failures=translation_failures,
+                ),
+            ),
+            "text": translated_text,
+            "text_html": self._render_translated_text_html(translated_text, markdown_renderer),
+            "link_text": self._safe_translate_text(
+                item.link_text,
+                lang,
+                translate_fn,
+                context=self._build_translation_context(
+                    entity=f"BlockItem:{item.pk}",
+                    lang=lang,
+                    path="BlockItem.link_text",
+                    translation_failures=translation_failures,
+                ),
+            ),
+        }
+        return translated_payload
+
+    def _write_authoritative(self, *, lang: str, translate_fn: Callable[..., str], build, write):
+        """Translate outside any transaction, then write with the dictionary's current authority (#49).
+
+        Pass one calls ``translate_fn`` (provider calls happen here, no locks held) and records each
+        source's result. The write then runs under the shared dictionary key locks: pass two rebuilds
+        the payload from the ``TranslationEntry`` read fresh under those locks, falling back to the
+        pass-one value only for keys without an entry, so an approval committed meanwhile wins and a
+        stale value is never written after it.
+        """
+        from cms.translator.services import current_translation, lock_translation_keys
+
+        seen: dict[str, str] = {}
+
+        def recording(text: str, lang_code: str, context: dict | None = None) -> str:
+            seen[text] = translate_fn(text, lang_code, context=context)
+            return seen[text]
+
+        build(recording)
+
+        def authoritative(text: str, lang_code: str, context: dict | None = None) -> str:
+            entry = current_translation(text, lang_code)
+            return entry.translated if entry is not None else seen.get(text, text)
+
+        with transaction.atomic():
+            lock_translation_keys((text, lang) for text in seen)
+            return write(build(authoritative))
+
+    def build_block_item_markdown_renderer(self) -> Callable[[str], str]:
+        """Build markdown renderer configured exactly as BlockItem markdown rendering settings."""
+
+        def _renderer(text: str) -> str:
+            return str(mark_safe(render_block_item_markdown(text)))
+
+        setattr(_renderer, "__markdown_extensions__", tuple(MARKDOWN_EXTENSIONS))
+        setattr(_renderer, "__markdown_output_format__", "html5")
+        return _renderer
+
+    def _materialize_data_payload(
+        self,
+        data_payload: dict[str, Any] | None,
+        lang: str,
+        translate_fn: Callable[..., str],
+        entity: str,
+        translation_failures: list[dict] | None = None,
+    ) -> dict[str, Any]:
+        if not isinstance(data_payload, dict):
+            return {}
+        translated_payload = deepcopy(data_payload)
+        return self._translate_json_node(
+            translated_payload,
+            lang,
+            translate_fn,
+            entity=entity,
+            path="PageBlock.data_json",
+            translation_failures=translation_failures,
+        )
+
+    def _translate_json_node(
+        self,
+        node: Any,
+        lang: str,
+        translate_fn: Callable[..., str],
+        *,
+        entity: str,
+        path: str,
+        translation_failures: list[dict] | None = None,
+    ) -> Any:
+        if isinstance(node, dict):
+            translated_node = {}
+            for key, value in node.items():
+                translated_node[key] = self._translate_data_field_value(
+                    key,
+                    value,
+                    lang,
+                    translate_fn,
+                    entity=entity,
+                    path=f"{path}.{key}",
+                    translation_failures=translation_failures,
+                )
+            return translated_node
+        if isinstance(node, list):
+            return [
+                self._translate_json_node(
+                    item,
+                    lang,
+                    translate_fn,
+                    entity=entity,
+                    path=f"{path}[{idx}]",
+                    translation_failures=translation_failures,
+                )
+                for idx, item in enumerate(node)
+            ]
+        return node
+
+    def _translate_data_field_value(
+        self,
+        key: str,
+        value: Any,
+        lang: str,
+        translate_fn: Callable[..., str],
+        *,
+        entity: str,
+        path: str,
+        translation_failures: list[dict] | None = None,
+    ) -> Any:
+        if isinstance(value, dict) or isinstance(value, list):
+            return self._translate_json_node(
+                value,
+                lang,
+                translate_fn,
+                entity=entity,
+                path=path,
+                translation_failures=translation_failures,
+            )
+        if self._is_translatable_data_key(key) and isinstance(value, str):
+            return self._safe_translate_text(
+                value,
+                lang,
+                translate_fn,
+                context=self._build_translation_context(
+                    entity=entity,
+                    lang=lang,
+                    path=path,
+                    translation_failures=translation_failures,
+                ),
+            )
+        return value
+
+    def _is_translatable_data_key(self, key: str) -> bool:
+        if key.endswith("_text"):
+            return True
+        return key in self.data_key_whitelist
+
+    def _render_translated_text_html(self, translated_text: str, markdown_renderer: Callable[[str], str]) -> str:
+        text_for_rendering = (translated_text or "").strip()
+        if not text_for_rendering:
+            return ""
+        return markdown_renderer(text_for_rendering)
+
+    def _validate_markdown_renderer(self, markdown_renderer: Callable[[str], str]) -> None:
+        expected_extensions = tuple(MARKDOWN_EXTENSIONS)
+        renderer_extensions = getattr(markdown_renderer, "__markdown_extensions__", None)
+        renderer_output_format = getattr(markdown_renderer, "__markdown_output_format__", None)
+
+        if renderer_extensions != expected_extensions or renderer_output_format != "html5":
+            raise ValueError(
+                "markdown_renderer must use MARKDOWN_EXTENSIONS and output_format='html5' as in BlockItem rendering"
+            )
+
+    def _safe_translate_text(
+        self,
+        source_text: str | None,
+        lang: str,
+        translate_fn: Callable[..., str],
+        *,
+        context: dict | None = None,
+    ) -> str:
+        text_to_translate = (source_text or "").strip()
+        if not text_to_translate:
+            return ""
+        try:
+            translated_text = translate_fn(text_to_translate, lang, context=context)
+        except Exception as exc:
+            logger.warning(
+                "Unable to translate page block field for lang '%s': %s",
+                lang,
+                exc,
+                exc_info=True,
+            )
+            return text_to_translate
+        if isinstance(translated_text, str) and translated_text.strip():
+            return translated_text
+        return text_to_translate
+
+    def _build_translation_context(
+        self,
+        *,
+        entity: str,
+        lang: str,
+        path: str,
+        translation_failures: list[dict] | None = None,
+    ) -> dict:
+        return {
+            "entity": entity,
+            "lang": lang,
+            "path": path,
+            "translation_failures": translation_failures,
+        }
+
+
+# The End

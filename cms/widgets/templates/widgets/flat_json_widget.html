@@ -1,0 +1,15 @@
+{% load static %}
+<div class="flat-json-widget" id="{{ field_id }}_container" style="--flatjson-addlink-icon: url('{% static 'admin/img/icon-addlink.svg' %}');">
+  <table class="flat-json-table">
+    <thead>
+      <tr><th>Key</th><th>Value</th><th></th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <div class="add-row-wrap">
+    <input type="button" class="add-row" value="Add">
+  </div>
+  <div><a href="#" class="toggle-json" aria-expanded="false">JSON Editor</a></div>
+  <div id="{{ field_id }}_ace" class="flat-json-ace" style="display: none;"></div>
+  <textarea name="{{ name }}" id="{{ field_id }}" style="display: none;">{{ value }}</textarea>
+</div>

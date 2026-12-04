@@ -1,0 +1,58 @@
+{# templates/blocks/stages.html #}
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.title|default:'Steps'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+
+    <div class="text-center mb-4">
+      {% if block.title %}
+        <h2 class="h2 fw-bold mb-4">
+          {{ block.title|safe }}
+        </h2>
+      {% endif %}
+
+      {% if block.subtitle %}
+        <p class="lead pb-4 mb-4">
+          {{ block.subtitle|safe }}
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="row g-4 align-items-stretch">
+
+      <div class="col-12 col-lg-5">
+        {% if block.data.image %}
+          <div class="steps-media h-100 rounded-1 overflow-hidden bg-body-tertiary">
+            <img
+              src="{{ MEDIA_URL }}{{ block.data.image }}"
+              class="h-100 w-100 u-cover"
+              alt="{{ block.data.title|default:'' }}"
+              fetchpriority="high"
+            />
+          </div>
+        {% endif %}
+      </div>
+
+      {# Right steps: items 0..N #}
+      <div class="col-12 col-lg-7 d-flex flex-column gap-3">
+        {% for item in block.items.all %}
+          <div class="rounded-1 p-4 stage-step">
+
+            {% if item.title %}
+              <div class="fw-bold mb-2">{{ item.title }}</div>
+            {% endif %}
+
+            {% if item.subtitle %}
+              <div class="fw-medium mb-3">{{ item.subtitle }}</div>
+            {% endif %}
+
+            {% if item.text_html %}
+              <div>{{ item.text_html|safe }}</div>
+            {% endif %}
+
+          </div>
+        {% endfor %}
+      </div>
+
+    </div>
+
+  </div>
+</section>

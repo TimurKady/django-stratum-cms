@@ -1,0 +1,48 @@
+{# Four seamless portrait panels. Provide four BlockItems in display order. #}
+<section class="four-panels-block py-5 {{ block.data.section_style|default:'' }}"
+         id="pb-{{ block.pk }}"
+         aria-label="{{ block.title|default:'People and work'|striptags }}">
+  <div class="container py-4">
+    {% if block.title or block.subtitle or block.text %}
+      <header class="text-center mb-4">
+        {% if block.title %}
+          <h2 class="h2 fw-bold mb-3">{{ block.title|safe }}</h2>
+        {% endif %}
+        {% if block.subtitle %}
+          <p class="lead mb-3">{{ block.subtitle|safe }}</p>
+        {% endif %}
+        {% if block.text %}
+          <p class="mb-0">{{ block.text|safe }}</p>
+        {% endif %}
+      </header>
+    {% endif %}
+
+    <div class="four-panels-grid">
+      {% for item in block.items.all|slice:":4" %}
+        <figure class="four-panels-tile">
+          <div class="four-panels-media">
+            {% if item.image %}
+              <img src="{{ MEDIA_URL }}{{ item.image }}"
+                   alt=""
+                   width="540"
+                   height="1215"
+                   loading="lazy"
+                   decoding="async">
+            {% endif %}
+          </div>
+
+          {% if item.title or item.subtitle %}
+            <figcaption class="four-panels-caption">
+              {% if item.title %}
+                <span class="four-panels-caption-title">{{ item.title }}</span>
+              {% endif %}
+              {% if item.subtitle %}
+                <span class="four-panels-caption-subtitle">{{ item.subtitle }}</span>
+              {% endif %}
+            </figcaption>
+          {% endif %}
+        </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>

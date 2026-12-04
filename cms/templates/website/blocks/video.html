@@ -1,0 +1,55 @@
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.subtitle|default:'Sale'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+      
+    <div class="col-12 text-center">
+      {% if block.title %}
+        <h2 class="h2 fs-2 fw-medium mb-3">
+          {{ block.title|safe }}
+        </h2>
+      {% endif %}
+
+      {% if block.subtitle %}
+        <p class="lead col-12 fs-4 p-0 mb-4">
+          {{ block.subtitle|safe }}
+        </p>
+      {% endif %}
+
+      {% if block.text %}
+        <p class="mb-5 mx-5 px-5 text-center">{{ block.text|safe }}</p>
+      {% endif %}
+    </div>
+
+    <div class="row py-4 g-4">
+
+      <div class="col-12 col-lg-6">
+        <div class="video-block-media ratio ratio-16x9 rounded-1 bg-body-tertiary">
+            {% if block.data.image %}
+              <video autoplay muted loop playsinline>
+                <source src="{{ block.data.image }}">
+                Your browser does not support the video tag.
+              </video>
+            {% endif %}
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-6 py-2">
+        {% for item in block.items.all %}
+          {% if item.title %}
+            <div class="fs-2 display-6 fw-medium mb-3">{{ item.title }}</div>
+          {% endif %}
+
+          {% if item.subtitle %}
+            <div class="fs-3 fw-medium mb-2 text-primary">{{ item.subtitle }}</div>
+          {% endif %}
+
+          {% if item.text_html %}
+            <div class="mb-3">
+              {{ item.text_html|safe }}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+    </div>
+  </div>
+</section>

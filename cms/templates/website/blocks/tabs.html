@@ -1,0 +1,92 @@
+{% load website_extras %}
+{# templates/blocks/tabs.html #}
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.title|default:'Financial instruments'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+
+    {% if block.title %}
+      <h2 class="h2 fw-bold mb-4 text-center">
+        {{ block.title|safe }}
+      </h2>
+    {% endif %}
+
+    {% if block.subtitle %}
+      <p class="lead text-center pb-4 mb-4">
+        {{ block.subtitle|safe }}
+      </p>
+    {% endif %}
+
+    {# Tabs #}
+    <ul class="tabs-nav nav nav-pills d-flex flex-column flex-md-row justify-content-lg-between mb-4" id="tabs-{{ block.pk }}" role="tablist">
+      {% for item in block.items.all %}
+        <li class="nav-item flex-fill mb-2 mb-md-0 mx-md-1" role="presentation">
+          <button 
+            class="nav-link {% if forloop.first %}active{% endif %} border rounded-1 px-4 py-2 w-100"
+            id="tab-{{ block.id }}-{{ forloop.counter }}"
+            data-bs-toggle="tab"
+            data-bs-target="#pane-{{ block.id }}-{{ forloop.counter }}"
+            type="button"
+            role="tab"
+            aria-controls="pane-{{ block.id }}-{{ forloop.counter }}"
+            aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+            aria-label="{{ block.title}}"
+          >
+            {{ item.title }}
+          </button>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {# Tab content #}
+    <div class="tab-content" id="tabsContent-{{ block.pk }}">
+      {% for item in block.items.all %}
+        <div class="tab-pane fade {% if forloop.first %}show active{% endif %}"
+             id="pane-{{ block.id }}-{{ forloop.counter }}"
+             role="tabpanel"
+             aria-labelledby="tab-{{ block.id }}-{{ forloop.counter }}"
+             tabindex="0">
+
+          <div class="rounded-1 bg-body-tertiary p-4 p-lg-5">
+            <div class="row g-4">
+
+              <div class="col-12 col-lg-6">
+
+                {% if item.subtitle %}
+                  <h3 class="h4 mb-4">
+                    {{ item.subtitle|safe }}
+                  </h3>
+                {% endif %}
+
+                {% if item.text_html %}
+                  <div class="tabs-copy">
+                    {{ item.text_html|safe }}
+                  </div>
+                {% endif %}
+
+                {% if item.link_text and item.link %}
+                  <a class="btn btn-outline-warning rounded-1 mt-4" href="{{ item.link|resolve_link:lang }}">
+                    {{ item.link_text }}
+                  </a>
+                {% endif %}
+              </div>
+
+              <div class="col-12 col-lg-6">
+                <div class="ratio ratio-16x9">
+                  {% if item.image %}
+                    <img
+                      src="{{ MEDIA_URL }}{{ item.image }}"
+                      class="img-fluid w-100 h-100 rounded-2 u-cover"
+                      aria-label="{{ item.title }}"
+                      fetchpriority="low"
+                    />
+                  {% endif %}
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>

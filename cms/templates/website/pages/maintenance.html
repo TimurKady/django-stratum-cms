@@ -1,0 +1,19 @@
+{% extends "website/layout/standard.html" %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4 p-md-5 text-center">
+          <h1 class="h3 mb-3">{{ site_name|default:"Site" }}</h1>
+          <p class="text-muted mb-0">The site is temporarily unavailable due to maintenance.</p>
+          {% if maintenance_message %}
+            <p class="mt-3 mb-0">{{ maintenance_message }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

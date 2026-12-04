@@ -1,0 +1,21 @@
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.title|default:block.subtitle|default:'Banner'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+    <div class="border rounded-1 bg-body-tertiary px-4 py-5 px-lg-5">
+      <div class="ccol-12 text-center w-100 mx-auto">
+        {% if block.subtitle %}
+          <div class="{{ block.data.subtitle_class|default:'text-success' }} small fw-semibold text-uppercase mb-3">
+            {{ block.subtitle|safe }}
+          </div>
+        {% endif %}
+
+        {% if block.title %}
+          <h2 class="display-3 fw-medium my-5 py-4">{{ block.title|safe }}</h2>
+        {% endif %}
+
+        {% if block.text %}
+          <div class="mb-0 mx-5 px-5 small text-body-secondary">{{ block.text|safe }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>

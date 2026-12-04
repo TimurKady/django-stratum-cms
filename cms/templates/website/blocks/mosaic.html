@@ -1,0 +1,107 @@
+{# templates/blocks/stats_mosaic.html #}
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.title|default:'Mosaic'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+
+    <div class="text-center mb-4">
+      {% if block.title %}
+        <h2 class="h2 fw-bold mb-4 text-center">{{ block.title|safe }}</h2>
+      {% endif %}
+
+      {% if block.subtitle %}
+        <p class="lead text-center pb-4 mb-4">{{ block.subtitle|safe }}</p>
+      {% endif %}
+    </div>
+
+    <div class="container my-5">
+      <div class="row g-4">
+
+        <div class="col-12 col-md-6">
+          <div class="row row-cols-1 row-cols-sm-2">
+
+            {% with first_three=block.items.all|slice:"0:3" %}
+              {% for item in first_three %}
+                {# Immage block: ratio 16x9 #}
+                {% if item.image %}
+                  <div class="col-12 p-4 w-100">
+                    <div class="ratio ratio-16x9 col-12 rounded-1 overflow-hidden">
+                      <img src="{{ MEDIA_URL }}{{ item.image }}" class="img-fluid object-fit-cover" alt="{{ item.title }}">
+                    </div>
+                  </div>
+                {% else %}
+
+                {# Text block: ratio 1x1 #}
+                  <div class="col-6 p-4">
+                    <div class="mosaic-stat-card ratio ratio-1x1 bg-body-secondary border-0 rounded-1">
+                      <div class="d-flex flex-column justify-content-between p-2 p-sm-3">
+
+                        <div class="fw-bold">
+                          {% if item.title %}
+                            <p class="mosaic-stat-value display-1 mb-1">{{ item.title }}</p>
+                          {% endif %}
+                            
+                          {% if item.subtitle %}
+                            <p class="text-uppercase">{{ item.subtitle }}</p>
+                          {% endif %}
+                        </div>
+                        
+                        {% if item.text %}
+                          <p class="mosaic-stat-copy text-body-secondary mb-0">{{ item.text|linebreaksbr }}</p>
+                        {% endif %}
+
+                      </div>
+                    </div>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            {% endwith %}
+
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6">
+          <div class="row row-cols-1 row-cols-sm-2">
+
+            {% with second_three=block.items.all|slice:"3:6" %}
+              {% for item in second_three %}
+                {# Immage block: ratio 16x9 #}
+                {% if item.image %}
+                  <div class="col-12 p-4 w-100">
+                    <div class="ratio ratio-16x9 col-12 rounded-1 overflow-hidden">
+                      <img src="{{ MEDIA_URL }}{{ item.image }}" class="img-fluid object-fit-cover" alt="{{ item.title }}">
+                    </div>
+                  </div>
+                {% else %}
+
+                {# Text block: ratio 1x1 #}
+                  <div class="col-6 p-4">
+                    <div class="mosaic-stat-card ratio ratio-1x1 bg-body-secondary border-0 rounded-1">
+                      <div class="d-flex flex-column justify-content-between p-2 p-sm-3">
+
+                        <div class="fw-bold">
+                          {% if item.title %}
+                            <p class="mosaic-stat-value display-1 mb-1">{{ item.title }}</p>
+                          {% endif %}
+                            
+                          {% if item.subtitle %}
+                            <p class="text-uppercase">{{ item.subtitle }}</p>
+                          {% endif %}
+                        </div>
+                        
+                        {% if item.text %}
+                          <p class="mosaic-stat-copy text-body-secondary mb-0">{{ item.text|linebreaksbr }}</p>
+                        {% endif %}
+
+                      </div>
+                    </div>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            {% endwith %}
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</section>

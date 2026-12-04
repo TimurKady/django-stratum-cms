@@ -1,0 +1,58 @@
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.subtitle|default:'Sale'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+      
+    <div class="col-12 text-center">
+      {% if block.title %}
+        <h2 class="h2 fs-2 fw-medium mb-3">
+          {{ block.title|safe }}
+        </h2>
+      {% endif %}
+
+      {% if block.subtitle %}
+        <p class="lead col-12 fs-4 p-0 mb-4">
+          {{ block.subtitle|safe }}
+        </p>
+      {% endif %}
+
+      {% if block.text %}
+        <p class="col-12 col-lg-10 py-2 mb-4"> 
+          {{ block.text|safe }}
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="align-items-center bg-body mt-5 overflow-hidden rounded-end rounded-start row">
+
+      <div class="col-12 col-lg-6 p-0">
+        <div class="image-block-media ratio ratio-16x9">
+            {% if block.data.image %}
+              <img
+                src="{{ MEDIA_URL }}{{ block.data.image }}"
+                class="w-100 h-100 u-cover"
+                alt="{{ block.data.image|default:'Photo' }}"
+              />
+            {% endif %}
+        </div>
+      </div>
+
+      <div class="align-self-start col-12 col-lg-6 px-4 py-3">
+        {% for item in block.items.all %}
+          {% if item.title %}
+            <div class="display-6 fw-medium mb-2">{{ item.title }}</div>
+          {% endif %}
+
+          {% if item.subtitle %}
+            <div class="lead mb-3">{{ item.subtitle }}</div>
+          {% endif %}
+
+          {% if item.text_html %}
+            <div class="mb-0">
+              {{ item.text_html|safe }}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+    </div>
+  </div>
+</section>

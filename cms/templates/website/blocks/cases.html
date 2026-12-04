@@ -1,0 +1,129 @@
+{% load website_extras %}
+{# templates/blocks/cases.html #}
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.title|default:'Cases'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+
+    {% if block.title or block.subtitle or block.text %}
+      <div class="text-center mb-5">
+        {% if block.title %}
+          <h2 class="h2 fw-bold mb-3">{{ block.title|safe }}</h2>
+        {% endif %}
+
+        {% if block.subtitle %}
+          <p class="lead mb-3">{{ block.subtitle|safe }}</p>
+        {% endif %}
+
+        {% if block.text %}
+            <p class="mb-5 mx-5 px-5 text-center">{{ block.text|safe }}</p>
+        {% endif %}
+
+      </div>
+    {% endif %}
+
+    {% if block.items.all %}
+      <div id="cases-carousel-{{ block.pk }}" class="carousel slide" data-bs-touch="true">
+
+        <div class="d-flex justify-content-end gap-2 mb-3">
+          <button
+            class="btn btn-outline-secondary rounded-1"
+            type="button"
+            data-bs-target="#cases-carousel-{{ block.pk }}"
+            data-bs-slide="prev"
+            aria-label="Previous"
+          >
+            <i class="bi bi-arrow-left"></i>
+          </button>
+
+          <button
+            class="btn btn-outline-secondary rounded-1"
+            type="button"
+            data-bs-target="#cases-carousel-{{ block.pk }}"
+            data-bs-slide="next"
+            aria-label="Next"
+          >
+            <i class="bi bi-arrow-right"></i>
+          </button>
+        </div>
+
+        <div class="carousel-inner">
+          {% for item in block.items.all %}
+            <div class="carousel-item{% if forloop.first %} active{% endif %}">
+              <article class="card border-0 shadow-sm rounded-3 overflow-hidden">
+                <div class="row g-0 align-items-stretch">
+
+                  {% if item.image %}
+                    <div class="col-12 col-lg-5 bg-body-tertiary d-flex align-items-center justify-content-center p-4">
+                      <img
+                        src="{{ MEDIA_URL }}{{ item.image }}"
+                        class="img-fluid"
+                        alt="{{ item.title|default:'Case'|striptags }}"
+                        style="max-height: 420px; width: auto; object-fit: contain;"
+                        loading="lazy"
+                      >
+                    </div>
+                  {% endif %}
+
+                  <div class="{% if item.image %}col-12 col-lg-7{% else %}col-12{% endif %}">
+                    <div class="p-4 p-lg-5 h-100 d-flex flex-column justify-content-center overflow-auto">
+
+                      {% if item.title %}
+                        <h3 class="fw-medium mb-3">{{ item.title|safe }}</h3>
+                      {% endif %}
+
+                      {% if item.subtitle %}
+                        <p class="lead text-primary fw-semibold mb-4">{{ item.subtitle|safe }}</p>
+                      {% endif %}
+
+                      {% if item.text_html %}
+                        <div class="mb-4">
+                          {{ item.text_html|safe }}
+                        </div>
+                      {% endif %}
+
+                      {% if item.button_text and item.button_link %}
+                        <div class="mt-3">
+                          <a class="btn btn-outline-primary rounded-1 px-4" href="{{ item.button_link|resolve_link:lang }}">
+                            {{ item.button_text }}
+                          </a>
+                        </div>
+                      {% endif %}
+
+                    </div>
+                  </div>
+
+                </div>
+              </article>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if block.items.all|length > 1 %}
+          <div class="carousel-indicators position-static mt-4 mb-0">
+            {% for item in block.items.all %}
+              <button
+                type="button"
+                data-bs-target="#cases-carousel-{{ block.pk }}"
+                data-bs-slide-to="{{ forloop.counter0 }}"
+                class="{% if forloop.first %}active{% endif %}"
+                aria-label="Case {{ forloop.counter }}"
+              ></button>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+      </div>
+    {% endif %}
+
+    {% if block.data.button1_text and block.data.button1_link %}
+      <div class="text-center mt-5">
+        <a
+          class="btn {{ block.data.button1_style|default:'btn-primary' }} btn-lg px-4 rounded-1"
+          href="{{ block.data.button1_link|resolve_link:lang }}"
+        >
+          {{ block.data.button1_text }}
+        </a>
+      </div>
+    {% endif %}
+
+  </div>
+</section>

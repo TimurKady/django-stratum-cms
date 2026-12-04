@@ -1,0 +1,120 @@
+# -*- coding: utf-8 -*-
+"""
+Web Site Configuration Services
+
+Version: 1.0.0
+Author: Timur Kady
+email: kadyevtr@yandex.com
+"""
+
+from __future__ import annotations
+
+import json
+
+from cms.conf import default_brand_name
+from cms.models import SiteConfiguration
+from cms.themes import BootswatchThemeCatalog
+
+
+BOOTSTRAP_DEFAULT_THEME = "b"
+
+
+class SiteConfigurationService:
+    """Resolve website-wide configuration payloads for templates."""
+
+    def __init__(
+        self,
+        *,
+        default_light_theme: str = BOOTSTRAP_DEFAULT_THEME,
+        default_dark_theme: str = "darkly",
+        bootswatch_base_path: str = "website/vendors/bootswatch",
+    ) -> None:
+        """Store fallback theme settings and local static base path."""
+        self.default_light_theme = default_light_theme
+        self.default_dark_theme = default_dark_theme
+        self.bootswatch_base_path = bootswatch_base_path
+        self._allowed_themes = set(BootswatchThemeCatalog.get_theme_slugs())
+
+    def get_site_config(self) -> SiteConfiguration:
+        """Return the singleton site configuration model instance."""
+        return SiteConfiguration.get_solo()
+
+    def get_bootswatch_css_urls(self, config: SiteConfiguration) -> dict[str, str | None]:
+        """Return local light/dark Bootswatch CSS paths with safe defaults."""
+        light_theme = self._resolve_theme_slug(
+            candidate_slug=config.light_theme,
+            fallback_slug=self.default_light_theme,
+        )
+        dark_theme = self._resolve_theme_slug(
+            candidate_slug=config.dark_theme,
+            fallback_slug=self.default_dark_theme,
+        )
+        return {
+            "light": self._build_theme_css_path(light_theme),
+            "dark": self._build_theme_css_path(dark_theme),
+        }
+
+    def get_seo_config(self, config: SiteConfiguration) -> dict[str, str]:
+        """Return normalized SEO configuration values from site metadata."""
+        metadata = config.metadata if isinstance(config.metadata, dict) else {}
+        seo_metadata = metadata.get("seo", {})
+        if not isinstance(seo_metadata, dict):
+            seo_metadata = {}
+
+        brand_name = self._normalize_string(seo_metadata.get("brand_name"), default=default_brand_name())
+        default_description = self._normalize_string(seo_metadata.get("default_description"), default="")
+        x_default_language = self._normalize_language_code(
+            seo_metadata.get("x_default_language"),
+            default="en",
+        )
+
+        return {
+            "brand_name": brand_name,
+            "default_description": default_description,
+            "x_default_language": x_default_language,
+        }
+
+    def dumps_json(self, payload: dict) -> str:
+        """Serialize JSON-LD payloads safely for direct template rendering."""
+        return (
+            json.dumps(payload, ensure_ascii=False)
+            .replace("<", "\\u003C")
+            .replace(">", "\\u003E")
+            .replace("&", "\\u0026")
+        )
+
+    def _resolve_theme_slug(self, *, candidate_slug: str | None, fallback_slug: str) -> str:
+        normalized_candidate = (candidate_slug or "").strip().lower()
+        if not normalized_candidate:
+            return fallback_slug
+        if normalized_candidate == BOOTSTRAP_DEFAULT_THEME:
+            return BOOTSTRAP_DEFAULT_THEME
+        if normalized_candidate in self._allowed_themes:
+            return normalized_candidate
+        if fallback_slug == BOOTSTRAP_DEFAULT_THEME or fallback_slug in self._allowed_themes:
+            return fallback_slug
+        return self.default_light_theme
+
+    def _build_theme_css_path(self, theme_slug: str) -> str | None:
+        if theme_slug == BOOTSTRAP_DEFAULT_THEME:
+            return None
+        return f"{self.bootswatch_base_path}/{theme_slug}/bootstrap.min.css"
+
+    def _normalize_string(self, value, *, default: str) -> str:
+        if not isinstance(value, str):
+            return default
+        normalized = value.strip()
+        return normalized or default
+
+    def _normalize_language_code(self, value, *, default: str) -> str:
+        if not isinstance(value, str):
+            return default
+        normalized = value.strip().lower()[:2]
+        if len(normalized) == 2 and normalized.isalpha():
+            return normalized
+        return default
+
+
+
+#TheEnd
+

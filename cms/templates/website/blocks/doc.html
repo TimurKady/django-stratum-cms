@@ -1,0 +1,49 @@
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.title|default:'Paragraph'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+
+    {% if block.title %}
+      <h2 class="h2 fw-bold mb-4">{{ block.title|safe }}</h2>
+    {% endif %}
+
+    {% if block.subtitle %}
+      <p class="lead mb-4 mb-4">{{ block.subtitle|safe }}</p>
+    {% endif %}
+
+    {% if block.text %}
+      <p class="mb-4 mb-4">{{ block.text|safe }}</p>
+    {% endif %}
+
+    <div class="col g-4">
+
+      {% for item in block.items.all %}
+        <div class="col-12 my-3 pb-2 text-start">
+
+          {% if block.data.image %}
+            <div class="h-100 rounded-1 overflow-hidden bg-body-tertiary">
+              <img
+                src="{{ MEDIA_URL }}{{ block.data.image }}"
+                class="w-100 h-100"
+                alt="{{ block.data.title|default:'' }}"
+                style="object-fit: cover;"
+              />
+            </div>
+          {% endif %}
+
+          {% if item.title %}
+            <h3 class="h4 fw-bold mb-2">{{ item.title|safe }}</h3>
+          {% endif %}
+
+          {% if item.subtitle %}
+            <h3 class="lead mb-4">{{ item.subtitle|safe }}</h3>
+          {% endif %}
+
+          {% if item.text_html %}
+            {{ item.text_html|safe }}
+          {% endif %}
+
+        </div>
+      {% endfor %}
+
+    </div>
+  </div>
+</section>

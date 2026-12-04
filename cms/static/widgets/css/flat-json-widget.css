@@ -1,0 +1,77 @@
+.flat-json-widget {
+  margin-bottom: 10px;
+  width: 100%;
+  max-width: 600px;
+}
+
+.flat-json-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+}
+
+.flat-json-table th, .flat-json-table td {
+  border: 1px solid #ccc;
+  padding: 5px;
+}
+
+.flat-json-table input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.flat-json-ace {
+  width: 100%;
+  height: 300px;
+  border: 1px solid #ccc;
+  margin-top: 10px;
+}
+
+.key-select {
+  width: 100%;
+}
+
+.flat-json-widget .add-row-wrap {
+  display: inline-block;
+  position: relative;
+}
+
+.flat-json-widget .add-row-wrap::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+  background-image: var(--flatjson-addlink-icon);
+  pointer-events: none;
+}
+
+input.add-row {
+  color: var(--button-fg);
+  padding: 3px 10px 3px 28px;
+  background-color: var(--button-bg);
+  border-radius: 4px;
+  border: solid 1px var(--button-bg);
+}
+
+input.add-row:hover, input.add-row:focus {
+  background-color: var(--button-hover-bg);
+}
+
+.delete-row {
+  padding: 5px;
+  border: 0px;
+  background: transparent;
+  color: red;
+  font-weight: bold;
+  cursor:pointer;
+}
+
+.delete-row:hover {
+  color: darkred;
+  font-weight: bolder;
+}

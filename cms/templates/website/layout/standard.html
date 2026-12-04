@@ -1,0 +1,92 @@
+{% extends "website/base.html" %}
+{% load static translator_filters %}
+
+{% block body_class %}website-public-body d-flex flex-column min-vh-100{% endblock %}
+{% block body_attrs %}data-home-url="{{ home_url }}"{% endblock %}
+
+{% block body %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark p-2">
+  <div class="container-fluid">
+    <a
+      class="navbar-brand d-flex align-items-center"
+      href="{{ tree_home_url }}"
+    >
+      {{ site_title|default:"Site" }}
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+        {% firstof request.lang request.LANGUAGE_CODE as navbar_lang %}
+        {% if menu_nav %}
+          {% for item in menu_nav %}
+            <li class="nav-item">
+              <a
+                class="nav-link{% if item.is_active %} active{% endif %}"
+                href="{{ item.url }}"
+                aria-label="{{ item.title|translate:navbar_lang }}"
+              >
+                {% if item.icon %}<i class="{{ item.icon }} me-2"></i>{% endif %}
+                {{ item.title|translate:navbar_lang }}
+              </a>
+            </li>
+          {% endfor %}
+        {% endif %}
+
+        {% if language_switcher.enabled %}
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle border-0 mt-1 mx-4 py-1 rounded-2"
+            href="#"
+            id="languageMenu"
+            role="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            {% if language_switcher_disabled %}disabled{% endif %}>
+              {{ language_switcher.current }}
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="languageMenu">
+            {% for item in language_switcher.items %}
+            <li>
+              <a class="dropdown-item{% if item.is_active %} active{% endif %}" href="{{ item.url }}">{{ item.code }}</a>
+            </li>
+            {% endfor %}
+          </ul>
+        </li>
+        {% endif %}
+
+        <li class="nav-item d-flex align-items-center mt-2 mt-lg-0">
+          <div class="public-theme-toggle mt-lg-1 mx-lg-1">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-light border-0 public-theme-toggle-trigger"
+              data-public-theme-toggle-trigger
+              data-label-light="{{ 'Switch to light theme'|translate:navbar_lang }}"
+              data-label-dark="{{ 'Switch to dark theme'|translate:navbar_lang }}"
+              aria-pressed="false"
+              aria-label="{{ 'Switch to dark theme'|translate:navbar_lang }}"
+              title="{{ 'Switch to dark theme'|translate:navbar_lang }}"
+            >
+              <i class="bi bi-sun-fill" data-theme-icon-light aria-hidden="true"></i>
+              <i class="bi bi-moon-stars-fill d-none" data-theme-icon-dark aria-hidden="true"></i>
+              <span class="visually-hidden">{{ 'Theme'|translate:navbar_lang }}</span>
+            </button>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main class="container-fluid flex-grow-1 p-0 mb-0" style="position: relative;">
+  {% block content %}
+    {% if blocks %}
+      {% for block in blocks %}
+        {% include "website/blocks/"|add:block.template with data=block.data page=page %}
+      {% endfor %}
+    {% endif %}
+  {% endblock %}
+</main>
+
+{% endblock %}

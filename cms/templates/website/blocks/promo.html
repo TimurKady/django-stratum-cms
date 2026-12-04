@@ -1,0 +1,88 @@
+{% load website_extras %}
+{# templates/blocks/promo.html #}
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.subtitle|default:'Sale'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+
+    <div class="promo-frame position-relative rounded-1 overflow-hidden">
+
+      {# Белая карточка #}
+      <div class="position-relative p-4 p-lg-5">
+        <div class="bg-body rounded-1 overflow-hidden">
+
+          <div class="row g-0 align-items-stretch">
+
+            {# Left: image #}
+            <div class="col-12 col-lg-6">
+              <div class="bg-body-tertiary position-relative ratio ratio-16x9">
+                <div
+                  class="promo-media h-100 w-100 p-3 u-bg-cover"
+                  {% if block.data.image %}style="background-image: url('{{ MEDIA_URL }}{{ block.data.image }}');"{% endif %}
+                >
+
+                  {% if block.title %}
+                    <h2 class="display-3 fw-bold mb-3 promo-title text-break text-center text-light">
+                      {{ block.title|safe }}
+                    </h2>
+                  {% endif %}
+
+                </div>
+              </div>
+            </div>
+
+            {# Right: text #}
+            <div class="col-12 col-lg-6 position-relative">
+              <div class="promo-content px-4 px-lg-5 py-3">
+
+                {% if block.subtitle %}
+                  <div class="promo-subtitle display-6 fw-medium mb-3 text-break">
+                    {{ block.subtitle }}
+                  </div>
+                {% endif %}
+
+                {% if block.text %}
+                  <p class="promo-copy fs-5 mb-4 mb-lg-5">
+                    {{ block.text|safe }}
+                  </p>
+                {% endif %}
+
+                {% if block.data.button1_text and block.data.button1_link %}
+                  <a 
+                    class="promo-cta btn {{ block.data.button1_style|default:'btn-warning' }} btn-lg rounded-1 px-4 py-1"
+                    aria-label="{{ block.title}}"
+                    href="{{ block.data.button1_link|resolve_link:lang }}">
+                    {% if block.data.button1_icon %}
+                      <i class="{{ block.data.button1_icon }}"></i>
+                    {% endif %}
+                    {{ block.data.button1_text }}
+                  </a>
+                {% endif %}
+
+                {% if block.data.button2_text and block.data.button2_link %}
+                  <a 
+                    class="promo-cta btn {{ block.data.button2_style|default:'btn-warning' }} btn-lg rounded-1 px-4 py-1"
+                    aria-label="{{ block.title}}"
+                    href="{{ block.data.button2_link|resolve_link:lang }}">
+                    {% if block.data.button2_icon %}
+                      <i class="{{ block.data.button2_icon }}"></i>
+                    {% endif %}
+                    {{ block.data.button2_text }}
+                  </a>
+                {% endif %}
+
+              </div>
+
+              {# Декоративный бейдж #}
+              {% if block.data.badge_text %}
+                <div class="promo-badge bottom-5 fs-1 fw-bold m-3 p-2 position-sticky text-end text-uppercase text-warning">
+                  {{ block.data.badge_text }}
+                </div>
+              {% endif %}
+
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

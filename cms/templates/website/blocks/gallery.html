@@ -1,0 +1,102 @@
+{# templates/blocks/gallery.html #}
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.title|default:'Gallery'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+
+    {% if block.title or block.subtitle or block.text %}
+      <div class="text-center mb-5">
+        {% if block.title %}
+          <h2 class="h2 fw-bold mb-3">{{ block.title|safe }}</h2>
+        {% endif %}
+
+        {% if block.subtitle %}
+          <p class="lead mb-3">{{ block.subtitle|safe }}</p>
+        {% endif %}
+
+        {% if block.text %}
+          <p class="mb-5 mx-5 px-5 text-center">{{ block.text|safe }}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if block.items.all %}
+      <div id="carousel-{{ block.pk }}" class="carousel slide" data-bs-touch="true">
+
+        <div class="d-flex justify-content-end gap-2 mb-3">
+          <button
+            class="btn btn-outline-secondary rounded-1"
+            type="button"
+            data-bs-target="#carousel-{{ block.pk }}"
+            data-bs-slide="prev"
+            aria-label="Previous"
+          >
+            <i class="bi bi-arrow-left"></i>
+          </button>
+
+          <button
+            class="btn btn-outline-secondary rounded-1"
+            type="button"
+            data-bs-target="#carousel-{{ block.pk }}"
+            data-bs-slide="next"
+            aria-label="Next"
+          >
+            <i class="bi bi-arrow-right"></i>
+          </button>
+        </div>
+
+        <div class="carousel-inner">
+          {% for item in block.items.all %}
+            {% if forloop.counter0|divisibleby:3 %}
+              <div class="carousel-item{% if forloop.first %} active{% endif %}">
+                <div class="row g-3">
+            {% endif %}
+
+            <div class="col-12 col-md-4">
+              <article class="card h-100 border-0 shadow-sm rounded-3 overflow-hidden">
+                {% if item.image %}
+                  <div class="ratio ratio-16x9 bg-body-tertiary">
+                    <img
+                      src="{{ MEDIA_URL }}{{ item.image }}"
+                      class="w-100 h-100"
+                      alt="{{ item.title|default:'Gallery image'|striptags }}"
+                      style="object-fit: cover;"
+                      loading="lazy"
+                    >
+                  </div>
+                {% endif %}
+
+                {% if item.title or item.subtitle %}
+                  <div class="card-body">
+                    {% if item.title %}
+                      <h3 class="h5 fw-semibold mb-2">{{ item.title|safe }}</h3>
+                    {% endif %}
+
+                    {% if item.subtitle %}
+                      <p class="mb-1 fw-medium text-body">{{ item.subtitle|safe }}</p>
+                    {% endif %}
+
+                    {% if item.text_html %}
+                      <p class="mb-0 text-body-secondary">{{ item.text_html|safe }}</p>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </article>
+            </div>
+
+            {% if forloop.counter|divisibleby:3 or forloop.last %}
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+      </div>
+    {% else %}
+      {% if request.user.is_staff %}
+        <div class="alert alert-warning mb-0">
+          Gallery block has no items.
+        </div>
+      {% endif %}
+    {% endif %}
+
+  </div>
+</section>

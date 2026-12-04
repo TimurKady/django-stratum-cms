@@ -1,0 +1,239 @@
+<!doctype html>
+{% firstof request.lang request.LANGUAGE_CODE lang "en" as html_lang %}
+<html lang="{{ html_lang|slice:':2' }}" style="font-size: smaller;">
+<head>
+  {% load static %}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>
+  {% block title %}
+    {% if page %}
+      {% if page.seo_title %}
+        {{ page.seo_title }}
+      {% elif page.title %}
+        {{ page.title }}{% if site_title %} | {{ site_title }}{% endif %}
+      {% else %}
+        {{ site_title|default:"Site" }}
+      {% endif %}
+    {% else %}
+      {{ site_title|default:"Site" }}
+    {% endif %}
+  {% endblock %}
+</title>
+  {% block meta %}
+  {% firstof page.meta_description seo.default_description "" as resolved_description %}
+  {% if page %}
+  <meta name="description" content="{{ resolved_description }}">
+  <meta property="og:title" content="{% firstof page.og_title page.seo_title page.title site_title 'Site' %}">
+  <meta property="og:description" content="{% firstof page.og_description page.meta_description seo.default_description '' %}">
+  <meta property="og:type" content="{{ page.og_type|default:'website' }}">
+  {% else %}
+  <meta name="description" content="{{ seo.default_description|default:'' }}">
+  <meta property="og:title" content="{{ site_title|default:'Site' }}">
+  <meta property="og:description" content="{{ seo.default_description|default:'' }}">
+  <meta property="og:type" content="website">
+  {% endif %}
+  {% if seo.current_absolute_url %}
+  <meta property="og:url" content="{{ seo.current_absolute_url }}">
+  {% endif %}
+  {% endblock %}
+
+  {% if seo.canonical_url %}
+    <link rel="canonical" href="{{ seo.canonical_url }}">
+  {% endif %}
+  {% if seo.alternate_links %}
+    {% for link in seo.alternate_links %}
+    <link rel="alternate" hreflang="{{ link.code }}" href="{{ link.href }}">
+    {% endfor %}
+  {% endif %}
+
+  {% block structured_data %}
+    {% if seo.structured_data_json %}
+    <script type="application/ld+json">{{ seo.structured_data_json|safe }}</script>
+    {% endif %}
+  {% endblock %}
+
+  <link rel="icon" type="image/x-icon" href="{% static 'website/images/favicon.ico' %}">
+  <link rel="shortcut icon" type="image/x-icon" href="{% static 'website/images/favicon.ico' %}">
+  <link rel="preload" href="{% static 'website/vendors/bootstrap-icons/font/fonts/bootstrap-icons.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <script>
+    (function () {
+      var storageKey = "cortex_public_theme";
+      var root = document.documentElement;
+      var theme = "light";
+
+      try {
+        var storedTheme = window.localStorage ? window.localStorage.getItem(storageKey) : null;
+        if (storedTheme === "light" || storedTheme === "dark") {
+          theme = storedTheme;
+        }
+      } catch (error) {
+        theme = "light";
+      }
+
+      root.setAttribute("data-bs-theme", theme);
+      root.style.colorScheme = theme;
+      root.setAttribute("data-public-theme-storage-key", storageKey);
+    })();
+  </script>
+  <link id="bootstrap-css" href="{% static 'website/vendors/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet" media="all" blocking="render">
+  <link
+    id="bootswatch-theme-active"
+    rel="stylesheet"
+    href="{% if bootswatch_css_urls.light %}{% static bootswatch_css_urls.light %}{% else %}data:text/css;charset=utf-8,{% endif %}"
+    data-empty-href="data:text/css;charset=utf-8,"
+    {% if bootswatch_css_urls.light %}data-light-href="{% static bootswatch_css_urls.light %}"{% endif %}
+    {% if bootswatch_css_urls.dark %}data-dark-href="{% static bootswatch_css_urls.dark %}"{% endif %}
+    blocking="render"
+  >
+  <link href="{% static 'website/vendors/bootstrap-icons/font/bootstrap-icons.css' %}" rel="stylesheet">
+  <link href="{% static 'website/css/theme.css' %}" rel="stylesheet">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var storageKey = root.getAttribute("data-public-theme-storage-key") || "cortex_public_theme";
+      var themeLink = document.getElementById("bootswatch-theme-active");
+      var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+      var emptyHref = themeLink ? themeLink.getAttribute("data-empty-href") || "data:text/css;charset=utf-8," : "data:text/css;charset=utf-8,";
+      var lightHref = themeLink ? themeLink.getAttribute("data-light-href") || "" : "";
+      var darkHref = themeLink ? themeLink.getAttribute("data-dark-href") || "" : "";
+      var themeColors = {
+        light: "#ffffff",
+        dark: "#212529"
+      };
+
+      var normalizeTheme = function (candidate) {
+        if (candidate === "dark") {
+          return "dark";
+        }
+        return "light";
+      };
+
+      var syncThemeButtons = function (theme) {
+        var buttons = document.querySelectorAll("[data-public-theme-toggle]");
+        buttons.forEach(function (button) {
+          var isActive = button.getAttribute("data-theme-value") === theme;
+          button.classList.toggle("active", isActive);
+          button.setAttribute("aria-pressed", isActive ? "true" : "false");
+        });
+      };
+
+      var syncThemeToggleTriggers = function (theme) {
+        var triggers = document.querySelectorAll("[data-public-theme-toggle-trigger]");
+        triggers.forEach(function (trigger) {
+          var nextTheme = theme === "dark" ? "light" : "dark";
+          var lightIcon = trigger.querySelector("[data-theme-icon-light]");
+          var darkIcon = trigger.querySelector("[data-theme-icon-dark]");
+          var actionLabel = trigger.getAttribute(
+            nextTheme === "dark" ? "data-label-dark" : "data-label-light"
+          ) || "";
+
+          trigger.setAttribute("data-next-theme", nextTheme);
+          trigger.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+
+          if (actionLabel) {
+            trigger.setAttribute("aria-label", actionLabel);
+            trigger.setAttribute("title", actionLabel);
+          }
+
+          if (lightIcon) {
+            lightIcon.classList.toggle("d-none", theme !== "light");
+          }
+          if (darkIcon) {
+            darkIcon.classList.toggle("d-none", theme !== "dark");
+          }
+        });
+      };
+
+      var applyTheme = function (candidate, persist) {
+        var theme = normalizeTheme(candidate);
+
+        root.setAttribute("data-bs-theme", theme);
+        root.style.colorScheme = theme;
+
+        if (themeLink) {
+          themeLink.setAttribute("href", theme === "dark" ? (darkHref || emptyHref) : (lightHref || emptyHref));
+        }
+
+        if (themeColorMeta) {
+          themeColorMeta.setAttribute("content", themeColors[theme]);
+        }
+
+        syncThemeButtons(theme);
+        syncThemeToggleTriggers(theme);
+
+        if (persist) {
+          try {
+            window.localStorage.setItem(storageKey, theme);
+          } catch (error) {
+            return;
+          }
+        }
+      };
+
+      applyTheme(root.getAttribute("data-bs-theme"), false);
+
+      document.addEventListener("click", function (event) {
+        var explicitTrigger = event.target.closest("[data-public-theme-toggle]");
+        if (explicitTrigger && !explicitTrigger.disabled && explicitTrigger.getAttribute("aria-disabled") !== "true") {
+          applyTheme(explicitTrigger.getAttribute("data-theme-value"), true);
+          return;
+        }
+
+        var toggleTrigger = event.target.closest("[data-public-theme-toggle-trigger]");
+        if (!toggleTrigger || toggleTrigger.disabled || toggleTrigger.getAttribute("aria-disabled") === "true") {
+          return;
+        }
+
+        applyTheme(toggleTrigger.getAttribute("data-next-theme"), true);
+      });
+
+      document.addEventListener("DOMContentLoaded", function () {
+        var theme = normalizeTheme(root.getAttribute("data-bs-theme"));
+        syncThemeButtons(theme);
+        syncThemeToggleTriggers(theme);
+      });
+
+      window.CortexPublicTheme = {
+        applyTheme: function (theme) {
+          applyTheme(theme, true);
+        },
+        hasDarkTheme: true
+      };
+    })();
+  </script>
+
+  {% block extra_css %}
+    {% for css_file in css %}
+      {% if css_file %}
+        <link rel="stylesheet" href="{% static css_file %}">
+      {% endif %}
+    {% endfor %}
+  {% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}" {% block body_attrs %}{% endblock %}>
+  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="true"></div>
+
+  {% if messages %}
+    <div id="server-messages" class="d-none" aria-hidden="true">
+      {% for message in messages %}
+        <div class="server-message" data-level="{{ message.level_tag }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% block body %}{% endblock %}
+
+  <script src="{% static 'website/vendors/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'website/js/cortex_toast.js' %}"></script>
+
+  {% block extra_js %}
+    {% for js_file in js %}
+      {% if js_file %}
+        <script src="{% static js_file %}"></script>
+      {% endif %}
+    {% endfor %}
+  {% endblock %}
+</body>
+</html>

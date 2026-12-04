@@ -1,0 +1,30 @@
+{# templates/blocks/partners.html #}
+<section class="py-5 {{ block.data.section_style }}" aria-label="Partners" id="pb-{{ block.pk }}">
+  <div class="container py-4">
+    <div class="h-100 rounded-4 border p-4 p-lg-5">
+
+      {% if block.title %}
+        <h2 class="h4 fw-bold text-uppercase mb-3">
+          {{ block.data.title|safe }}
+        </h2>
+      {% endif %}
+
+      {% if block.text %}
+        <p class="mb-5 mx-5 px-5 text-center">{{ block.text|safe }}</p>
+      {% endif %}
+
+      {% if block.data.badge_text %}
+        <div class="d-flex flex-wrap gap-3 align-items-center">
+          {% for name in block.data.badge_text.split(",") %}
+            {% if name.strip %}
+              <span class="badge bg-body-tertiary text-body-secondary border text-uppercase">
+                {{ name|trim }}
+              </span>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+</section>
