@@ -51,7 +51,13 @@ class CmsAdminSite(UnfoldAdminSite):
         return groups
 
     def get_urls(self):
+        from .content import content_action, preview
+        from .media import media_view
         return [
+            path("media/", self.admin_view(lambda request: media_view(self, request)), name="cms_media"),
+            path("pages/<int:page_id>/content/", self.admin_view(lambda request, page_id: content_action(self, request, page_id)), name="cms_content_action"),
+            path("pages/<int:page_id>/preview/", self.admin_view(lambda request, page_id: preview(self, request, page_id)), name="cms_preview"),
+            path("pages/<int:page_id>/preview/render/", self.admin_view(lambda request, page_id: preview(self, request, page_id, True)), name="cms_preview_render"),
             path("settings/", self.admin_view(self.settings_view), name="cms_settings"),
             path("settings/translator/", self.admin_view(self.translator_view), name="cms_translator"),
             path("appearance/", self.admin_view(self.appearance_view), name="cms_appearance"),
@@ -77,6 +83,8 @@ class CmsAdminSite(UnfoldAdminSite):
                 {"title": _("Overview"), "icon": "dashboard", "link": self.url("index")},
                 self.model_link(request, "cms.WebPage", _("Pages"), "description"),
                 self.model_link(request, "cms.PageBlock", _("Blocks"), "view_quilt"),
+                self.model_link(request, "cms.WebPagePlacement", _("Menus"), "menu"),
+                {"title": _("Media"), "icon": "image", "link": self.url("cms_media")} if any(self.model_link(request, label, "") for label in ("cms.WebPage", "cms.PageBlock", "cms.BlockItem")) else None,
                 {"title": _("Appearance"), "icon": "palette", "link": self.url("cms_appearance")} if can_configure else None,
                 {"title": _("Settings"), "icon": "settings", "link": self.url("cms_settings")} if can_configure else None,
             ]),

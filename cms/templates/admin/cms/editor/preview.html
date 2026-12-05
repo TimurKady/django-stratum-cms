@@ -1,0 +1,8 @@
+{% extends "admin/cms/editor/base.html" %}{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><script defer src="{% static 'cms/editor/content.js' %}"></script>{% endblock %}
+{% block workspace %}
+<p>Saved state only. Unsaved form changes are not included. {% if not preview_page.published %}This page is unpublished.{% endif %}</p>
+<p class="cms-note">CMS template rendering. Custom host views and their extra data are not executed.</p>
+<div class="cms-preview-controls"><a href="{% url 'admin:cms_webpage_change' preview_page.pk %}">Back to editor</a><button type="button" data-preview-width="desktop">Desktop</button><button type="button" data-preview-width="mobile">Mobile · 390px</button><form method="get"><label>Language <select name="lang">{% for language in preview_languages %}<option {% if language == preview_lang %}selected{% endif %}>{{ language }}</option>{% endfor %}</select></label><button>Show</button></form></div>
+<iframe class="cms-preview-frame" title="Saved page preview" sandbox="allow-scripts" referrerpolicy="no-referrer" src="{% url 'admin:cms_preview_render' preview_page.pk %}?lang={{ preview_lang|urlencode }}"></iframe>
+{% endblock %}

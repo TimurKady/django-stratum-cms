@@ -77,7 +77,7 @@ class PageBlockForm(forms.ModelForm):
         self.fields["template"].choices = choices
 
         current = self.initial.get("template") or getattr(self.instance, "template", None)
-        if current and current not in templates:
+        if current and current not in {value for value, label in choices}:
             self.fields["template"].choices.append((current, f"{current.rsplit('/', 1)[-1]} (missing)"))
 
         data_field = self.fields.get("data")

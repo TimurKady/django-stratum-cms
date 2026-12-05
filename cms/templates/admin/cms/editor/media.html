@@ -1,0 +1,5 @@
+{% extends "admin/cms/editor/base.html" %}{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}">{% endblock %}
+{% block workspace %}<p>Images referenced by content you can view. This is not a complete storage inventory. Files are never globally deleted or renamed.</p>
+{% if target %}<h2>Assign image · {{ target }}</h2><form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="snapshot" value="{{ snapshot }}">{{ form.as_p }}<button class="cms-action">Apply image</button></form>{% else %}<form method="get"><input name="q" type="search" placeholder="Find image path"><button class="cms-action">Search</button></form>{% endif %}
+<div class="cms-media-grid">{% for row in media_rows %}<article class="cms-panel"><img src="{{ row.url }}" alt="" loading="lazy" referrerpolicy="no-referrer"><code>{{ row.name }}</code><p><a href="{{ row.edit_url }}">{{ row.object }}</a></p></article>{% empty %}<p>No referenced images found.</p>{% endfor %}</div>{% endblock %}

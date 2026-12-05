@@ -12,6 +12,7 @@ from __future__ import annotations
 from django.contrib import admin
 from import_export import resources
 from .base import ImportExportModelAdmin, ModelAdmin, StackedInline
+from cms.editor.content import ContentEditorMixin
 
 from ..forms import PageBlockForm
 from ..models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, WebPage
@@ -55,7 +56,7 @@ class BlockItemInline(StackedInline):
 
 
 @admin.register(BlockItem)
-class BlockItemAdmin(PageContentRebuildAdminMixin, ImportExportModelAdmin):
+class BlockItemAdmin(ContentEditorMixin, PageContentRebuildAdminMixin, ImportExportModelAdmin):
     """BlockItem Admin Model."""
 
     resource_class = BlockItemResource
@@ -70,7 +71,7 @@ class BlockItemAdmin(PageContentRebuildAdminMixin, ImportExportModelAdmin):
 
 
 @admin.register(PageBlock)
-class PageBlockAdmin(PageContentRebuildAdminMixin, ImportExportModelAdmin):
+class PageBlockAdmin(ContentEditorMixin, PageContentRebuildAdminMixin, ImportExportModelAdmin):
     """PageBlock Admin Model."""
 
     resource_class = PageBlockResource

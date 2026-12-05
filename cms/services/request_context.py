@@ -30,6 +30,9 @@ class RequestContextResolver:
 
     def resolve_current_page(self, lang: str) -> WebPage | None:
         """Resolve the current page for the request path and language."""
+        preview_page = getattr(self.request, "website_preview_page", None)
+        if preview_page is not None:
+            return preview_page
         request_path = self.request.path or ""
         lang_prefix = f"/{lang[:2]}/"
         if not request_path.startswith(lang_prefix):

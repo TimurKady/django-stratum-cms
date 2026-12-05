@@ -12,7 +12,8 @@ from __future__ import annotations
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
-from .base import TreeNodeModelAdmin, TabularInline
+from .base import ModelAdmin, TreeNodeModelAdmin, TabularInline
+from cms.editor.content import ContentEditorMixin
 
 from ..forms import WebPageForm
 from ..models import WebPage, PageBlock, WebPagePlacement
@@ -47,7 +48,7 @@ class WebPagePlacementInline(TabularInline):
 
 
 @admin.register(WebPage)
-class WebPageAdmin(TreeNodeModelAdmin):
+class WebPageAdmin(ContentEditorMixin, TreeNodeModelAdmin):
     editor_fieldsets = (
         ("Content", {"fields": ("parent", ("title", "slug"), "template", "priority")}),
         ("Access", {"fields": ("visibility", "published", "allowed_groups")}),
@@ -98,6 +99,35 @@ class WebPageAdmin(TreeNodeModelAdmin):
         )
     ]
     inlines = [PageBlockInline, WebPagePlacementInline]
+
+
+@admin.register(WebPagePlacement)
+class WebPagePlacementAdmin(ModelAdmin):
+    list_display = ("page", "area", "order", "label", "icon")
+    list_filter = ("area",)
+    search_fields = ("page__title", "label")
+    ordering = ("area", "order")
+    editor_fieldsets = (("Menu entry", {"fields": ("page", "area", "order", "label", "icon")}),)
+
+    def get_form(self, request, obj=None, **kwargs):
+        from cms.editor.content import permitted
+        base = super().get_form(request, obj, **kwargs)
+        site = self.admin_site
+
+        class PlacementForm(base):
+            def __init__(form, *args, **form_kwargs):
+                super().__init__(*args, **form_kwargs)
+                if "area" in form.fields:
+                    form.fields["area"].help_text = "Footer entries require a footer block on the page. Sidebar entries require a sidebar layout. Page access rules still apply."
+
+            def clean(form):
+                values = super().clean()
+                if values.get("page"):
+                    permitted(site, request, WebPage, "change", values["page"])
+                if obj:
+                    permitted(site, request, WebPage, "change", obj.page)
+                return values
+        return PlacementForm
 
 
 # The End

@@ -1,0 +1,37 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><script defer src="{% static 'cms/editor/content.js' %}"></script>{% endblock %}
+{% block form_top %}{{ block.super }}{% if content_snapshot %}<input type="hidden" name="content_snapshot" value="{{ content_snapshot }}">{% endif %}
+{% if original and has_change_permission %}<p class="cms-note"><a href="{% url 'admin:cms_media' %}?kind={% if opts.model_name == 'webpage' %}page{% elif opts.model_name == 'pageblock' %}block{% else %}item{% endif %}&amp;id={{ original.pk }}">Select / upload image</a> · Move using the parent field. Delete uses Django's dependency confirmation.</p>{% endif %}{% endblock %}
+{% block content %}
+{% if editor_page %}
+<div class="cms-content-editor">
+<aside class="cms-panel cms-pages"><details open><summary>Pages</summary><input type="search" placeholder="Find page" aria-label="Find page" id="cms-page-search">
+{% for p in editor_tree %}<a class="cms-page-link" style="padding-inline-start:{{ p.editor_indent }}px" href="{% url 'admin:cms_webpage_change' p.pk %}" {% if p.pk == editor_page.pk %}aria-current="page"{% endif %}>{{ p.title }} {% if not p.published %}· unpublished{% endif %}</a>{% endfor %}
+</details></aside>
+<section class="cms-panel cms-structure" aria-label="Page structure">
+<h2>Structure · {{ editor_page.title }}</h2>
+<p><a href="{% url 'admin:cms_webpage_change' editor_page.pk %}">Page settings</a> · <a href="{% url 'admin:cms_preview' editor_page.pk %}">Preview</a></p>
+<p class="cms-note">Save changes before preview. Saving published content updates the website.</p>
+{% if can_add_blocks %}<a class="cms-action" href="{% url 'admin:cms_pageblock_add' %}?page={{ editor_page.pk }}">+ Add block</a>{% endif %}
+<div class="cms-sort-list" data-form="cms-block-order">
+{% for block in editor_blocks %}
+<article class="cms-sort-row" data-id="{{ block.pk }}" {% if can_edit_blocks %}draggable="true"{% endif %}>
+<div class="cms-row-heading"><a href="{% url 'admin:cms_pageblock_change' block.pk %}">{{ block.title|default:block.template }}</a> {% if not block.is_active %}<small>Inactive</small>{% endif %}</div>
+<small>{{ block.template }}</small>
+{% if can_edit_blocks %}<div class="cms-row-actions"><button type="button" data-step="-1" aria-label="Move block up">↑</button><button type="button" data-step="1" aria-label="Move block down">↓</button><span>Drag to reorder</span></div>{% endif %}
+{% if can_clone_blocks %}<form method="post" action="{% url 'admin:cms_content_action' editor_page.pk %}">{% csrf_token %}<input type="hidden" name="snapshot" value="{{ editor_order }}"><input type="hidden" name="action" value="clone"><input type="hidden" name="object" value="{{ block.pk }}"><button class="cms-action">Duplicate block</button></form>{% endif %}
+<div class="cms-sort-list cms-item-list" data-form="cms-item-order-{{ block.pk }}">
+{% for item in block.editor_items %}<div class="cms-sort-row" data-id="{{ item.pk }}" {% if can_edit_items %}draggable="true"{% endif %}><a href="{% url 'admin:cms_blockitem_change' item.pk %}">{{ item.title|default:'Untitled item' }}</a>{% if can_edit_items %}<div class="cms-row-actions"><button type="button" data-step="-1" aria-label="Move item up">↑</button><button type="button" data-step="1" aria-label="Move item down">↓</button></div>{% endif %}
+{% if can_add_items and can_edit_items %}<form method="post" action="{% url 'admin:cms_content_action' editor_page.pk %}">{% csrf_token %}<input type="hidden" name="snapshot" value="{{ block.editor_token }}"><input type="hidden" name="action" value="clone"><input type="hidden" name="block" value="{{ block.pk }}"><input type="hidden" name="object" value="{{ item.pk }}"><button class="cms-action">Duplicate item</button></form>{% endif %}</div>{% endfor %}
+</div>
+{% if can_edit_items %}<form id="cms-item-order-{{ block.pk }}" method="post" action="{% url 'admin:cms_content_action' editor_page.pk %}">{% csrf_token %}<input type="hidden" name="snapshot" value="{{ block.editor_token }}"><input type="hidden" name="block" value="{{ block.pk }}"><input type="hidden" name="action" value="reorder"></form>{% endif %}{% if can_add_items %}<a class="cms-action" href="{% url 'admin:cms_blockitem_add' %}?block={{ block.pk }}">+ Add item</a>{% endif %}
+</article>
+{% empty %}<p>No blocks yet. Add a block and choose an existing template.</p>{% endfor %}
+</div>
+{% if can_edit_blocks %}<form id="cms-block-order" method="post" action="{% url 'admin:cms_content_action' editor_page.pk %}">{% csrf_token %}<input type="hidden" name="snapshot" value="{{ editor_order }}"><input type="hidden" name="action" value="reorder"></form>{% endif %}
+</section>
+<section class="cms-inspector" aria-label="Selected object">{{ block.super }}</section>
+</div>
+{% else %}{{ block.super }}{% endif %}
+{% endblock %}
