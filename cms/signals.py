@@ -158,6 +158,7 @@ class WebsiteSignalOrchestrator:
 
     def handle_pageblock_i18n_save(self, sender, instance: PageBlockI18n, **kwargs) -> None:
         """Schedule i18n orchestration for a localized page block save."""
+        PageBlockI18n.objects.filter(pk=instance.pk).update(source_fingerprint=None)
         instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_i18n_content_change(instance)
 
@@ -168,6 +169,7 @@ class WebsiteSignalOrchestrator:
 
     def handle_blockitem_i18n_save(self, sender, instance: BlockItemI18n, **kwargs) -> None:
         """Schedule i18n orchestration for a localized block item save."""
+        BlockItemI18n.objects.filter(pk=instance.pk).update(source_fingerprint=None)
         instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_i18n_content_change(instance)
 

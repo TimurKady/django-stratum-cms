@@ -414,6 +414,8 @@ class TranslationBatchOrchestrator:
                         "data_json": self._apply_data_mapping(source_data=block.data, mapping=mapping),
                     }
                     PageBlockI18n.objects.update_or_create(block=block, lang=lang, defaults=defaults)
+                    from cms.services.translation_freshness import mark_complete
+                    mark_complete(block, lang)
                     continue
 
                 if entity.startswith("BlockItem:"):
@@ -438,6 +440,8 @@ class TranslationBatchOrchestrator:
                         "link_text": mapping.get("link_text", block_item.link_text or ""),
                     }
                     BlockItemI18n.objects.update_or_create(item=block_item, lang=lang, defaults=defaults)
+                    from cms.services.translation_freshness import mark_complete
+                    mark_complete(block_item, lang)
 
     def _resolve_group(self, *, items: list[TranslationBatchItem], current: list[TranslatableNode],
                        replies: dict[tuple[str, str], str], counts: dict[str, int]) -> dict[str, str] | None:

@@ -1,0 +1,8 @@
+{% extends "admin/cms/editor/base.html" %}
+{% block workspace %}
+<p>Block and item translations. Unknown means a translation exists but freshness has not been verified. Page titles, SEO and menu labels use the dictionary separately.</p>
+<p>Translator: {{ engine }} · automatic translation {% if enabled %}enabled{% else %}disabled{% endif %}{% if engine == 'mock' %} · test mode{% endif %}. <a href="{{ dictionary_url }}">Translation dictionary</a> · <a href="{{ jobs_url }}">Processing jobs</a>{% if correction_url %} · <a href="{{ correction_url }}">Correct a translation</a>{% endif %}</p>
+{% for row in rows %}<section class="cms-panel"><h2><a href="{% url 'admin:cms_webpage_change' row.page.pk %}">{{ row.page.title }}</a></h2>
+{% for job in row.jobs %}<p>Job #{{ job.pk }} · {{ job.get_entity_type_display }} #{{ job.entity_id }} · {{ job.get_status_display }}</p>{% endfor %}
+{% for cell in row.cells %}<p><strong>{{ cell.lang|upper }}</strong> · {{ cell.counts.current }} current · {{ cell.counts.stale }} stale · {{ cell.counts.missing }} missing · {{ cell.counts.unknown }} unknown</p><form method="post">{% csrf_token %}<input type="hidden" name="page" value="{{ row.page.pk }}"><input type="hidden" name="language" value="{{ cell.lang }}"><button class="cms-save">Queue translation / retry</button></form>{% endfor %}</section>{% empty %}<p>No pages available.</p>{% endfor %}
+{% endblock %}

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cms"
-version = "1.1.0a4"
+version = "1.1.0a5"
 description = "Tree-structured multilingual CMS for Django: pages, blocks, menus, per-language HTML cache and an OpenAI-backed translator."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -29,5 +29,21 @@ admin-interface = ["django-admin-interface>=0.31"]
 [tool.hatch.build.targets.wheel]
 packages = ["cms"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"docs/EDITOR_GUIDE.md" = "cms/docs/EDITOR_GUIDE.md"
+"docs/CONFIGURATION.md" = "cms/docs/CONFIGURATION.md"
+"docs/UPGRADE.md" = "cms/docs/UPGRADE.md"
+"docs/OSS_INVENTORY.md" = "cms/docs/OSS_INVENTORY.md"
+"THIRD_PARTY_NOTICES.md" = "cms/THIRD_PARTY_NOTICES.md"
+"demo/README.md" = "cms/demo/README.md"
+"demo/constraints.txt" = "cms/demo/constraints.txt"
+"demo/manage.py" = "cms/demo/manage.py"
+"demo/fieldnotes/__init__.py" = "cms/demo/fieldnotes/__init__.py"
+"demo/fieldnotes/settings.py" = "cms/demo/fieldnotes/settings.py"
+"demo/fieldnotes/urls.py" = "cms/demo/fieldnotes/urls.py"
+"demo/fieldnotes/management/__init__.py" = "cms/demo/fieldnotes/management/__init__.py"
+"demo/fieldnotes/management/commands/__init__.py" = "cms/demo/fieldnotes/management/commands/__init__.py"
+"demo/fieldnotes/management/commands/seed_demo.py" = "cms/demo/fieldnotes/management/commands/seed_demo.py"
+
 [tool.hatch.build.targets.sdist]
-include = ["cms", "tests", "runtests.py", "README.md"]
+include = ["cms", "demo", "docs", "tests", "runtests.py", "README.md", "THIRD_PARTY_NOTICES.md"]

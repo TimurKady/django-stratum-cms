@@ -21,6 +21,7 @@ class PageBlockI18n(models.Model):
     subtitle = models.TextField(blank=True, default="")
     text = models.TextField(blank=True, default="")
     data_json = models.JSONField(default=dict, blank=True)
+    source_fingerprint = models.CharField(max_length=64, null=True, blank=True, editable=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -45,6 +46,7 @@ class BlockItemI18n(models.Model):
     text = models.TextField(blank=True, default="")
     text_html = models.TextField(blank=True, default="")
     link_text = models.TextField(blank=True, default="")
+    source_fingerprint = models.CharField(max_length=64, null=True, blank=True, editable=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

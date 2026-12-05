@@ -5,3 +5,5 @@ __pycache__/
 *.egg-info/
 .venv/
 .local/
+demo/db.sqlite3
+demo/media/

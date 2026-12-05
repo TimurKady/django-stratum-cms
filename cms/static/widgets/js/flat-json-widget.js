@@ -25,6 +25,7 @@
       this.bindEvents();
       this.renderInitialData();
       this.toggleAriaExpanded(false);
+      if (this.invalidInitial) this.toggleEditor();
 
       if (this.$typeSelect.length && this.$typeSelect.val()) {
         this.handleTypeChange();
@@ -128,7 +129,9 @@
       const data = {};
       this.$tableBody.find("tr").each(function () {
         const key = $(this).find(".key, .key-select").val();
-        const value = $(this).find(".value").val();
+        const $input = $(this).find(".value");
+        let value = $input.val();
+        if ($input.data("originalText") === value) value = $input.data("originalValue");
         if (key) {
           data[key] = value;
         }
@@ -158,8 +161,9 @@
 
       $keyCell.append($keyInput);
 
+      const displayValue = typeof value === "string" ? value : JSON.stringify(value);
       const $valueCell = $("<td>").append(
-        $("<input>").attr("type", "text").addClass("value").val(value)
+        $("<input>").attr("type", "text").addClass("value").val(displayValue).data("originalText", displayValue).data("originalValue", value)
       );
 
       const $deleteCell = $("<td>").append(
@@ -213,16 +217,30 @@
 
       if (this.aceEnabled) {
         const data = this.collectData();
+        const initialRaw = this.invalidInitial ? this.$textarea.val() : null;
+        this.invalidInitial = false;
         this.$tableBody.closest("table").hide();
         this.$addRowBtn.hide();
         this.$aceDiv.show();
 
         if (!this.editor) {
           this.editor = ace.edit(this.aceId);
-          ace.config.set("basePath", "/static/js/ace");
           this.editor.setTheme("ace/theme/github");
           this.editor.session.setMode("ace/mode/json");
-          this.editor.setValue(JSON.stringify(data, null, 2));
+          this.editor.session.setUseWorker(false);
+          this.editor.setValue(initialRaw === null ? JSON.stringify(data, null, 2) : initialRaw, -1);
+          const status = $("<p>").attr("role", "status");
+          const format = $("<button type='button'>").text("Format JSON");
+          this.$aceDiv.after(status, format);
+          this.$jsonStatus = status;
+          this.$jsonFormat = format;
+          const validate = () => {
+            try { JSON.parse(this.editor.getValue()); status.text("Valid JSON"); return true; }
+            catch (error) { status.text("Invalid JSON: " + error.message); return false; }
+          };
+          format.on("click", () => { if (validate()) this.editor.setValue(JSON.stringify(JSON.parse(this.editor.getValue()), null, 2), -1); });
+          this.editor.session.on("change", validate);
+          validate();
           this.editor.session.on("change", () => {
             this.$textarea.val(this.editor.getValue());
           });
@@ -231,6 +249,9 @@
           this.editor.setValue(JSON.stringify(data, null, 2));
           this.editor.resize();
         }
+
+        this.$jsonStatus.show();
+        this.$jsonFormat.show();
 
         this.$toggleBtn.text("Table Editor");
       } else {
@@ -247,6 +268,8 @@
         this.$tableBody.closest("table").show();
         this.$addRowBtn.show();
         this.$aceDiv.hide();
+        this.$jsonStatus.hide();
+        this.$jsonFormat.hide();
         this.$toggleBtn.text("JSON Editor");
       }
     }
@@ -260,6 +283,7 @@
         const initialData = JSON.parse(this.$textarea.val());
         this.renderTable(initialData, this.getTypeKey());
       } catch (error) {
+        this.invalidInitial = true;
         this.renderTable({});
       }
     }

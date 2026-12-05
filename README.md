@@ -23,6 +23,8 @@ Static files: `website/vendors/{bootstrap,bootstrap-icons,bootswatch}` (minified
 
 ## Installation
 
+For an isolated first run, see [the Fieldnotes demo](demo/README.md). The [editor guide](docs/EDITOR_GUIDE.md), [configuration](docs/CONFIGURATION.md) and [upgrade guide](docs/UPGRADE.md) describe the CMS 1.1 workspace, media, translations and host integration.
+
 CMS 1.1 package A adds an **opt-in Unfold administrative workspace**. Activation,
 isolated acceptance stand, permissions and screenshots: [package A](docs/CMS_1_1_PACKAGE_A.md).
 The configuration below keeps the existing admin; enabling the editor is explicit.

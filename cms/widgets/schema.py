@@ -19,10 +19,10 @@ class SchemaDataWidget(forms.Widget):
             try:
                 value = json.loads(value or "{}")
             except (ValueError, TypeError):
-                return format_html('<p>Invalid JSON. Correct the data below.</p>{}', forms.Textarea(attrs={"rows": 8}).render(name, value))
+                return format_html('<p>Invalid JSON. Correct the data below.</p>{}', forms.Textarea(attrs={"rows": 8, "data-code-language": "json"}).render(name, value, attrs=attrs))
         value = {} if value is None else value
         if not isinstance(value, dict):
-            return format_html('<p>Block data must be a JSON object.</p>{}', forms.Textarea(attrs={"rows": 8}).render(name, json.dumps(value)))
+            return format_html('<p>Block data must be a JSON object.</p>{}', forms.Textarea(attrs={"rows": 8, "data-code-language": "json"}).render(name, json.dumps(value), attrs=attrs))
         rows = []
         keys = set()
         for field in self.schema:

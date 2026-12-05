@@ -54,7 +54,11 @@ class CmsAdminSite(UnfoldAdminSite):
         from .content import content_action, preview
         from .media import media_view
         from .designer import designer_index, designer_edit
+        from .translations import translations_view
+        from .translation_correction import correction_view
         return [
+            path("translations/correct/", self.admin_view(lambda request: correction_view(self, request)), name="cms_translation_correct"),
+            path("translations/", self.admin_view(lambda request: translations_view(self, request)), name="cms_translations"),
             path("block-designer/", self.admin_view(lambda request: designer_index(self, request)), name="cms_designer"),
             path("block-designer/new/", self.admin_view(lambda request: designer_edit(self, request)), name="cms_designer_new"),
             path("block-designer/<uuid:template_id>/", self.admin_view(lambda request, template_id: designer_edit(self, request, template_id)), name="cms_designer_edit"),
@@ -87,6 +91,7 @@ class CmsAdminSite(UnfoldAdminSite):
                 {"title": _("Overview"), "icon": "dashboard", "link": self.url("index")},
                 self.model_link(request, "cms.WebPage", _("Pages"), "description"),
                 self.model_link(request, "cms.PageBlock", _("Blocks"), "view_quilt"),
+                {"title": _("Translations"), "icon": "translate", "link": self.url("cms_translations")} if request.user.has_perm("cms.view_pageblocki18n") and request.user.has_perm("cms.view_blockitemi18n") else None,
                 self.model_link(request, "cms.WebPagePlacement", _("Menus"), "menu"),
                 {"title": _("Media"), "icon": "image", "link": self.url("cms_media")} if request.user.has_perm("cms.view_mediafile") else None,
                 {"title": _("Block Designer"), "icon": "code", "link": self.url("cms_designer")} if request.user.has_perm("cms.view_blocktemplate") or request.user.has_perm("cms.change_blocktemplate") else None,

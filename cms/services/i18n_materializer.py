@@ -47,6 +47,8 @@ class I18nMaterializer:
                 write=lambda payload, lang=lang: PageBlockI18n.objects.update_or_create(
                     block=block, lang=lang, defaults=payload)[0],
             )
+            from cms.services.translation_freshness import mark_complete
+            mark_complete(block, lang)
             materialized_blocks.append(localized_block)
         return materialized_blocks
 
@@ -115,6 +117,8 @@ class I18nMaterializer:
                 write=lambda payload, lang=lang: BlockItemI18n.objects.update_or_create(
                     item=item, lang=lang, defaults=payload)[0],
             )
+            from cms.services.translation_freshness import mark_complete
+            mark_complete(item, lang)
             materialized_items.append(localized_item)
         return materialized_items
 
