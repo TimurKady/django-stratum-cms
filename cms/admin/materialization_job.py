@@ -33,6 +33,11 @@ class MaterializationJobAdmin(ModelAdmin):
     )
     list_filter = ("status", "entity_type", "created_at")
     search_fields = ("id", "entity_id", "batch_id", "error")
+    editor_fieldsets = (
+        ("Job", {"fields": ("entity_type", "entity_id", "status", "error")}),
+        ("Provider files", {"fields": ("batch_id", "input_file_id", "output_file_id")}),
+        ("Dates", {"fields": ("started_at", "finished_at", "created_at", "updated_at")}),
+    )
     readonly_fields = (
         "entity_type",
         "entity_id",

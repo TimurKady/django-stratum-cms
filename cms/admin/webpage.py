@@ -48,6 +48,13 @@ class WebPagePlacementInline(TabularInline):
 
 @admin.register(WebPage)
 class WebPageAdmin(TreeNodeModelAdmin):
+    editor_fieldsets = (
+        ("Content", {"fields": ("parent", ("title", "slug"), "template", "priority")}),
+        ("Access", {"fields": ("visibility", "published", "allowed_groups")}),
+        ("SEO", {"fields": ("seo_title", "meta_description", "meta_keywords")}),
+        ("Open Graph", {"fields": ("og_title", "og_image", "og_description")}),
+        ("Advanced", {"fields": ("redirect_to", "assets", "created_at", "updated_at")}),
+    )
     form = WebPageForm
     treenode_display_mode = TreeNodeModelAdmin.TREENODE_DISPLAY_MODE_ACCORDION
 

@@ -63,6 +63,10 @@ class BlockItemAdmin(PageContentRebuildAdminMixin, ImportExportModelAdmin):
     list_filter = ("block", "is_active",)
     exclude = ("text_html",)
     search_fields = ("title", "text", "link", "link_text",)
+    editor_fieldsets = (
+        ("Content", {"fields": ("block", "position", "is_active", "title", "subtitle", "text")}),
+        ("Links and image", {"fields": ("icon", "image", "link", "link_text")}),
+    )
 
 
 @admin.register(PageBlock)
@@ -75,6 +79,10 @@ class PageBlockAdmin(PageContentRebuildAdminMixin, ImportExportModelAdmin):
     ordering = ("page", "position")
     form = PageBlockForm
     inlines = [BlockItemInline]
+    editor_fieldsets = (
+        ("Content", {"fields": ("page", "template", "position", "is_active", "title", "subtitle", "text")}),
+        ("Block data", {"fields": ("data",)}),
+    )
 
     @admin.display(description="Materialization")
     def materialization_status(self, obj: PageBlock) -> str:
@@ -99,6 +107,10 @@ class PageBlockI18nAdmin(ModelAdmin):
     search_fields = ("title", "subtitle", "text")
     list_filter = ("lang",)
     fields = ("block", "lang", "title", "subtitle", "text", "data_json")
+    editor_fieldsets = (
+        ("Content", {"fields": ("block", "lang", "title", "subtitle", "text")}),
+        ("Block data", {"fields": ("data_json",)}),
+    )
 
 
 @admin.register(BlockItemI18n)
@@ -109,6 +121,10 @@ class BlockItemI18nAdmin(ModelAdmin):
     search_fields = ("title", "subtitle", "text")
     list_filter = ("lang",)
     fields = ("item", "lang", "title", "subtitle", "text", "text_html", "link_text")
+    editor_fieldsets = (
+        ("Content", {"fields": ("item", "lang", "title", "subtitle", "text", "link_text")}),
+        ("Rendered HTML", {"fields": ("text_html",)}),
+    )
 
 
 # The End

@@ -10,6 +10,7 @@ email: kadyevtr@yandex.com
 from __future__ import annotations
 
 from django.contrib import admin
+from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
 from django.urls import reverse
@@ -30,6 +31,17 @@ class SiteConfigurationAdmin(ModelAdmin):
         "site_up",
         "metadata",
     )
+    editor_fieldsets = (
+        ("Website", {"fields": ("site_name", "languages", "site_up")}),
+        ("Appearance", {"fields": ("light_theme", "dark_theme")}),
+        ("Advanced", {"fields": ("metadata",)}),
+    )
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        if getattr(settings, "CMS_EDITOR_ENABLED", False) and not request.user.is_superuser:
+            return [(name, options) for name, options in fieldsets if "metadata" not in options["fields"]]
+        return fieldsets
 
     def has_add_permission(self, request):
         """Return whether user can create a new configuration instance."""

@@ -13,6 +13,10 @@ from django.utils.timezone import now
 
 @admin.register(TranslationEntry)
 class TranslationEntryAdmin(ModelAdmin):
+    editor_fieldsets = (
+        ("Translation", {"fields": ("lang", "source_text", "translated")}),
+        ("Record", {"fields": ("hash", "model", "created_at", "last_access")}),
+    )
     list_display = ("lang", "source_text", "translated",
                     "model", "created_at", "last_access")
     search_fields = ("source_text", "translated")
@@ -29,7 +33,7 @@ class TranslationEntryAdmin(ModelAdmin):
     # ``model`` is never editable: Admin can neither create nor remove an approval (#49). Approved
     # entries are read-only and undeletable here, including the bulk delete action; only the guarded
     # ``translation_approval`` command approves, and ``refresh --revoke-approval`` removes them.
-    readonly_fields = ("model",)
+    readonly_fields = ("model", "created_at", "last_access")
 
     def has_change_permission(self, request, obj=None):
         if obj is not None and obj.is_approved:
@@ -59,6 +63,10 @@ class TranslationEntryAdmin(ModelAdmin):
 
 @admin.register(TranslationBatchItem)
 class TranslationBatchItemAdmin(ModelAdmin):
+    editor_fieldsets = (
+        ("Translation", {"fields": ("lang", "source_text", "translated_text", "is_translated")}),
+        ("Batch record", {"fields": ("materialization_job", "custom_id", "entity", "json_path")}),
+    )
     """Admin presentation for translation batch mapping records."""
 
     list_display = (

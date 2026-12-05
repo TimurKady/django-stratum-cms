@@ -17,6 +17,7 @@ from django.core.cache import cache
 
 from cms.models import Area, WebPage, WebPagePlacement
 from cms.services.config import SiteConfigurationService
+from cms.services.branding import branding, image_url
 from cms.services.menu_placements import MenuPlacementBuilder
 from cms.services.menu_items import MenuItem
 from cms.conf import default_site_title, private_roots
@@ -57,6 +58,7 @@ class SiteGlobalsBuilder:
         menu_nav = self.menu_builder.get_menu_items(area=Area.NAV)
         context = {
             "site_title": self._get_site_title(),
+            "public_branding": {key: image_url(value) for key, value in branding(self._get_site_config(), "public_website").items() if key in {"logo", "favicon"}},
             "menu_nav": menu_nav,
             "menu_sidebar": self.menu_builder.get_menu_items(area=Area.SIDEBAR),
             "menu_footer": self.menu_builder.get_menu_items(area=Area.FOOTER),
@@ -222,6 +224,9 @@ class SiteGlobalsBuilder:
         return site_title
 
     def _fetch_site_title(self) -> str:
+        config = self._get_site_config()
+        if branding(config, "public_website").get("use_site_name"):
+            return config.site_name or default_site_title()
         try:
             from admin_interface.models import Theme
         except ImportError:

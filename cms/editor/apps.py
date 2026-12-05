@@ -26,13 +26,14 @@ class CmsAdminConfig(AdminConfig):
         from django.contrib.auth import get_user_model
         from django.contrib.auth.admin import UserAdmin, GroupAdmin
         from django.contrib.auth.models import Group
-        from unfold.admin import ModelAdmin
+        from cms.admin.base import ModelAdmin, tab_fieldsets
 
         class CmsUserAdmin(UserAdmin, ModelAdmin):
-            pass
+            def get_fieldsets(self, request, obj=None):
+                return tab_fieldsets(super().get_fieldsets(request, obj))
 
         class CmsGroupAdmin(GroupAdmin, ModelAdmin):
-            pass
+            editor_fieldsets = (("Group", {"fields": ("name",)}), ("Permissions", {"fields": ("permissions",)}))
 
         for model, original, replacement in (
             (get_user_model(), UserAdmin, CmsUserAdmin), (Group, GroupAdmin, CmsGroupAdmin),

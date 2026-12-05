@@ -18,6 +18,8 @@ BOOTSWATCH_THEMES = BootswatchThemeCatalog.get_choices
 class SiteConfiguration(models.Model):
     """Site Configuration class."""
 
+    translator_api_key_encrypted = models.TextField(default="", blank=True, editable=False, serialize=False)
+
     site_name = models.CharField(
         max_length=100,
         verbose_name=_("Site name"),

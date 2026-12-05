@@ -18,6 +18,8 @@ import re
 from dataclasses import dataclass
 
 from django.conf import settings
+from django.views.decorators.debug import sensitive_variables
+from .config import runtime_settings, client_options
 from django.db import IntegrityError, connection, transaction
 
 from . import state
@@ -34,7 +36,7 @@ def get_system_instruction() -> str:
     The text may use ``{language}`` (the target language name). Missing setting = the
     translation is unavailable: the interactive path returns the source text, a batch fails.
     """
-    text = str(getattr(settings, "TRANSLATOR_SYSTEM_INSTRUCTION", "") or "")
+    text = str(runtime_settings()["TRANSLATOR_SYSTEM_INSTRUCTION"] or "")
     if not text.strip():
         raise LookupError("TRANSLATOR_SYSTEM_INSTRUCTION is not configured")
     return text
@@ -95,9 +97,10 @@ TRANSLATION_TEXT_FORMAT = {
 
 def build_translation_request_options() -> dict:
     """Return the model contract shared by the synchronous and the Batch Responses payloads."""
+    config = runtime_settings()
     return {
-        "model": settings.OPENAI_TRANSLATION_MODEL,
-        "reasoning": {"effort": settings.OPENAI_TRANSLATION_REASONING_EFFORT},
+        "model": config["OPENAI_TRANSLATION_MODEL"],
+        "reasoning": {"effort": config["OPENAI_TRANSLATION_REASONING_EFFORT"]},
         "text": copy.deepcopy(TRANSLATION_TEXT_FORMAT),
     }
 
@@ -145,6 +148,7 @@ class OpenAIBackend(TranslationBackend):
         """Perform text translation via API, returning the source text on any failure."""
         return self.translate_result(text, lang, context=context).text
 
+    @sensitive_variables()
     def translate_result(self, text: str, lang: str, context: dict | None = None) -> TranslationResult:
         """Translate via the Responses API; every failure is a non-cacheable source-text fallback."""
         fallback = TranslationResult(text=text, ok=False)
@@ -171,12 +175,7 @@ class OpenAIBackend(TranslationBackend):
             return fallback
 
         try:
-            client = OpenAI(
-                api_key=settings.OPENAI_API_KEY,
-                project=settings.OPENAI_PROJECT,
-                timeout=getattr(settings, "OPENAI_TRANSLATION_TIMEOUT", 30),
-                max_retries=getattr(settings, "OPENAI_TRANSLATION_MAX_RETRIES", 2),
-            )
+            client = OpenAI(**client_options())
             rsp = client.responses.create(
                 **build_translation_request_options(),
                 input=[
@@ -206,7 +205,7 @@ class OpenAIBackend(TranslationBackend):
             logger.warning(
                 "OpenAI translation timeout for lang '%s'. Returning source text. Error: %s",
                 lang,
-                e,
+                type(e).__name__,
             )
             return fallback
         except APIConnectionError as e:
@@ -214,7 +213,7 @@ class OpenAIBackend(TranslationBackend):
             logger.warning(
                 "OpenAI translation connection error for lang '%s'. Returning source text. Error: %s",
                 lang,
-                e,
+                type(e).__name__,
             )
             return fallback
         except (OpenAIError, Exception) as e:
@@ -222,7 +221,7 @@ class OpenAIBackend(TranslationBackend):
             logger.warning(
                 "Translation failed for lang '%s'. Returning source text. Error: %s",
                 lang,
-                e,
+                type(e).__name__,
             )
             return fallback
 
@@ -347,8 +346,11 @@ def translate(text: str, lang: str, context: dict | None = None) -> str:
     if entity:
         return entity.translated
 
-    backend_name = getattr(settings, "DEFAULT_TRANSLATION_ENGINE", "mock")
-    backend = BACKEND_MAP.get(backend_name, MockBackend())
+    config = runtime_settings()
+    if not config["TRANSLATOR_AUTOMATIC_ENABLED"]:
+        return text
+    backend_name = config["DEFAULT_TRANSLATION_ENGINE"]
+    backend = BACKEND_MAP[backend_name]
     result = backend.translate_result(text, target_lang, context=context)
     if not result.ok:
         # Source-text UI fallback only: never persisted, so the next request retries the provider.

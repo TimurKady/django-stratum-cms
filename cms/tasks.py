@@ -128,8 +128,14 @@ def process_page_content_change(self, payload: dict, job_id: int | None = None) 
         materialization_job.mark_in_progress()
 
     try:
-        translation_mode = str(getattr(settings, "WEBSITE_TRANSLATION_MODE", "sync")).strip().lower()
-        if translation_mode == "batch":
+        from cms.translator.config import runtime_settings
+        config = runtime_settings()
+        if not config["TRANSLATOR_AUTOMATIC_ENABLED"]:
+            if materialization_job is not None:
+                materialization_job.mark_completed_with_warnings("Automatic translation is disabled; existing translations were preserved.")
+            return
+        translation_mode = str(config["WEBSITE_TRANSLATION_MODE"]).strip().lower()
+        if translation_mode == "batch" and config["TRANSLATOR_AUTOMATIC_ENABLED"]:
             if materialization_job is None:
                 raise ValueError("Batch mode requires materialization job id")
             batch_orchestrator = TranslationBatchOrchestrator()
@@ -152,8 +158,8 @@ def process_page_content_change(self, payload: dict, job_id: int | None = None) 
             materialization_job.mark_completed()
     except Exception as exc:
         if materialization_job is not None:
-            materialization_job.mark_failed(str(exc))
-        raise
+            materialization_job.mark_failed("Content processing failed (" + type(exc).__name__ + ").")
+        raise RuntimeError("Content processing failed.") from None
 
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=5)
@@ -177,7 +183,10 @@ def poll_waiting_translation_batches(self) -> None:
                 waiting_job.translation_batch_items.values_list("lang", flat=True).distinct()
             ),
         }
-        batch_orchestrator.sync_batch_result(materialization_job=waiting_job, payload=payload)
+        try:
+            batch_orchestrator.sync_batch_result(materialization_job=waiting_job, payload=payload)
+        except Exception:
+            raise RuntimeError("Translation batch polling failed; verify provider configuration and access.") from None
 
 
 # The End

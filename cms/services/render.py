@@ -108,6 +108,9 @@ class PageRenderService:
         translation_failures: list[dict] | None = None,
     ) -> None:
         """Materialize only the changed website entity for the given languages."""
+        from cms.translator.config import runtime_settings
+        if not runtime_settings()["TRANSLATOR_AUTOMATIC_ENABLED"]:
+            return
         normalized_languages = self._resolve_languages(languages)
         if isinstance(instance, WebPage):
             self._materialize_page_content(
@@ -243,6 +246,9 @@ class PageRenderService:
         languages: list[str],
         translation_failures: list[dict] | None = None,
     ) -> None:
+        from cms.translator.config import runtime_settings
+        if not runtime_settings()["TRANSLATOR_AUTOMATIC_ENABLED"]:
+            return
         markdown_renderer = self.materializer.build_block_item_markdown_renderer()
         page_blocks = PageBlock.objects.filter(page=page).prefetch_related("items")
         for page_block in page_blocks:

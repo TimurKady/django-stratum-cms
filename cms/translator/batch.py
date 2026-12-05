@@ -16,6 +16,8 @@ from typing import Any
 
 from django.conf import settings
 from django.db import transaction
+from django.views.decorators.debug import sensitive_variables
+from .config import runtime_settings, client_options
 
 from cms.translator.models import TranslationBatchItem, TranslationEntry
 from cms.translator.services import lock_translation_keys
@@ -51,6 +53,9 @@ class TranslationBatchOrchestrator:
         tokens; only keys without an entry are sent, once per distinct source/language. When every
         node is already resolvable the job is materialized immediately and no batch is created.
         """
+        if not runtime_settings()["TRANSLATOR_AUTOMATIC_ENABLED"]:
+            materialization_job.mark_completed_with_warnings("Automatic translation is disabled; existing translations were preserved.")
+            return None, None
         nodes = self.collect_translatable_nodes(materialization_job=materialization_job, payload=payload)
         if not nodes:
             materialization_job.mark_completed()  # Nothing translatable: a successful no-op.
@@ -168,7 +173,7 @@ class TranslationBatchOrchestrator:
         batch = client.batches.create(
             input_file_id=input_file_id,
             endpoint="/v1/responses",
-            completion_window=getattr(settings, "OPENAI_TRANSLATION_BATCH_WINDOW", "24h"),
+            completion_window=runtime_settings()["OPENAI_TRANSLATION_BATCH_WINDOW"],
         )
         return getattr(batch, "id", None)
 
@@ -279,7 +284,7 @@ class TranslationBatchOrchestrator:
         entry = current_translation(item.source_text, item.lang)  # Fresh read under the key lock.
         if entry is None and replies.get(key):
             entry = store_generated_translation(text=item.source_text, lang=item.lang, translated=replies[key],
-                                                model=getattr(settings, "DEFAULT_TRANSLATION_ENGINE", "openai"))
+                                                model=runtime_settings()["DEFAULT_TRANSLATION_ENGINE"])
         if entry is not None:
             item.translated_text, item.is_translated = entry.translated, True
         else:
@@ -471,18 +476,17 @@ class TranslationBatchOrchestrator:
             return True
         return key in {"badge_text", "button1_text", "button2_text"}
 
+    @sensitive_variables()
     def _build_openai_client(self):
         try:
             from openai import OpenAI
         except ModuleNotFoundError:
             logger.warning("OpenAI SDK is not installed. Batch mode is unavailable.")
             return None
-        return OpenAI(
-            api_key=settings.OPENAI_API_KEY,
-            project=settings.OPENAI_PROJECT,
-            timeout=getattr(settings, "OPENAI_TRANSLATION_TIMEOUT", 30),
-            max_retries=getattr(settings, "OPENAI_TRANSLATION_MAX_RETRIES", 2),
-        )
+        try:
+            return OpenAI(**client_options())
+        except Exception:
+            raise RuntimeError("Translator client configuration is invalid.") from None
 
     def _extract_output_text(self, *, response_body: dict) -> str:
         output_text = response_body.get("output_text")

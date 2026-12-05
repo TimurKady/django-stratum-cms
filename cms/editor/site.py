@@ -3,15 +3,21 @@ from django.apps import apps
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
+from django.contrib.admin.helpers import AdminForm
 from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ValidationError
 from django.http import HttpResponseNotAllowed, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils.translation import gettext_lazy as _
+from django.utils.decorators import method_decorator
+from django.views.decorators.debug import sensitive_post_parameters
 from unfold.sites import UnfoldAdminSite
 
 from cms.models import MaterializationJob, SiteConfiguration, WebPage
+from cms.services.branding import branding, image_url, unfold_colors
 from .forms import AppearanceForm, SettingsForm
+from .translator_form import TranslatorForm
 
 
 class CmsAdminSite(UnfoldAdminSite):
@@ -20,6 +26,23 @@ class CmsAdminSite(UnfoldAdminSite):
     index_title = "Overview"
     index_template = "admin/cms/editor/overview.html"
     login_template = "admin/cms/editor/login.html"
+
+    def _get_config(self, key, *args):
+        existing = super()._get_config(key, *args)
+        if key not in {"COLORS", "SITE_TITLE", "SITE_HEADER", "SITE_LOGO", "SITE_FAVICONS"}:
+            return existing
+        values = branding(SiteConfiguration.get_solo(), "administration")
+        if key == "COLORS":
+            if not values.get("palette") and getattr(settings, "UNFOLD", {}).get("COLORS"):
+                return existing
+            return unfold_colors(existing, values.get("palette") or "graphite-blue")
+        if key in {"SITE_TITLE", "SITE_HEADER"}:
+            return values.get("title") or existing
+        if key == "SITE_LOGO" and values.get("logo"):
+            return image_url(values["logo"])
+        if key == "SITE_FAVICONS" and values.get("favicon"):
+            return [{"rel": "icon", "href": image_url(values["favicon"])}]
+        return existing
 
     def get_sidebar_list(self, request):
         groups = self.navigation(request)
@@ -30,6 +53,7 @@ class CmsAdminSite(UnfoldAdminSite):
     def get_urls(self):
         return [
             path("settings/", self.admin_view(self.settings_view), name="cms_settings"),
+            path("settings/translator/", self.admin_view(self.translator_view), name="cms_translator"),
             path("appearance/", self.admin_view(self.appearance_view), name="cms_appearance"),
             path("system/", self.admin_view(self.system_view), name="cms_system"),
         ] + super().get_urls()
@@ -90,6 +114,12 @@ class CmsAdminSite(UnfoldAdminSite):
     def appearance_view(self, request):
         return self.configuration_view(request, AppearanceForm, _("Appearance"), "cms_appearance")
 
+    def translator_view(self, request):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        return self.configuration_view(request, TranslatorForm, _("Translator"), "cms_translator")
+
+    @method_decorator(sensitive_post_parameters("api_key"))
     def configuration_view(self, request, form_class, title, route):
         model_admin = self._registry[SiteConfiguration]
         obj = SiteConfiguration.objects.filter(pk=1).first()
@@ -102,32 +132,54 @@ class CmsAdminSite(UnfoldAdminSite):
             return HttpResponseNotAllowed(["GET", "POST"])
         if request.method == "POST" and not can_change:
             raise PermissionDenied
-        form = form_class(request.POST if request.method == "POST" else None, instance=obj or SiteConfiguration())
+        form = form_class(request.POST if request.method == "POST" else None, request.FILES or None, instance=obj or SiteConfiguration())
         if not can_change:
             for field in form.fields.values():
                 field.disabled = True
         if request.method == "POST" and form.is_valid():
-            is_new = obj is None
-            saved = form.save()
-            LogEntry.objects.log_actions(
-                user_id=request.user.pk, queryset=SiteConfiguration.objects.filter(pk=saved.pk),
-                action_flag=ADDITION if is_new else CHANGE,
-                change_message="Changed CMS " + str(title) + ": " + ", ".join(form.changed_data),
-            )
-            messages.success(request, _("Settings saved. Changes take effect immediately."))
-            return HttpResponseRedirect(self.url(route))
+            if route == "cms_translator" and request.POST.get("action") == "test":
+                try:
+                    form.check_connection()
+                except ValidationError as exc:
+                    form.add_error(None, exc)
+                else:
+                    messages.success(request, _("Provider connection and model access verified. No settings were saved; translation generation was not tested."))
+            else:
+                return self.save_configuration(request, form, obj, title, route)
+        config_tabs = []
+        if route in {"cms_settings", "cms_translator"}:
+            config_tabs = [{"title": "Website", "link": self.url("cms_settings"), "active": route == "cms_settings", "has_permission": True}]
+            if request.user.is_superuser:
+                config_tabs.append({"title": "Translator", "link": self.url("cms_translator"), "active": route == "cms_translator", "has_permission": True})
         return TemplateResponse(request, "admin/cms/editor/configuration.html", {
             **self.each_context(request), "title": title, "form": form, "can_change": can_change,
+            "adminform": AdminForm(form, form.fieldsets, {}, model_admin=model_admin),
+            "config_tabs": config_tabs,
+            "is_translator": route == "cms_translator",
+            "api_key_configured": bool((obj and obj.translator_api_key_encrypted) or getattr(settings, "OPENAI_API_KEY", "")),
             "is_appearance": route == "cms_appearance", "source_language": settings.LANGUAGE_CODE,
         })
 
+    def save_configuration(self, request, form, obj, title, route):
+        is_new = obj is None
+        saved = form.save()
+        LogEntry.objects.log_actions(
+            user_id=request.user.pk, queryset=SiteConfiguration.objects.filter(pk=saved.pk),
+            action_flag=ADDITION if is_new else CHANGE,
+            change_message="Changed CMS " + str(title) + ": " + ", ".join(form.changed_data),
+        )
+        messages.success(request, _("Settings saved. Changes take effect immediately."))
+        return HttpResponseRedirect(self.url(route))
+
     def system_view(self, request):
+        from cms.translator.config import runtime_settings
+        translator = runtime_settings()
         links = self.technical_links(request)
         if not links:
             raise PermissionDenied
         return TemplateResponse(request, "admin/cms/editor/system.html", {
             **self.each_context(request), "title": _("System"), "technical_links": links,
-            "translation_engine": getattr(settings, "DEFAULT_TRANSLATION_ENGINE", "mock"),
-            "translation_mode": getattr(settings, "WEBSITE_TRANSLATION_MODE", "sync"),
+            "translation_engine": translator["DEFAULT_TRANSLATION_ENGINE"],
+            "translation_mode": translator["WEBSITE_TRANSLATION_MODE"],
             "source_language": settings.LANGUAGE_CODE,
         })

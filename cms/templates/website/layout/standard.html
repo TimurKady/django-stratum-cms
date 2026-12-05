@@ -11,6 +11,7 @@
       class="navbar-brand d-flex align-items-center"
       href="{{ tree_home_url }}"
     >
+      {% if public_branding.logo %}<img src="{{ public_branding.logo }}" alt="{{ site_title }}" height="36" class="me-2" style="max-width:180px;object-fit:contain">{% endif %}
       {{ site_title|default:"Site" }}
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">

@@ -76,12 +76,17 @@ def test_read_only_permission_and_csrf_are_enforced():
 
 def test_appearance_does_not_overwrite_settings_or_metadata():
     client = staff("change_siteconfiguration")
+    assert client.post("/admin/appearance/", {"light_theme": "b", "dark_theme": "darkly"}).status_code == 302
+    legacy = SiteConfiguration.objects.get(pk=1)
+    assert legacy.site_name == "Fixture"
+    assert not legacy.metadata["branding"]["public_website"].get("use_site_name")
     response = client.post("/admin/appearance/", {"light_theme": "b", "dark_theme": "darkly", "site_up": "on", "site_name": "Injected"})
     assert response.status_code == 302
     config = SiteConfiguration.objects.get(pk=1)
     assert (config.light_theme, config.dark_theme) == ("b", "darkly")
-    assert config.site_name == "Fixture" and not config.site_up
-    assert config.metadata == {"host": {"retained": 17}, "seo": {"custom": "keep", "brand_name": "Before"}}
+    assert config.site_name == "Injected" and not config.site_up
+    assert config.metadata["host"] == {"retained": 17}
+    assert config.metadata["seo"] == {"custom": "keep", "brand_name": "Before"}
 
 
 def test_settings_preserve_host_keys_and_require_availability_confirmation():
@@ -104,3 +109,127 @@ def test_malformed_existing_metadata_is_not_silently_erased():
     client = staff("change_siteconfiguration")
     assert client.post("/admin/settings/", {"site_name": "Fixture", "languages": "en"}).status_code == 200
     assert SiteConfiguration.objects.get(pk=1).metadata == {"seo": "host-owned legacy value"}
+
+
+def translator_admin():
+    user = get_user_model().objects.create_superuser(username="administrator", password=None, email="admin@example.test")
+    client = Client()
+    client.force_login(user)
+    return client
+
+
+def translator_data(**overrides):
+    from cms.translator.config import runtime_settings
+    return {**runtime_settings(), **overrides}
+
+
+def test_translator_requires_superuser_even_with_site_configuration_permissions():
+    client = staff("view_siteconfiguration", "change_siteconfiguration")
+    assert client.get("/admin/settings/translator/").status_code == 403
+    assert client.post("/admin/settings/translator/", translator_data()).status_code == 403
+    assert b'/admin/settings/translator/' not in client.get("/admin/settings/").content
+    assert b'Translation configuration' not in client.get("/admin/system/").content
+    response = client.get("/admin/cms/siteconfiguration/1/change/")
+    assert response.status_code == 200
+    assert b'name="metadata"' not in response.content
+    response = client.post("/admin/cms/siteconfiguration/1/change/", {
+        "site_name": "Fixture", "languages": "en",
+        "metadata": '{"translator":{"TRANSLATOR_AUTOMATIC_ENABLED":false}}',
+    })
+    assert response.status_code == 302
+    assert "translator" not in SiteConfiguration.objects.get(pk=1).metadata
+
+
+def test_translator_key_is_encrypted_hidden_and_excluded_from_export():
+    from django.core import serializers
+    from cms.translator.config import api_key
+    client = translator_admin()
+    secret = "synthetic-key-security-contract"
+    response = client.post("/admin/settings/translator/", translator_data(api_key=secret))
+    assert response.status_code == 302
+    config = SiteConfiguration.objects.get(pk=1)
+    assert secret not in config.translator_api_key_encrypted
+    assert config.translator_api_key_encrypted and api_key() == secret
+    assert secret not in str(config.metadata)
+    assert secret not in serializers.serialize("json", [config])
+    assert config.translator_api_key_encrypted not in serializers.serialize("json", [config])
+    assert secret not in str(list(LogEntry.objects.values_list("change_message", flat=True)))
+    assert secret.encode() not in client.get("/admin/settings/translator/").content
+    from django.test import override_settings
+    from cryptography.fernet import InvalidToken
+    with override_settings(SECRET_KEY="different-server-secret", OPENAI_API_KEY="server-fallback"):
+        with pytest.raises(InvalidToken):
+            api_key()  # Corruption/key mismatch never silently uses a different credential.
+    assert client.post("/admin/settings/translator/", translator_data()).status_code == 302
+    assert api_key() == secret
+    with override_settings(OPENAI_API_KEY="server-fallback"):
+        assert client.post("/admin/settings/translator/", translator_data(reset_api_key=True)).status_code == 302
+        assert api_key() == "server-fallback"
+        assert not SiteConfiguration.objects.get(pk=1).translator_api_key_encrypted
+
+
+def test_host_translator_values_are_initial_and_runtime_changes_are_immediate():
+    from django.test import override_settings
+    from cms.translator.config import runtime_settings, client_options
+    from cms.translator.services import build_translation_request_options, get_system_instruction
+    with override_settings(DEFAULT_TRANSLATION_ENGINE="openai", WEBSITE_TRANSLATION_MODE="batch",
+        OPENAI_TRANSLATION_MODEL="host-model", TRANSLATOR_SYSTEM_INSTRUCTION="Translate to {language}", OPENAI_API_KEY="host-test-key"):
+        assert runtime_settings()["OPENAI_TRANSLATION_MODEL"] == "host-model"
+        assert client_options()["api_key"] == "host-test-key"
+        client = translator_admin()
+        data = translator_data(OPENAI_TRANSLATION_MODEL="new-model", WEBSITE_TRANSLATION_MODE="sync")
+        assert client.post("/admin/settings/translator/", data).status_code == 302
+        assert build_translation_request_options()["model"] == "new-model"
+        assert runtime_settings()["WEBSITE_TRANSLATION_MODE"] == "sync"
+        assert get_system_instruction() == "Translate to {language}"
+        assert client_options()["api_key"] == "host-test-key"
+        SiteConfiguration.objects.filter(pk=1).update(metadata={"translator": {"OPENAI_TRANSLATION_MODEL": "second-model"}})
+        assert build_translation_request_options()["model"] == "second-model"
+
+
+def test_provider_check_does_not_save_or_expose_provider_error(monkeypatch, caplog):
+    from unittest.mock import MagicMock
+    import openai
+    client = translator_admin()
+    secret = "synthetic-provider-key"
+    provider = MagicMock()
+    monkeypatch.setattr(openai, "OpenAI", provider)
+    data = translator_data(DEFAULT_TRANSLATION_ENGINE="openai", OPENAI_TRANSLATION_MODEL="test-model",
+        TRANSLATOR_SYSTEM_INSTRUCTION="Translate to {language}", api_key=secret, action="test")
+    assert client.post("/admin/settings/translator/", data).status_code == 200
+    provider.return_value.__enter__.return_value.models.retrieve.assert_called_once_with("test-model")
+    assert not SiteConfiguration.objects.get(pk=1).translator_api_key_encrypted
+    provider.return_value.__enter__.return_value.models.retrieve.side_effect = RuntimeError(secret)
+    response = client.post("/admin/settings/translator/", data)
+    assert response.status_code == 200 and b"Provider check failed" in response.content
+    assert secret.encode() not in response.content and secret not in caplog.text
+
+
+def test_disabling_automatic_translation_preserves_existing_content(monkeypatch):
+    from cms.translator.services import translate, get_translation_hash, BACKEND_MAP
+    from cms.translator.models import TranslationEntry
+    from cms.models import MaterializationJob, WebPage, PageBlock, PageBlockI18n
+    from cms.services.render import PageRenderService
+    from cms.tasks import process_page_content_change
+    from cms.translator.batch import TranslationBatchOrchestrator
+    from unittest.mock import MagicMock
+    SiteConfiguration.objects.filter(pk=1).update(metadata={"translator": {"TRANSLATOR_AUTOMATIC_ENABLED": False}})
+    TranslationEntry.objects.create(hash=get_translation_hash("original"), source_text="original", lang="de", translated="Approved", model="approved")
+    backend = MagicMock()
+    monkeypatch.setitem(BACKEND_MAP, "mock", backend)
+    assert translate("original", "de") == "Approved"
+    assert translate("uncached", "de") == "uncached"
+    backend.translate_result.assert_not_called()
+    page = WebPage.objects.create(title="Source", slug="")
+    block = PageBlock.objects.create(page=page, template="hero.html", title="Source title")
+    localized = PageBlockI18n.objects.create(block=block, lang="de", title="Manual translation")
+    service = PageRenderService()
+    service.materialize_entity(instance=block, languages=["de"])
+    service._materialize_page_content(page=page, languages=["de"])
+    localized.refresh_from_db()
+    assert localized.title == "Manual translation"
+    job = MaterializationJob.objects.create(entity_type="webpage", entity_id=999)
+    process_page_content_change.run(payload={"page_id": 999}, job_id=job.pk)
+    job.refresh_from_db()
+    assert job.status == "completed_with_warnings"
+    assert TranslationBatchOrchestrator().submit_job(materialization_job=job, payload={}) == (None, None)
