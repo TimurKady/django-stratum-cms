@@ -5,13 +5,14 @@ Created on Tue May 27 11:33:18 2025
 @author: kadye
 """
 from django.contrib import admin
+from cms.admin.base import ModelAdmin
 from .models import APPROVED_MODEL, TranslationBatchItem, TranslationEntry
 from datetime import timedelta
 from django.utils.timezone import now
 
 
 @admin.register(TranslationEntry)
-class TranslationEntryAdmin(admin.ModelAdmin):
+class TranslationEntryAdmin(ModelAdmin):
     list_display = ("lang", "source_text", "translated",
                     "model", "created_at", "last_access")
     search_fields = ("source_text", "translated")
@@ -57,7 +58,7 @@ class TranslationEntryAdmin(admin.ModelAdmin):
 
 
 @admin.register(TranslationBatchItem)
-class TranslationBatchItemAdmin(admin.ModelAdmin):
+class TranslationBatchItemAdmin(ModelAdmin):
     """Admin presentation for translation batch mapping records."""
 
     list_display = (

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from django.contrib import admin
 from import_export import resources
-from import_export.admin import ImportExportModelAdmin
+from .base import ImportExportModelAdmin, ModelAdmin, StackedInline
 
 from ..forms import PageBlockForm
 from ..models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, WebPage
@@ -41,7 +41,7 @@ class PageBlockResource(resources.ModelResource):
         model = PageBlock
 
 
-class BlockItemInline(admin.StackedInline):
+class BlockItemInline(StackedInline):
     """Inline BlockItem for PageBlock Admin."""
 
     model = BlockItem
@@ -92,7 +92,7 @@ class PageBlockAdmin(PageContentRebuildAdminMixin, ImportExportModelAdmin):
 
 
 @admin.register(PageBlockI18n)
-class PageBlockI18nAdmin(admin.ModelAdmin):
+class PageBlockI18nAdmin(ModelAdmin):
     """Admin configuration for localized page block content."""
 
     list_display = ("block", "lang", "updated_at")
@@ -102,7 +102,7 @@ class PageBlockI18nAdmin(admin.ModelAdmin):
 
 
 @admin.register(BlockItemI18n)
-class BlockItemI18nAdmin(admin.ModelAdmin):
+class BlockItemI18nAdmin(ModelAdmin):
     """Admin configuration for localized block item content."""
 
     list_display = ("item", "lang", "updated_at")

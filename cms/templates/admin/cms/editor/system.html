@@ -1,0 +1,7 @@
+{% extends "admin/cms/editor/base.html" %}
+{% load i18n %}
+{% block workspace %}
+<p class="cms-intro">{% translate 'Technical records and existing Django administrative tools.' %}</p>
+<section class="cms-panel"><h2>{% translate 'Translation configuration' %}</h2><dl><dt>{% translate 'Source language' %}</dt><dd>{{ source_language }}</dd><dt>{% translate 'Engine' %}</dt><dd>{{ translation_engine }}</dd><dt>{% translate 'Mode' %}</dt><dd>{{ translation_mode }}</dd></dl><p>{% translate 'Configuration only. External provider, worker and delivery status have not been checked here.' %}</p>{% if translation_engine == 'mock' %}<p class="cms-note">{% translate 'The mock engine does not produce real translations.' %}</p>{% endif %}</section>
+<section class="cms-panel"><h2>{% translate 'Technical data' %}</h2><ul class="cms-links">{% for item in technical_links %}<li><a href="{{ item.link }}">{{ item.title }} <span aria-hidden="true">→</span></a></li>{% endfor %}</ul></section>
+{% endblock %}

@@ -1,0 +1,3 @@
+{% extends "admin/login.html" %}
+{# Unfold 0.110.1 omits Django's redirect field. Keep LoginView's safe next URL. #}
+{% block login_after %}{{ block.super }}<input type="hidden" name="next" value="{{ next }}" form="login-form">{% endblock %}

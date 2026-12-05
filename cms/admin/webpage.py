@@ -12,13 +12,13 @@ from __future__ import annotations
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
-from treenode.admin import TreeNodeModelAdmin
+from .base import TreeNodeModelAdmin, TabularInline
 
 from ..forms import WebPageForm
 from ..models import WebPage, PageBlock, WebPagePlacement
 
 
-class PageBlockInline(admin.TabularInline):
+class PageBlockInline(TabularInline):
     """Inline PageBlock for WebPage Admin."""
 
     model = PageBlock
@@ -37,7 +37,7 @@ class PageBlockInline(admin.TabularInline):
     edit_button.short_description = "Edit"
 
 
-class WebPagePlacementInline(admin.TabularInline):
+class WebPagePlacementInline(TabularInline):
     """Inline WebPagePlacement for WebPage Admin."""
 
     model = WebPagePlacement

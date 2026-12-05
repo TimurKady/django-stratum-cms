@@ -9,7 +9,7 @@ email: kadyevtr@yandex.com
 
 from __future__ import annotations
 
-from importlib.util import find_spec
+from django.apps import apps
 
 from django.core.cache import cache
 from django.db import transaction
@@ -183,7 +183,7 @@ class WebsiteSignalOrchestrator:
 
     def _register_theme_signals(self) -> None:
         """Register optional admin theme model signals when package is installed."""
-        if not find_spec("admin_interface.models"):
+        if not apps.is_installed("admin_interface"):
             return
 
         from admin_interface.models import Theme as AdminInterfaceTheme

@@ -23,6 +23,10 @@ Static files: `website/vendors/{bootstrap,bootstrap-icons,bootswatch}` (minified
 
 ## Installation
 
+CMS 1.1 package A adds an **opt-in Unfold administrative workspace**. Activation,
+isolated acceptance stand, permissions and screenshots: [package A](docs/CMS_1_1_PACKAGE_A.md).
+The configuration below keeps the existing admin; enabling the editor is explicit.
+
 ```python
 INSTALLED_APPS += ["treenode", "import_export", "cms", "cms.translator", "cms.widgets"]
 MIDDLEWARE = [

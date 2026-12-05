@@ -12,10 +12,11 @@ from __future__ import annotations
 from django.contrib import admin
 
 from cms.models import MaterializationJob
+from .base import ModelAdmin
 
 
 @admin.register(MaterializationJob)
-class MaterializationJobAdmin(admin.ModelAdmin):
+class MaterializationJobAdmin(ModelAdmin):
     """Admin presentation for asynchronous materialization jobs."""
 
     list_display = (

@@ -10,12 +10,16 @@ email: kadyevtr@yandex.com
 from __future__ import annotations
 
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponseRedirect
+from django.urls import reverse
 
 from ..models import SiteConfiguration
+from .base import ModelAdmin
 
 
 @admin.register(SiteConfiguration)
-class SiteConfigurationAdmin(admin.ModelAdmin):
+class SiteConfigurationAdmin(ModelAdmin):
     """Admin model for singleton site configuration."""
 
     fields = (
@@ -39,7 +43,13 @@ class SiteConfigurationAdmin(admin.ModelAdmin):
 
     def changelist_view(self, request, extra_context=None):
         """Redirect changelist to singleton object change page."""
-        obj, _ = SiteConfiguration.objects.get_or_create(pk=1)
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+        obj = SiteConfiguration.objects.filter(pk=1).first()
+        if obj is None:
+            if not self.has_add_permission(request):
+                raise PermissionDenied
+            return HttpResponseRedirect(reverse(f"{self.admin_site.name}:cms_siteconfiguration_add"))
         return self.change_view(request, str(obj.pk), extra_context=extra_context)
 
 

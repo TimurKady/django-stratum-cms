@@ -11,4 +11,11 @@ class CmsConfig(AppConfig):
 
     def ready(self):
         """Application is ready."""
+        from django.conf import settings
+        if getattr(settings, "CMS_EDITOR_ENABLED", False):
+            from django.apps import apps
+            from django.core.exceptions import ImproperlyConfigured
+            from cms.editor.apps import CmsAdminConfig
+            if not isinstance(apps.get_app_config("admin"), CmsAdminConfig):
+                raise ImproperlyConfigured("CMS_EDITOR_ENABLED requires cms.editor.apps.CmsAdminConfig instead of django.contrib.admin.")
         from . import signals  # noqa: F401

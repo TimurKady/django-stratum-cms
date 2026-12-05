@@ -1,0 +1,30 @@
+{% extends "admin/change_list.html" %}
+{% load treenode_admin i18n static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/tree.css' %}">{% endblock %}
+{% block search %}
+{{ block.super }}
+<button type="button" class="button treenode-expand-all">{% translate 'Expand All' %}</button>
+<button type="button" class="button treenode-collapse-all">{% translate 'Collapse All' %}</button>
+{% endblock %}
+{% block object-tools-items %}
+{{ block.super }}
+{% if has_add_permission %}<a class="button" href="import/">{% translate 'Import' %}</a><a class="button" href="export/">{% translate 'Export' %}</a>{% endif %}
+{% endblock %}
+{% block result_list %}
+{% include "unfold/helpers/change_list_actions.html" %}
+{% tree_result_list cl %}
+{% endblock %}
+{% block footer %}{{ block.super }}
+<script>
+document.getElementById('changelist').dataset.modelLabel = '{{ cl.opts.label|escapejs }}';
+document.getElementById('changelist').dataset.strictAdminMode = '{% if strict_admin_mode %}1{% else %}0{% endif %}';
+document.getElementById('result_list').classList.add('result-list');
+{% if action_form %}
+// TreeNode emits Django's id; Unfold's actions script uses a class selector.
+document.getElementById('action-toggle').classList.add('action-toggle');
+{% else %}
+// TreeNode emits row checkboxes even when the user has no bulk actions.
+document.querySelectorAll('#result_list .action-checkbox').forEach(cell => cell.remove());
+{% endif %}
+</script>
+{% endblock %}
