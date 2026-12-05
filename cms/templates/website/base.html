@@ -60,7 +60,7 @@
   <link rel="icon" type="image/x-icon" href="{% static 'website/images/favicon.ico' %}">
   <link rel="shortcut icon" type="image/x-icon" href="{% static 'website/images/favicon.ico' %}">
   {% endif %}
-  <link rel="preload" href="{% static 'website/vendors/bootstrap-icons/font/fonts/bootstrap-icons.woff2' %}" as="font" type="font/woff2" crossorigin>
+  {% if not preview_icon_font %}<link rel="preload" href="{% static 'website/vendors/bootstrap-icons/font/fonts/bootstrap-icons.woff2' %}" as="font" type="font/woff2" crossorigin>{% endif %}
   <script>
     (function () {
       var storageKey = "cortex_public_theme";
@@ -92,6 +92,7 @@
     blocking="render"
   >
   <link href="{% static 'website/vendors/bootstrap-icons/font/bootstrap-icons.css' %}" rel="stylesheet">
+  {% if preview_icon_font %}<style>@font-face{font-family:bootstrap-icons;src:url("{{ preview_icon_font }}") format("woff2");font-display:block}</style>{% endif %}
   <link href="{% static 'website/css/theme.css' %}" rel="stylesheet">
   <script>
     (function () {

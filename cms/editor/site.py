@@ -53,7 +53,11 @@ class CmsAdminSite(UnfoldAdminSite):
     def get_urls(self):
         from .content import content_action, preview
         from .media import media_view
+        from .designer import designer_index, designer_edit
         return [
+            path("block-designer/", self.admin_view(lambda request: designer_index(self, request)), name="cms_designer"),
+            path("block-designer/new/", self.admin_view(lambda request: designer_edit(self, request)), name="cms_designer_new"),
+            path("block-designer/<uuid:template_id>/", self.admin_view(lambda request, template_id: designer_edit(self, request, template_id)), name="cms_designer_edit"),
             path("media/", self.admin_view(lambda request: media_view(self, request)), name="cms_media"),
             path("pages/<int:page_id>/content/", self.admin_view(lambda request, page_id: content_action(self, request, page_id)), name="cms_content_action"),
             path("pages/<int:page_id>/preview/", self.admin_view(lambda request, page_id: preview(self, request, page_id)), name="cms_preview"),
@@ -84,7 +88,8 @@ class CmsAdminSite(UnfoldAdminSite):
                 self.model_link(request, "cms.WebPage", _("Pages"), "description"),
                 self.model_link(request, "cms.PageBlock", _("Blocks"), "view_quilt"),
                 self.model_link(request, "cms.WebPagePlacement", _("Menus"), "menu"),
-                {"title": _("Media"), "icon": "image", "link": self.url("cms_media")} if any(self.model_link(request, label, "") for label in ("cms.WebPage", "cms.PageBlock", "cms.BlockItem")) else None,
+                {"title": _("Media"), "icon": "image", "link": self.url("cms_media")} if request.user.has_perm("cms.view_mediafile") else None,
+                {"title": _("Block Designer"), "icon": "code", "link": self.url("cms_designer")} if request.user.has_perm("cms.view_blocktemplate") or request.user.has_perm("cms.change_blocktemplate") else None,
                 {"title": _("Appearance"), "icon": "palette", "link": self.url("cms_appearance")} if can_configure else None,
                 {"title": _("Settings"), "icon": "settings", "link": self.url("cms_settings")} if can_configure else None,
             ]),

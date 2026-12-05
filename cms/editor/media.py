@@ -1,67 +1,67 @@
-"""Referenced images and assignment through existing model fields/storage."""
-from pathlib import PurePosixPath
-from uuid import uuid4
-
+"""Media library and picker over the configured Django storage."""
 from django import forms
 from django.contrib import messages
-from django.core.files.storage import default_storage
+from django.core import signing
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import HttpResponseNotAllowed, HttpResponseRedirect
+from django.http import HttpResponseBadRequest, HttpResponseNotAllowed, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
-from unfold.widgets import UnfoldAdminImageFieldWidget, UnfoldAdminSelectWidget, UnfoldBooleanWidget
+from unfold.widgets import UnfoldAdminFileFieldWidget, UnfoldAdminSelectWidget, UnfoldBooleanWidget
 
-from cms.models import BlockItem, PageBlock, WebPage
+from cms.models import BlockItem, BlockItemI18n, BlockTemplate, MediaFile, PageBlock, PageBlockI18n, WebPage
 from cms.cache import PageCacheKeyManager
+from cms.services.media_library import adopt_earlier_uploads, delete_unused, file_usages, reference_records, upload_file
 from .content import content_snapshot, permitted
 
 
 class MediaForm(forms.Form):
-    upload = forms.ImageField(required=False, widget=UnfoldAdminImageFieldWidget, help_text="Image, up to 5 MB. SVG is not accepted.")
     selected = forms.ChoiceField(required=False, widget=UnfoldAdminSelectWidget)
     clear = forms.BooleanField(required=False, widget=UnfoldBooleanWidget, label="Remove image reference (keep file)")
 
-    def clean_upload(self):
-        image = self.cleaned_data.get("upload")
-        if image and image.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("Maximum image size is 5 MB.")
-        return image
-
     def clean(self):
         values = super().clean()
-        if sum(bool(values.get(key)) for key in ("upload", "selected", "clear")) != 1:
-            raise forms.ValidationError("Upload, select an existing image, or remove the reference.")
+        if bool(values.get("selected")) == bool(values.get("clear")):
+            raise forms.ValidationError("Select an image or remove the reference.")
         return values
 
 
-def referenced_images(site, request):
-    rows = []
-    for model in (WebPage, PageBlock, BlockItem):
-        admin = site._registry[model]
-        if not admin.has_view_permission(request):
-            continue
-        for obj in admin.get_queryset(request):
-            if not admin.has_view_permission(request, obj):
-                continue
-            value = obj.og_image.name if model is WebPage else obj.data.get("image") if model is PageBlock else obj.image
-            if not isinstance(value, str) or not value:
-                continue
-            # String fields may refer to host paths; never rewrite or fetch them.
-            url = value if value.startswith(("https://", "http://", "/")) else default_storage.url(value)
-            if url.startswith("//") or ":" in url.split("/")[0] and not url.startswith(("https://", "http://")):
-                continue
-            rows.append({"name": value, "url": url, "object": obj, "edit_url": site.url(f"cms_{model._meta.model_name}_change", obj.pk)})
-    return rows
+class MultipleFileInput(UnfoldAdminFileFieldWidget):
+    allow_multiple_selected = True
+
+
+def usage_link(site, request, obj):
+    if isinstance(obj, BlockTemplate):
+        if request.user.has_perm("cms.view_blocktemplate"):
+            return {"label": "Block template: " + obj.name, "url": site.url("cms_designer_edit", obj.pk)}
+    else:
+        admin = site._registry.get(type(obj))
+        if admin and admin.has_view_permission(request, obj):
+            label = str(obj)
+            block = obj if isinstance(obj, PageBlock) else obj.block if isinstance(obj, (BlockItem, PageBlockI18n)) else obj.item.block if isinstance(obj, BlockItemI18n) else None
+            if block:
+                label = f"{block.page.title} → {block.title or 'Block'}"
+                if isinstance(obj, BlockItem):
+                    label += f" → {obj.title or 'Item'}"
+                elif isinstance(obj, BlockItemI18n):
+                    label += f" → {obj.item.title or 'Item'}"
+                if isinstance(obj, (PageBlockI18n, BlockItemI18n)):
+                    label += f" (translation {obj.lang.upper()})"
+            return {"label": label, "url": site.url(f"{obj._meta.app_label}_{obj._meta.model_name}_change", obj.pk)}
+    return {"label": "Restricted CMS content", "url": ""}
 
 
 def media_view(site, request):
-    from django.core import signing
-    from django.core.exceptions import PermissionDenied
-    from django.shortcuts import get_object_or_404
     if request.method not in ("GET", "POST"):
         return HttpResponseNotAllowed(["GET", "POST"])
+    if not request.user.has_perm("cms.view_mediafile"):
+        raise PermissionDenied
     models = {"page": WebPage, "block": PageBlock, "item": BlockItem}
     target = None
     if request.GET.get("kind") in models and request.GET.get("id"):
+        if not request.GET["id"].isdecimal():
+            return HttpResponseBadRequest("Invalid content identifier.")
         model = models[request.GET["kind"]]
         target = get_object_or_404(model, pk=request.GET["id"])
         permitted(site, request, model, "change", target)
@@ -69,52 +69,93 @@ def media_view(site, request):
         permitted(site, request, WebPage, "change", page)
         if model is BlockItem:
             permitted(site, request, PageBlock, "change", target.block)
-    elif not any(site._registry[model].has_view_permission(request) for model in models.values()):
-        raise PermissionDenied
-    rows = referenced_images(site, request)
-    form = MediaForm(request.POST if request.method == "POST" else None, request.FILES or None)
-    form.fields["selected"].choices = [("", "— Select referenced image —"), *[(name, name) for name in sorted({row["name"] for row in rows})]]
+    query = request.GET.get("q", "").strip()
+    files = MediaFile.objects.all()
+    if query:
+        files = files.filter(name__icontains=query)
+    form = MediaForm(request.POST if request.method == "POST" and request.POST.get("action", "assign") == "assign" else None)
+    form.fields["selected"].choices = [("", "— Select library image —"), *[(media.file.name, media.name) for media in MediaFile.objects.filter(width__isnull=False)]]
     snapshot = request.POST.get("snapshot", "") if request.method == "POST" else signing.dumps(content_snapshot(target), salt="cms.media") if target else ""
+    upload_errors = []
+    deleting = None
     if request.method == "POST":
-        if target is None:
-            raise PermissionDenied
-        if form.is_valid():
-            stored = None
+        action = request.POST.get("action", "assign")
+        if action == "adopt":
+            if not request.user.has_perm("cms.add_mediafile"):
+                raise PermissionDenied
             try:
-                with transaction.atomic():
-                    current = model.objects.select_for_update().get(pk=target.pk)
-                    if signing.loads(snapshot, salt="cms.media") != content_snapshot(current):
-                        form.add_error(None, "Content changed. Reload before assigning an image.")
-                    else:
-                        upload = form.cleaned_data["upload"]
-                        value = form.cleaned_data["selected"]
-                        if upload:
-                            stored = default_storage.save(f"cms/content/{uuid4().hex}{PurePosixPath(upload.name).suffix.lower()}", upload)
-                            value = stored
-                        if model is WebPage:
-                            current.og_image = value
-                        elif model is PageBlock:
-                            current.data = {**current.data, "image": value}
+                count = adopt_earlier_uploads()
+                messages.success(request, f"Added {count} earlier CMS uploads to the library.")
+            except ValidationError as exc:
+                upload_errors.extend(exc.messages)
+        elif action == "upload":
+            if not request.user.has_perm("cms.add_mediafile"):
+                raise PermissionDenied
+            uploads = request.FILES.getlist("files")
+            if not uploads or len(uploads) > 20:
+                upload_errors.append("Choose between 1 and 20 files per upload.")
+            for upload in uploads if len(uploads) <= 20 else []:
+                try:
+                    media = upload_file(upload)
+                    messages.success(request, f"Uploaded {media.name}.")
+                except ValidationError as exc:
+                    upload_errors.append(f"{upload.name}: {'; '.join(exc.messages)}")
+        elif action in {"delete", "confirm_delete"}:
+            if not request.user.has_perm("cms.delete_mediafile"):
+                raise PermissionDenied
+            try:
+                file_id = forms.UUIDField().clean(request.POST.get("file_id"))
+            except ValidationError:
+                return HttpResponseBadRequest("Invalid file identifier.")
+            deleting = get_object_or_404(MediaFile, pk=file_id)
+            if action == "confirm_delete":
+                try:
+                    name = delete_unused(deleting.pk)
+                except ValidationError as exc:
+                    upload_errors.extend(exc.messages)
+                else:
+                    messages.success(request, f"Deleted {name}.")
+                    return HttpResponseRedirect(request.get_full_path())
+        elif action == "assign":
+            if target is None:
+                raise PermissionDenied
+            if form.is_valid():
+                try:
+                    with transaction.atomic():
+                        current = model.objects.select_for_update().get(pk=target.pk)
+                        if signing.loads(snapshot, salt="cms.media") != content_snapshot(current):
+                            form.add_error(None, "Content changed. Reload before assigning an image.")
                         else:
-                            current.image = value
-                        current.save()
-                        PageCacheKeyManager.bump_render_revision_by_id(page.pk)
-                        site._registry[model].log_change(request, current, "Changed image reference.")
-                if not form.errors:
-                    messages.success(request, "Image assigned. Existing files were retained.")
-                    return HttpResponseRedirect(site.url(f"cms_{model._meta.model_name}_change", target.pk))
-            except signing.BadSignature:
-                form.add_error(None, "Invalid request. Reload before assigning an image.")
-            except Exception:
-                if stored:
-                    # An on_commit worker error may occur after the assignment committed.
-                    persisted = model.objects.filter(pk=target.pk).first()
-                    reference = persisted.og_image.name if persisted and model is WebPage else persisted.data.get("image") if persisted and model is PageBlock else persisted.image if persisted else None
-                    if reference != stored:
-                        default_storage.delete(stored)
-                raise
-    query = request.GET.get("q", "").lower()
+                            value = form.cleaned_data["selected"]
+                            if value:
+                                get_object_or_404(MediaFile.objects.select_for_update(), file=value, width__isnull=False)
+                            if model is WebPage:
+                                current.og_image = value
+                            elif model is PageBlock:
+                                current.data = {**current.data, "image": value}
+                            else:
+                                current.image = value
+                            current.save()
+                            PageCacheKeyManager.bump_render_revision_by_id(page.pk)
+                            site._registry[model].log_change(request, current, "Changed image reference.")
+                    if not form.errors:
+                        messages.success(request, "Image assigned.")
+                        return HttpResponseRedirect(site.url(f"cms_{model._meta.model_name}_change", target.pk))
+                except signing.BadSignature:
+                    form.add_error(None, "Invalid request. Reload before assigning an image.")
+        else:
+            return HttpResponseNotAllowed(["GET", "POST"])
+    rows = []
+    page_of_files = Paginator(files, 24).get_page(request.GET.get("page"))
+    records = reference_records()
+    for media in page_of_files:
+        usages = file_usages(media, records)
+        rows.append({"file": media, "uses": [usage_link(site, request, obj) for obj in usages], "used": bool(usages)})
     return TemplateResponse(request, "admin/cms/editor/media.html", {
-        **site.each_context(request), "title": "Media", "media_rows": [row for row in rows if query in row["name"].lower()],
-        "target": target, "form": form, "snapshot": snapshot,
+        **site.each_context(request), "title": "Media", "media_rows": rows,
+        "target": target, "form": form, "snapshot": snapshot, "query": query,
+        "upload_errors": upload_errors, "deleting": deleting,
+        "page_of_files": page_of_files,
+        "upload_widget": MultipleFileInput().render("files", None, attrs={"id": "cms-file-upload", "multiple": True, "required": True}),
+        "can_upload": request.user.has_perm("cms.add_mediafile"), "can_delete": request.user.has_perm("cms.delete_mediafile"),
     })

@@ -8,7 +8,7 @@ INSTALLED_APPS = [
     *[app for app in INSTALLED_APPS if app != "django.contrib.admin"],
 ]
 UNFOLD = {
-    "SITE_TITLE": "CMS", "SITE_HEADER": "CMS", "SITE_SUBHEADER": "Package B · isolated stand",
+    "SITE_TITLE": "CMS", "SITE_HEADER": "CMS", "SITE_SUBHEADER": "Package C · isolated stand",
     "SIDEBAR": {"show_search": False, "show_all_applications": False},
 }
 

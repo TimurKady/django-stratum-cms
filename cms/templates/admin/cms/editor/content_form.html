@@ -1,8 +1,8 @@
 {% extends "admin/change_form.html" %}
 {% load static %}
-{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><script defer src="{% static 'cms/editor/content.js' %}"></script>{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/designer.css' %}"><script defer src="{% static 'cms/editor/content.js' %}"></script>{% endblock %}
 {% block form_top %}{{ block.super }}{% if content_snapshot %}<input type="hidden" name="content_snapshot" value="{{ content_snapshot }}">{% endif %}
-{% if original and has_change_permission %}<p class="cms-note"><a href="{% url 'admin:cms_media' %}?kind={% if opts.model_name == 'webpage' %}page{% elif opts.model_name == 'pageblock' %}block{% else %}item{% endif %}&amp;id={{ original.pk }}">Select / upload image</a> · Move using the parent field. Delete uses Django's dependency confirmation.</p>{% endif %}{% endblock %}
+{% if original and has_change_permission %}<p class="cms-note">{% if can_pick_media %}<a href="{% url 'admin:cms_media' %}?kind={% if opts.model_name == 'webpage' %}page{% elif opts.model_name == 'pageblock' %}block{% else %}item{% endif %}&amp;id={{ original.pk }}">Select / upload image</a> · {% endif %}Move using the parent field. Delete uses Django's dependency confirmation.</p>{% endif %}{% endblock %}
 {% block content %}
 {% if editor_page %}
 <div class="cms-content-editor">
@@ -18,7 +18,7 @@
 {% for block in editor_blocks %}
 <article class="cms-sort-row" data-id="{{ block.pk }}" {% if can_edit_blocks %}draggable="true"{% endif %}>
 <div class="cms-row-heading"><a href="{% url 'admin:cms_pageblock_change' block.pk %}">{{ block.title|default:block.template }}</a> {% if not block.is_active %}<small>Inactive</small>{% endif %}</div>
-<small>{{ block.template }}</small>
+<small>{{ block.editor_template_name }}</small>
 {% if can_edit_blocks %}<div class="cms-row-actions"><button type="button" data-step="-1" aria-label="Move block up">↑</button><button type="button" data-step="1" aria-label="Move block down">↓</button><span>Drag to reorder</span></div>{% endif %}
 {% if can_clone_blocks %}<form method="post" action="{% url 'admin:cms_content_action' editor_page.pk %}">{% csrf_token %}<input type="hidden" name="snapshot" value="{{ editor_order }}"><input type="hidden" name="action" value="clone"><input type="hidden" name="object" value="{{ block.pk }}"><button class="cms-action">Duplicate block</button></form>{% endif %}
 <div class="cms-sort-list cms-item-list" data-form="cms-item-order-{{ block.pk }}">

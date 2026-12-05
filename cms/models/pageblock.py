@@ -45,10 +45,14 @@ class PageBlock(models.Model):
 
     def __str__(self) -> str:
         """Return a human-readable representation of the page block."""
+        if self.template.startswith("user:"):
+            return f"{self.page.title} · {self.title or 'User block'}"
         return f"{self.page.slug} :: {self.template} :: {self.position} — {self.title}"
 
     def clean(self) -> None:
         """Custom model validation for data field."""
+        if not isinstance(self.data, dict):
+            raise ValidationError({"data": "Block data must be a JSON object."})
         keys = self.data.keys()
         allowed_keys = {
             "section_style", "badge_text", "icon", "image",

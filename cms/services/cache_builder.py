@@ -181,6 +181,7 @@ class WebPageCacheBuilder:
         }
         resolved_template_name = self.template_resolver.resolve_template_name(page.template)
         template_request = request or self.fake_request(normalized_lang)
+        context["preview_icon_font"] = getattr(template_request, "cms_preview_icon_font", None)
         return render_to_string(resolved_template_name, context, request=template_request)
 
     def rebuild_cache(self, page: WebPage, languages: Iterable[str], user=None) -> None:

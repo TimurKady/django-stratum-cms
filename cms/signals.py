@@ -10,6 +10,7 @@ email: kadyevtr@yandex.com
 from __future__ import annotations
 
 from django.apps import apps
+from uuid import uuid4
 
 from django.core.cache import cache
 from django.db import transaction
@@ -125,6 +126,7 @@ class WebsiteSignalOrchestrator:
 
     def handle_pageblock_save(self, sender, instance: PageBlock, **kwargs) -> None:
         """Schedule content orchestration for a page block save."""
+        instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_page_content_change(
             instance,
             include_materialization=True,
@@ -132,6 +134,7 @@ class WebsiteSignalOrchestrator:
 
     def handle_pageblock_delete(self, sender, instance: PageBlock, **kwargs) -> None:
         """Schedule content orchestration for a page block delete."""
+        instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_page_content_change(
             instance,
             include_materialization=False,
@@ -139,6 +142,7 @@ class WebsiteSignalOrchestrator:
 
     def handle_blockitem_save(self, sender, instance: BlockItem, **kwargs) -> None:
         """Schedule content orchestration for a block item save."""
+        instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_page_content_change(
             instance,
             include_materialization=True,
@@ -146,6 +150,7 @@ class WebsiteSignalOrchestrator:
 
     def handle_blockitem_delete(self, sender, instance: BlockItem, **kwargs) -> None:
         """Schedule content orchestration for a block item delete."""
+        instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_page_content_change(
             instance,
             include_materialization=False,
@@ -153,18 +158,22 @@ class WebsiteSignalOrchestrator:
 
     def handle_pageblock_i18n_save(self, sender, instance: PageBlockI18n, **kwargs) -> None:
         """Schedule i18n orchestration for a localized page block save."""
+        instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_i18n_content_change(instance)
 
     def handle_pageblock_i18n_delete(self, sender, instance: PageBlockI18n, **kwargs) -> None:
         """Schedule i18n orchestration for a localized page block delete."""
+        instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_i18n_content_change(instance)
 
     def handle_blockitem_i18n_save(self, sender, instance: BlockItemI18n, **kwargs) -> None:
         """Schedule i18n orchestration for a localized block item save."""
+        instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_i18n_content_change(instance)
 
     def handle_blockitem_i18n_delete(self, sender, instance: BlockItemI18n, **kwargs) -> None:
         """Schedule i18n orchestration for a localized block item delete."""
+        instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_i18n_content_change(instance)
 
     def handle_theme_save(self, sender, instance, **kwargs) -> None:

@@ -1,5 +1,5 @@
 {% extends "website/base.html" %}
-{% load static translator_filters %}
+{% load static translator_filters block_render %}
 
 {% block body_class %}website-public-body d-flex flex-column min-vh-100{% endblock %}
 {% block body_attrs %}data-home-url="{{ home_url }}"{% endblock %}
@@ -84,7 +84,7 @@
   {% block content %}
     {% if blocks %}
       {% for block in blocks %}
-        {% include "website/blocks/"|add:block.template with data=block.data page=page %}
+        {% cms_render_block block page lang %}
       {% endfor %}
     {% endif %}
   {% endblock %}

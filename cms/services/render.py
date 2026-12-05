@@ -10,6 +10,7 @@ email: kadyevtr@yandex.com
 from __future__ import annotations
 
 from collections.abc import Iterable
+from hashlib import sha256
 import logging
 
 from django.core.cache import cache
@@ -367,7 +368,15 @@ class PageRenderService:
         instance_id = getattr(instance, "pk", None)
         if not instance_id:
             return None
-        return f"website:page-render-service:change:{instance.__class__.__name__}:{instance_id}"
+        # Distinct changes (including A -> B -> A) must not suppress each other.
+        # Duplicate callbacks within a change/transaction share its transient token.
+        change_event = getattr(instance, "_cms_change_event", None)
+        if change_event:
+            return f"website:page-render-service:change:{instance.__class__.__name__}:{instance_id}:{change_event}"
+        fields = [(field.attname, field.value_to_string(instance)) for field in instance._meta.concrete_fields
+                  if field.editable and not field.primary_key and not getattr(field, "auto_now", False) and not getattr(field, "auto_now_add", False)]
+        state = sha256(repr(fields).encode("utf8")).hexdigest()[:24]
+        return f"website:page-render-service:change:{instance.__class__.__name__}:{instance_id}:{state}"
 
     def _build_page_content_change_payload(
         self,

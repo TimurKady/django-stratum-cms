@@ -143,6 +143,7 @@ class ContentEditorMixin:
             obj = self.get_object(request, object_id) if object_id else None
             page = obj if isinstance(obj, WebPage) else (obj.page if isinstance(obj, PageBlock) else obj.block.page if obj else None)
             context = {"editor_page": page, "editor_tree": [], "editor_blocks": []}
+            context["can_pick_media"] = request.user.has_perm("cms.view_mediafile")
             if obj:
                 # Retain the original token on invalid POST; never silently approve a stale form.
                 context["content_snapshot"] = request.POST.get("content_snapshot", "") if request.method == "POST" else signing.dumps(content_snapshot(obj), salt="cms.editor.content")
@@ -154,8 +155,11 @@ class ContentEditorMixin:
                     tree_page.editor_indent = min(tree_page._depth * 12, 96)
                 block_admin = site._registry[PageBlock]
                 if block_admin.has_view_permission(request):
+                    from cms.models import BlockTemplate
+                    template_names = {f"user:{pk}": name for pk, name in BlockTemplate.objects.values_list("pk", "name")}
                     blocks = list(block_admin.get_queryset(request).filter(page=page).prefetch_related("items").order_by("position", "pk"))
                     for block in blocks:
+                        block.editor_template_name = template_names.get(block.template, block.template)
                         block.editor_token = order_token(block.items.all())
                         block.editor_items = [item for item in block.items.all() if site._registry[BlockItem].has_view_permission(request, item)]
                     context["editor_blocks"] = [b for b in blocks if block_admin.has_view_permission(request, b)]
@@ -247,6 +251,8 @@ def preview(site, request, page_id, rendered=False):
         adapter.path = adapter.path_info = builder._build_page_request_path(page=page, lang=lang)
         adapter.LANGUAGE_CODE = adapter.lang = lang
         adapter.website_preview_page = page
+        from cms.services.preview_assets import preview_icon_font
+        adapter.cms_preview_icon_font = preview_icon_font()
         html = builder.build_page_html(page, lang, request=adapter)
         public_url = escape(request.build_absolute_uri(adapter.path))
         html = re.sub(r"(<head(?:\s[^>]*)?>)", lambda match: match[0] + f'<base href="{public_url}">', html, count=1, flags=re.IGNORECASE)

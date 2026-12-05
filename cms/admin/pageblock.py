@@ -14,7 +14,7 @@ from import_export import resources
 from .base import ImportExportModelAdmin, ModelAdmin, StackedInline
 from cms.editor.content import ContentEditorMixin
 
-from ..forms import PageBlockForm
+from ..forms import PageBlockForm, BlockItemEditorForm
 from ..models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, WebPage
 from ..services.materialization_jobs import MaterializationJobQueueService
 
@@ -46,6 +46,7 @@ class BlockItemInline(StackedInline):
     """Inline BlockItem for PageBlock Admin."""
 
     model = BlockItem
+    form = BlockItemEditorForm
     fieldsets = [
         (None,  {
             "fields": (("position", "is_active",), ("title", "subtitle"), "text", ("icon", "image",), ("link", "link_text",))
@@ -60,6 +61,7 @@ class BlockItemAdmin(ContentEditorMixin, PageContentRebuildAdminMixin, ImportExp
     """BlockItem Admin Model."""
 
     resource_class = BlockItemResource
+    form = BlockItemEditorForm
     list_display = ("block", "position", "is_active", "title",)
     list_filter = ("block", "is_active",)
     exclude = ("text_html",)

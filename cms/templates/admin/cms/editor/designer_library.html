@@ -1,0 +1,9 @@
+{% extends "admin/cms/editor/base.html" %}{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/designer.css' %}">{% endblock %}
+{% block workspace %}
+<p>Create reusable block templates without changing application files or deploying. Built-in and host templates are read-only.</p>
+{% for error in errors %}<p class="errornote">{{ error }}</p>{% endfor %}
+<div class="cms-designer-toolbar">{% if can_add %}<a class="cms-action" href="{% url 'admin:cms_designer_new' %}">+ New template</a><form method="post" enctype="multipart/form-data">{% csrf_token %}{{ import_widget }}<button class="cms-action">Import JSON as new template</button></form>{% endif %}</div>
+<form method="get" class="cms-designer-toolbar"><input type="search" name="q" value="{{ query }}" placeholder="Find template"><select name="kind"><option value="">All templates</option><option value="builtin" {% if kind == 'builtin' %}selected{% endif %}>Built-in / host</option><option value="user" {% if kind == 'user' %}selected{% endif %}>User templates</option></select><button class="cms-action">Search</button></form>
+<div class="cms-template-grid">{% for entry in entries %}<article class="cms-panel"><h2>{{ entry.name }}</h2><p>{% if entry.builtin %}Built-in / host · read-only{% else %}User template · revision {{ entry.object.revision }}{% endif %}</p><p>{{ entry.uses }} blocks</p><a class="cms-action" href="{% if entry.builtin %}{% url 'admin:cms_designer_new' %}?builtin={{ entry.key|urlencode }}{% else %}{% url 'admin:cms_designer_edit' entry.object.pk %}{% endif %}">{% if entry.builtin %}View source / preview{% else %}Edit template{% endif %}</a>{% if can_add %}<a class="cms-action" href="{% url 'admin:cms_designer_new' %}?clone={{ entry.key|urlencode }}">Clone</a>{% endif %}</article>{% empty %}<p>No matching templates.</p>{% endfor %}</div>
+{% endblock %}

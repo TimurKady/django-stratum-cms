@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from .blockitem import BlockItem
 from .config import SiteConfiguration
+from .mediafile import MediaFile
+from .blocktemplate import BlockTemplate
 from .i18n import BlockItemI18n, PageBlockI18n
 from .materialization_job import MaterializationJob
 from .pageblock import PageBlock
@@ -27,6 +29,8 @@ __all__ = [
     "PageBlockI18n",
     "BlockItemI18n",
     "MaterializationJob",
+    "MediaFile",
+    "BlockTemplate",
 ]
 
 
