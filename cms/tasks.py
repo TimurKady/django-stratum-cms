@@ -153,9 +153,40 @@ def process_page_content_change(self, payload: dict, job_id: int | None = None) 
                 return  # Every node reused an existing TranslationEntry: no provider batch needed (#49).
             raise ValueError("Unable to submit translation batch")
 
-        PageRenderService().process_page_content_change_task(payload=payload)
+        result = PageRenderService().process_page_content_change_task(payload=payload)
         if materialization_job is not None:
-            materialization_job.mark_completed()
+            failures = result["failures"]
+            if failures:
+                from cms.translator.models import TranslationEntry
+
+                failed_keys = {
+                    (failure.get("lang", ""), failure.get("source_hash", ""))
+                    for failure in failures
+                }
+                resolved_keys = set(TranslationEntry.objects.filter(
+                    lang__in={lang for lang, _source_hash in failed_keys},
+                    hash__in={source_hash for _lang, source_hash in failed_keys},
+                ).values_list("lang", "hash"))
+                resolved_keys &= failed_keys
+                unresolved = failed_keys - resolved_keys
+                required_count = len(result["required"])
+                failed_count = len(unresolved)
+                examples = "; ".join(
+                    f"{failure.get('entity', '')} {failure.get('path', '')} ({failure.get('error_type', 'translation_error')})"
+                    for failure in failures
+                    if (failure.get("lang", ""), failure.get("source_hash", "")) in unresolved
+                )
+                examples = "; ".join(dict.fromkeys(examples.split("; ")))[:800]
+                if unresolved:
+                    message = f"Translation failed for {failed_count} of {required_count} required items: {examples}"
+                    if required_count and failed_count >= required_count:
+                        materialization_job.mark_failed(message)
+                    else:
+                        materialization_job.mark_failed_partial(message)
+                else:
+                    materialization_job.mark_completed()
+            else:
+                materialization_job.mark_completed()
     except Exception as exc:
         if materialization_job is not None:
             materialization_job.mark_failed("Content processing failed (" + type(exc).__name__ + ").")

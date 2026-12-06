@@ -334,9 +334,23 @@ class I18nMaterializer:
         text_to_translate = (source_text or "").strip()
         if not text_to_translate:
             return ""
+        if context is not None:
+            from cms.translator.services import get_translation_hash
+            context["source_hash"] = get_translation_hash(text_to_translate)
+        if context and context.get("translation_requirements") is not None:
+            from cms.translator.services import TranslationDirectionResolver, get_translation_hash
+            direction = TranslationDirectionResolver()
+            if direction.should_translate(direction.get_source_lang(), direction.get_target_lang(lang)):
+                context["translation_requirements"].add((lang, get_translation_hash(text_to_translate)))
         try:
             translated_text = translate_fn(text_to_translate, lang, context=context)
         except Exception as exc:
+            if context and isinstance(context.get("translation_failures"), list):
+                context["translation_failures"].append({
+                    "entity": context.get("entity", ""), "lang": lang,
+                    "path": context.get("path", ""), "source_hash": context.get("source_hash", ""),
+                    "error_type": type(exc).__name__,
+                })
             logger.warning(
                 "Unable to translate page block field for lang '%s': %s",
                 lang,
@@ -361,6 +375,7 @@ class I18nMaterializer:
             "lang": lang,
             "path": path,
             "translation_failures": translation_failures,
+            "translation_requirements": getattr(self, "translation_requirements", None),
         }
 
 

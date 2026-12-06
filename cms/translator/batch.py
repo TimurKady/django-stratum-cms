@@ -194,9 +194,6 @@ class TranslationBatchOrchestrator:
             return materialization_job.status
 
         translation_map = self.download_results(batch_id=batch_id)
-        if not translation_map:
-            materialization_job.mark_failed("Batch completed but output is empty")
-            return materialization_job.status
         return self.apply_results(materialization_job=materialization_job, payload=payload, translation_map=translation_map)
 
     def poll_status(self, *, batch_id: str) -> str:
@@ -265,15 +262,17 @@ class TranslationBatchOrchestrator:
         if missing_count == 0 and stale_count == 0:
             materialization_job.mark_completed()
             return materialization_job.status
-        if translated_count > 0 or missing_count == 0:
-            warnings = []
-            if missing_count:
-                warnings.append(f"{missing_count} missing translations")
-            if stale_count:
-                warnings.append(f"{stale_count} entity/language rows skipped: source changed since submission")
-            materialization_job.mark_completed_with_warnings("Batch completed with fallbacks: " + "; ".join(warnings))
+        if missing_count or stale_count:
+            message = (
+                f"Batch translation incomplete: {missing_count} required item(s) fell back to source text"
+                f"; {stale_count} entity/language row(s) skipped because source changed"
+            )
+            if translated_count:
+                materialization_job.mark_failed_partial(message)
+            else:
+                materialization_job.mark_failed(message)
             return materialization_job.status
-        materialization_job.mark_failed_partial("No translated items returned; source text fallback applied")
+        materialization_job.mark_completed()
         return materialization_job.status
 
     def _resolve_item(self, *, item: TranslationBatchItem, replies: dict[tuple[str, str], str]) -> bool:

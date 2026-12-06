@@ -217,23 +217,29 @@ class PageRenderService:
         """Execute heavy page-content processing in worker context only."""
         page_id = int(payload.get("page_id", 0) or 0)
         if not page_id:
-            return
+            return {"failures": [], "required": set()}
 
         normalized_languages = tuple(self._resolve_languages(payload.get("languages")))
         if not normalized_languages:
-            return
+            return {"failures": [], "required": set()}
 
         include_materialization = bool(payload.get("include_materialization", True))
         if include_materialization:
             instance = self._resolve_content_instance(payload=payload)
             if instance is not None:
                 translation_failures: list[dict] = []
+                self.materializer.translation_requirements = set()
                 self.materialize_entity(
                     instance=instance,
                     languages=normalized_languages,
                     translation_failures=translation_failures,
                 )
                 self._log_translation_failures(payload=payload, translation_failures=translation_failures)
+                return {
+                    "failures": translation_failures,
+                    "required": self.materializer.translation_requirements,
+                }
+        return {"failures": [], "required": set()}
 
     def is_materialization_in_progress(self, page: WebPage, languages: Iterable[str]) -> bool:
         """Return True when a page i18n materialization is already running for languages."""

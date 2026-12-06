@@ -100,7 +100,6 @@ def build_translation_request_options() -> dict:
     config = runtime_settings()
     return {
         "model": config["OPENAI_TRANSLATION_MODEL"],
-        "reasoning": {"effort": config["OPENAI_TRANSLATION_REASONING_EFFORT"]},
         "text": copy.deepcopy(TRANSLATION_TEXT_FORMAT),
     }
 
@@ -244,6 +243,7 @@ class OpenAIBackend(TranslationBackend):
                 "entity": context.get("entity", ""),
                 "lang": context.get("lang", lang),
                 "path": context.get("path", ""),
+                "source_hash": context.get("source_hash", ""),
                 "error_type": error_type,
             }
         )
@@ -333,12 +333,20 @@ def store_generated_translation(*, text: str, lang: str, translated: str, model:
 
 def translate(text: str, lang: str, context: dict | None = None) -> str:
     """Retrieve or generate a translation for input text and target language."""
-    if not state.TRANSLATOR_READY:
-        return text
-
     source_lang = _DIRECTION_RESOLVER.get_source_lang()
     target_lang = _DIRECTION_RESOLVER.get_target_lang(lang)
     if not _DIRECTION_RESOLVER.should_translate(source_lang, target_lang):
+        return text
+    if not state.TRANSLATOR_READY:
+        collector = context.get("translation_failures") if isinstance(context, dict) else None
+        if isinstance(collector, list):
+            collector.append({
+                "entity": context.get("entity", ""),
+                "lang": target_lang,
+                "path": context.get("path", ""),
+                "source_hash": context.get("source_hash", get_translation_hash(text)),
+                "error_type": "translator_not_ready",
+            })
         return text
 
     translation_hash = get_translation_hash(text)
