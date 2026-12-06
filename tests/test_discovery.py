@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import os
 import xml.etree.ElementTree as ET
-from datetime import date
 from urllib.robotparser import RobotFileParser
 
 import pytest
@@ -58,7 +57,7 @@ def site(disposable_database):
     home = page("Home")
     capabilities = page("Capabilities", home, "capabilities")
     page("Contract review", capabilities, "contract-review")
-    page("Investors", home, "investors")
+    investors = page("Investors", home, "investors")
     draft = page("Draft", home, "draft", published=False)
     page("Under draft", draft, "orphan")
     members = page("Members", home, "members", visibility="auth")
@@ -70,6 +69,8 @@ def site(disposable_database):
     console = page("Console", slug="console")
     page("Console area", console, "operations")
     WebPage.objects.filter(pk=home.pk).update(updated_at="2026-10-18T09:00:00Z")
+    # Near midnight: the sitemap uses the UTC date, regardless of local time.
+    WebPage.objects.filter(pk=investors.pk).update(updated_at="2026-10-18T23:45:00Z")
     return {"home": home}
 
 
@@ -121,7 +122,7 @@ def test_sitemap_lists_only_public_published_served_pages_on_canonical_https():
     ]
     assert locs == sorted(expected) and len(set(locs)) == len(locs)
     assert entries[f"https://{CANONICAL}/en/"] == "2026-10-18"
-    assert entries[f"https://{CANONICAL}/de/investors/"] == date.today().isoformat()
+    assert entries[f"https://{CANONICAL}/de/investors/"] == "2026-10-18"
 
     for loc in locs:  # Every advertised URL really answers 200 without a redirect.
         page = get(loc.removeprefix(f"https://{CANONICAL}"))
