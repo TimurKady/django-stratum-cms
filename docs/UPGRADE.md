@@ -1,5 +1,16 @@
 # Upgrade and host integration
 
+CMS 1.1.1 corrects the WebPage path index state: migration 0006 replaces the
+plain B-tree with PostgreSQL's `text_pattern_ops` prefix-search index. The
+model now declares the same index on every backend; SQLite ignores the
+PostgreSQL operator class. No content or translations are changed.
+
+An importer replacing django-admin-interface can preserve the former public
+title in `metadata.branding.public_website.title`; saving the Public Website
+name through Appearance selects `site_name` as usual. Administrative title,
+logo and favicon use `metadata.branding.administration`. Legacy admin CSS is
+not applied to Unfold.
+
 Install the intended CMS version and its configured extras, run `python manage.py migrate`, collect static files as usual, then restart the host services. Keep the database, Django media storage and encryption keys persistent. CMS 1.1 migrations 0003/0004 add library and user block template records; 0005 adds nullable translation source fingerprints. Existing translations start as unknown and are not rewritten or sent to a provider by migration.
 
 The standard CMS layout invokes `{% load block_render %}` and `{% cms_render_block block page lang %}`. Host projects that override the layout and want user-defined block templates must include that dispatcher at the existing block-rendering point. Built-in filesystem blocks continue using the established renderer. Do not install a global database template loader: the restricted renderer must receive only the projected content context.

@@ -160,6 +160,15 @@ class PlacementManager(models.Manager):
         return self.filter(area=area).reorder() # pyright: ignore[reportCallIssue]
 
 
+# TreeNodeModel's metaclass appends a backend-dependent path index after Meta
+# has been processed. Freeze its state so migrations do not change with the
+# database used to import the model. Django ignores opclasses on SQLite.
+WebPage._meta.indexes = [index for index in WebPage._meta.indexes
+                         if not index.name.startswith("idx_webpage_path")] + [models.Index(
+    fields=["_path"], name="idx_webpage_path_ops", opclasses=["text_pattern_ops"],
+)]
+
+
 class WebPagePlacement(models.Model):
     """Ordering for rendering web pages in navigation, footer, and sidebar."""
 

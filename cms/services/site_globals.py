@@ -227,6 +227,8 @@ class SiteGlobalsBuilder:
         config = self._get_site_config()
         if branding(config, "public_website").get("use_site_name"):
             return config.site_name or default_site_title()
+        if title := branding(config, "public_website").get("title"):
+            return title
         try:
             from admin_interface.models import Theme
         except ImportError:
