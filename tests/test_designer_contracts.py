@@ -224,6 +224,8 @@ def test_designer_preview_is_no_store_sandboxed_and_used_template_delete_is_reje
     payload = {**export_definition(obj), "field_schema": "[]", "sample_data": json.dumps(obj.sample_data), "revision_guard": 1, "action": "preview"}
     response = client.post(url, payload)
     assert response.status_code == 200 and b"Your block" in response.content
+    assert b'<base href="/' in response.content
+    assert b'<base href="http' not in response.content
     assert "no-store" in response["Cache-Control"] and "sandbox allow-scripts" in response["Content-Security-Policy"]
     response = client.post(url, {"action": "delete", "revision_guard": "1", "confirm_delete": "yes"})
     assert response.status_code == 200 and b"Template is in use" in response.content

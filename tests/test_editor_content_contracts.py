@@ -79,7 +79,10 @@ def test_preview_is_private_sandboxed_and_does_not_publish_or_rebuild_public_cac
         response = client.get(f"/admin/pages/{page.pk}/preview/render/?lang=en")
     assert response.status_code == 200
     assert b"Block 0" in response.content
-    assert b'<base href="http://testserver/en/preview/">' in response.content
+    assert b'<base href="/en/preview/">' in response.content
+    for secure in (False, True):
+        tunneled = client.get(f"/admin/pages/{page.pk}/preview/render/?lang=en", secure=secure, HTTP_HOST="localhost:18443")
+        assert b'<base href="/en/preview/">' in tunneled.content
     assert "private" in response["Cache-Control"] and "no-store" in response["Cache-Control"]
     assert response["Content-Security-Policy"] == "sandbox allow-scripts; frame-ancestors 'self'"
     assert not WebPage.objects.get(pk=page.pk).published

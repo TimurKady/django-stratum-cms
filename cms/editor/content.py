@@ -254,7 +254,9 @@ def preview(site, request, page_id, rendered=False):
         from cms.services.preview_assets import preview_icon_font
         adapter.cms_preview_icon_font = preview_icon_font()
         html = builder.build_page_html(page, lang, request=adapter)
-        public_url = escape(request.build_absolute_uri(adapter.path))
+        # The browser knows the actual origin (including an SSH-forwarded port),
+        # while the application behind a proxy may see a different host/scheme.
+        public_url = escape(adapter.path)
         html = re.sub(r"(<head(?:\s[^>]*)?>)", lambda match: match[0] + f'<base href="{public_url}">', html, count=1, flags=re.IGNORECASE)
         response = HttpResponse(html)
         # Both direct navigation and embedding isolate arbitrary authored HTML/JS.

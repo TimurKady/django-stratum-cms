@@ -2,6 +2,7 @@
 from copy import deepcopy
 import json
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 from django import forms
 from django.conf import settings
@@ -199,7 +200,10 @@ def designer_edit(site, request, template_id=None):
                     html = validate_definition(candidate, existing=action != "preview")
                 if action == "preview":
                     from cms.services.preview_assets import preview_icon_font
-                    response = TemplateResponse(request, "admin/cms/editor/block_preview.html", {"rendered_block": html, "lang": candidate.sample_data.get("lang", "en"), "preview_icon_font": preview_icon_font(), "preview_base_url": request.build_absolute_uri(candidate.sample_data.get("page", {}).get("url") or "/")})
+                    sample_path = urlsplit(candidate.sample_data.get("page", {}).get("url") or "/").path
+                    if not sample_path.startswith("/") or sample_path.startswith("//"):
+                        sample_path = "/"
+                    response = TemplateResponse(request, "admin/cms/editor/block_preview.html", {"rendered_block": html, "lang": candidate.sample_data.get("lang", "en"), "preview_icon_font": preview_icon_font(), "preview_base_url": sample_path})
                     response["Content-Security-Policy"] = "sandbox allow-scripts; frame-ancestors 'self'"
                     response["X-Frame-Options"] = "SAMEORIGIN"
                     response["Referrer-Policy"] = "no-referrer"
