@@ -12,6 +12,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.files.base import ContentFile
 from django.test import Client, override_settings
 from django.db import connection
 from PIL import Image
@@ -19,7 +20,7 @@ from PIL import Image
 from cms.models import BlockTemplate, MediaFile, PageBlock, PageBlockI18n, WebPage, MaterializationJob
 from cms.services.block_templates import DEFAULT_CSS, DEFAULT_HTML, DEFAULT_SAMPLE, export_definition, import_definition, sample_values, save_definition, user_key, validate_definition
 from cms.services.cache_builder import WebPageCacheBuilder
-from cms.services.media_library import delete_unused, file_usages, upload_file
+from cms.services.media_library import adopt_earlier_uploads, delete_unused, file_usages, upload_file
 from cms.services.user_block_renderer import render_user
 from tests.test_editor_security import editor_database, editor_site, staff  # noqa: F401
 
@@ -198,6 +199,27 @@ def test_library_keeps_unused_uploads_and_protects_source_translation_and_templa
         assert not media.file.storage.exists(path) and not media.file.storage.exists(thumb)
         with pytest.raises(ValidationError):
             upload_file(SimpleUploadedFile("attack.svg", b'<svg onload="alert(1)"/>'))
+
+
+def test_adopt_registers_only_public_cms_images_without_changing_paths_and_is_idempotent(tmp_path):
+    output = BytesIO()
+    Image.new("RGB", (24, 12), "steelblue").save(output, "PNG")
+    payload = output.getvalue()
+    with override_settings(MEDIA_ROOT=str(tmp_path)):
+        storage = MediaFile._meta.get_field("file").storage
+        storage.save("cms/content/legacy.png", ContentFile(payload))
+        storage.save("cms/media/legacy/portrait.png", ContentFile(payload))
+        storage.save("cms/media/legacy/thumbnail.webp", ContentFile(payload))
+        storage.save("support-private/secret.png", ContentFile(payload))
+
+        assert adopt_earlier_uploads() == 2
+        rows = {item.file.name: item for item in MediaFile.objects.filter(file__startswith="cms/")}
+        assert set(rows) == {"cms/content/legacy.png", "cms/media/legacy/portrait.png"}
+        assert all((item.width, item.height, item.size) == (24, 12, len(payload)) for item in rows.values())
+        urls = {path: item.file.url for path, item in rows.items()}
+        assert adopt_earlier_uploads() == 0
+        assert {path: item.file.url for path, item in rows.items()} == urls
+        assert storage.exists("support-private/secret.png")
 
 
 @pytest.mark.skipif(not getattr(settings, "CMS_EDITOR_ENABLED", False), reason="Optional editor host")

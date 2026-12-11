@@ -17,6 +17,7 @@ from cms.models import BlockItem, BlockItemI18n, MediaFile, PageBlock, PageBlock
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"}
 FILE_EXTENSIONS = IMAGE_EXTENSIONS | {".pdf", ".txt", ".csv", ".docx", ".xlsx", ".pptx", ".zip"}
 MAX_FILE_SIZE = 20 * 1024 * 1024
+ADOPTABLE_MEDIA_PREFIXES = ("cms/content/", "cms/media/")
 
 
 def upload_file(upload):
@@ -84,7 +85,7 @@ def file_usages(media, records=None):
 
 
 def adopt_earlier_uploads():
-    """Register only the earlier CMS-owned upload prefix; never enumerate host storage."""
+    """Register known CMS images and public uploads from explicitly allowed storage prefixes."""
     paths = set()
     for block in PageBlock.objects.all():
         value = block.data.get("image")
@@ -92,15 +93,38 @@ def adopt_earlier_uploads():
             paths.add(value)
     paths.update(BlockItem.objects.filter(image__startswith="cms/content/").values_list("image", flat=True))
     paths.update(WebPage.objects.filter(og_image__startswith="cms/content/").values_list("og_image", flat=True))
+    # The CMS media tree contains uploads plus generated thumbnails. Enumerate only
+    # these known public CMS roots; never walk unrelated or private storage paths.
+    def collect(prefix):
+        directories, files = default_storage.listdir(prefix.rstrip("/"))
+        for name in files:
+            path = f"{prefix}{name}"
+            if PurePosixPath(name).suffix.lower() in IMAGE_EXTENSIONS and name != "thumbnail.webp":
+                paths.add(path)
+        for name in directories:
+            collect(f"{prefix}{name}/")
+
+    for prefix in ADOPTABLE_MEDIA_PREFIXES:
+        if default_storage.exists(prefix.rstrip("/")):
+            collect(prefix)
     count = 0
     for path in paths:
+        parts = PurePosixPath(path).parts
+        if "\\" in path or ".." in parts or not any(path.startswith(prefix) for prefix in ADOPTABLE_MEDIA_PREFIXES):
+            continue
         if MediaFile.objects.filter(file=path).exists():
             continue
         if not default_storage.exists(path):
             raise ValidationError("An earlier CMS image is missing from storage. Restore or remove its reference first.")
-        with default_storage.open(path, "rb") as file:
-            image = Image.open(file)
-            width, height = image.size
+        try:
+            with default_storage.open(path, "rb") as file:
+                image = Image.open(file)
+                image.verify()
+                file.seek(0)
+                image = Image.open(file)
+                width, height = image.size
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+            raise ValidationError(f"An earlier CMS image is invalid: {path}") from exc
         _, created = MediaFile.objects.get_or_create(file=path, defaults={"name": PurePosixPath(path).name, "size": default_storage.size(path), "width": width, "height": height})
         count += int(created)
     return count
