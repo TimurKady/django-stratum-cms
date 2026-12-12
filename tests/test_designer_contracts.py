@@ -258,6 +258,34 @@ def test_designer_and_library_direct_endpoints_enforce_django_permissions():
 
 
 @pytest.mark.skipif(not getattr(settings, "CMS_EDITOR_ENABLED", False), reason="Optional editor host")
+def test_library_explains_blocked_deletes_and_deletes_files_once_unused(tmp_path):
+    get_user_model().objects.create_superuser("librarian", "librarian@example.test", "ephemeral-only")
+    client = Client()
+    client.force_login(get_user_model().objects.get(username="librarian"))
+    with override_settings(MEDIA_ROOT=str(tmp_path)):
+        used, spare = upload_file(png_upload()), upload_file(png_upload())
+        page = WebPage.objects.create(title="Library", slug="library-delete", published=False)
+        block = PageBlock.objects.create(page=page, template="hero.html", title="Text", text=f'<img src="{used.file.url}">')
+        html = client.get("/admin/media/").content.decode()
+        used_card = html.split(f'id="media-{used.pk}"')[1].split("</article>")[0]
+        spare_card = html.split(f'id="media-{spare.pk}"')[1].split("</article>")[0]
+        assert "Cannot be deleted: used in" in used_card and "data-confirm-delete" not in used_card
+        assert f'#media-{spare.pk}"' in spare_card and "data-confirm-delete" in spare_card
+        # The no-JS confirmation renders inside the file's own card, not out of view.
+        html = client.post("/admin/media/", {"action": "delete", "file_id": str(spare.pk)}).content.decode()
+        assert "Confirm deletion" in html.split(f'id="media-{spare.pk}"')[1].split("</article>")[0]
+        paths = [used.file.name, used.thumbnail.name, spare.file.name, spare.thumbnail.name]
+        assert client.post("/admin/media/", {"action": "confirm_delete", "file_id": str(spare.pk)}).status_code == 302
+        assert client.post("/admin/media/", {"action": "confirm_delete", "file_id": str(used.pk)}).status_code == 200
+        assert MediaFile.objects.filter(pk=used.pk).exists()
+        block.text = ""
+        block.save()  # as the editor does: the source-language translation follows
+        assert client.post("/admin/media/", {"action": "confirm_delete", "file_id": str(used.pk)}).status_code == 302
+        assert not MediaFile.objects.filter(pk__in=[used.pk, spare.pk]).exists()
+        assert not any(used.file.storage.exists(path) for path in paths)
+
+
+@pytest.mark.skipif(not getattr(settings, "CMS_EDITOR_ENABLED", False), reason="Optional editor host")
 def test_designer_preview_is_no_store_sandboxed_and_used_template_delete_is_rejected():
     user = get_user_model().objects.create_superuser("owner", "owner@example.test", "ephemeral-only")
     client = Client(); client.force_login(user)
