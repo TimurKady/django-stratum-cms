@@ -12,12 +12,12 @@ from django.db import transaction
 from django.utils.text import get_valid_filename
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from cms.conf import media_adopt_prefixes
 from cms.models import BlockItem, BlockItemI18n, MediaFile, PageBlock, PageBlockI18n, SiteConfiguration, WebPage
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"}
 FILE_EXTENSIONS = IMAGE_EXTENSIONS | {".pdf", ".txt", ".csv", ".docx", ".xlsx", ".pptx", ".zip"}
 MAX_FILE_SIZE = 20 * 1024 * 1024
-ADOPTABLE_MEDIA_PREFIXES = ("cms/content/", "cms/media/")
 
 
 def upload_file(upload):
@@ -85,16 +85,17 @@ def file_usages(media, records=None):
 
 
 def adopt_earlier_uploads():
-    """Register known CMS images and public uploads from explicitly allowed storage prefixes."""
+    """Register CMS-referenced images and images under ``CMS_MEDIA_ADOPT_PREFIXES`` in place."""
+    prefixes = media_adopt_prefixes()
     paths = set()
     for block in PageBlock.objects.all():
-        value = block.data.get("image")
-        if isinstance(value, str) and value.startswith("cms/content/"):
+        value = block.data.get("image") if isinstance(block.data, dict) else None
+        if isinstance(value, str) and value:
             paths.add(value)
-    paths.update(BlockItem.objects.filter(image__startswith="cms/content/").values_list("image", flat=True))
-    paths.update(WebPage.objects.filter(og_image__startswith="cms/content/").values_list("og_image", flat=True))
-    # The CMS media tree contains uploads plus generated thumbnails. Enumerate only
-    # these known public CMS roots; never walk unrelated or private storage paths.
+    paths.update(BlockItem.objects.exclude(image="").values_list("image", flat=True))
+    paths.update(WebPage.objects.exclude(og_image="").values_list("og_image", flat=True))
+    # The CMS media tree contains uploads plus generated thumbnails. Enumerate only the
+    # explicitly allowed public roots; never walk unrelated or private storage paths.
     def collect(prefix):
         directories, files = default_storage.listdir(prefix.rstrip("/"))
         for name in files:
@@ -104,13 +105,13 @@ def adopt_earlier_uploads():
         for name in directories:
             collect(f"{prefix}{name}/")
 
-    for prefix in ADOPTABLE_MEDIA_PREFIXES:
+    for prefix in prefixes:
         if default_storage.exists(prefix.rstrip("/")):
             collect(prefix)
     count = 0
     for path in paths:
         parts = PurePosixPath(path).parts
-        if "\\" in path or ".." in parts or not any(path.startswith(prefix) for prefix in ADOPTABLE_MEDIA_PREFIXES):
+        if "\\" in path or ".." in parts or not path.startswith(prefixes) or PurePosixPath(path).suffix.lower() not in IMAGE_EXTENSIONS:
             continue
         if MediaFile.objects.filter(file=path).exists():
             continue

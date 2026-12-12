@@ -9,6 +9,11 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-select-image]").forEach(button=>button.addEventListener("click",()=>{
     const form=document.getElementById("cms-media-picker");form.querySelector("[name=selected]").value=button.dataset.selectImage;form.querySelector("[name=clear]").checked=false;form.requestSubmit();
   }));
+  // One step with JS: the browser dialog replaces the server confirmation panel (the no-JS fallback).
+  document.querySelectorAll("form[data-confirm-delete]").forEach(form=>form.addEventListener("submit",event=>{
+    if(!window.confirm(`Delete ${form.dataset.confirmDelete} permanently?`)){event.preventDefault();return;}
+    form.querySelector("[name=action]").value="confirm_delete";
+  }));
   document.querySelectorAll("[data-copy-url]").forEach(button=>button.addEventListener("click",async()=>{
     const url=new URL(button.dataset.copyUrl,location.href).href,status=document.getElementById("cms-copy-status");
     try {await navigator.clipboard.writeText(url);status.textContent="URL copied.";}
