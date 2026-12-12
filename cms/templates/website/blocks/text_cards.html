@@ -1,66 +1,111 @@
-<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.title|default:'Text and cards'|striptags }}" id="pb-{{ block.pk }}">
-  <div class="container py-4">
+<style>
+  .pb-text-cards-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
 
+  @media (min-width: 576px) {
+    .pb-text-cards-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 992px) {
+    .pb-text-cards-grid {
+      grid-auto-rows: 1fr;
+    }
+  }
+</style>
+
+<section class="py-5 {{ block.data.section_style }}"
+         aria-label="{{ block.title|default:'Text and cards'|striptags }}"
+         id="pb-{{ block.pk }}">
+
+  <div class="container py-4">
     <div class="row g-4 align-items-stretch">
 
-      <div class="card col-12 col-lg-6 rounded-1">
-        
-        <div class="card-body d-flex flex-column h-100 p-4">
-          {% if block.title %}
-            <h2 class="h2 fw-bold mb-3">{{ block.title|safe }}</h2>
-          {% endif %}
+      <!-- Left column -->
+      <div class="col-12 col-lg-6 d-flex">
 
-          {% if block.subtitle %}
-            <p class="lead mb-4">{{ block.subtitle|safe }}</p>
-          {% endif %}
+        <div class="card w-100 rounded-1">
+          <div class="card-body d-flex flex-column p-4">
 
-          {% if block.text %}
-            <div class="mb-0">
-              {{ block.text|safe }}
-            </div>
-          {% endif %}
+            {% if block.title %}
+              <h2 class="h2 fw-bold mb-3">
+                {{ block.title|safe }}
+              </h2>
+            {% endif %}
+
+            {% if block.subtitle %}
+              <p class="lead mb-4">
+                {{ block.subtitle|safe }}
+              </p>
+            {% endif %}
+
+            {% if block.text %}
+              <div class="mb-0">
+                {{ block.text|safe }}
+              </div>
+            {% endif %}
+
+          </div>
         </div>
+
       </div>
 
-      <div class="col-12 col-lg-6">
-        <div class="row g-4 h-100">
+      <!-- Right column -->
+      <div class="col-12 col-lg-6 d-flex">
+
+        <div class="pb-text-cards-grid gap-4 w-100">
+
           {% for item in block.items.all|slice:":4" %}
-            <div class="col-12 col-sm-6 d-flex">
-              <div class="card h-100 w-100 border rounded-1">
-                <div class="card-body p-4">
 
-                  <div class="d-flex gap-3 pb-4">
-                    <div class="align-items-center bg-body-secondary d-flex flex-shrink-0 fs-4 justify-content-center rounded-circle" style="width:44px;height:44px;">
-                      {% if item.icon %}
-                        <i class="{{ item.icon }}"></i>
-                      {% endif %}
-                    </div>
+            <div class="card border rounded-1">
+              <div class="card-body p-4">
 
-                    {% if item.title %}
-                      <div class="align-content-center fw-bold text-uppercase">
-                        {{ item.title }}
-                      </div>
+                <div class="d-flex gap-3 pb-4">
+
+                  <div class="align-items-center bg-body-secondary
+                              d-flex flex-shrink-0 fs-4
+                              justify-content-center rounded-circle"
+                       style="width:44px;height:44px;">
+
+                    {% if item.icon %}
+                      <i class="{{ item.icon }}"></i>
                     {% endif %}
+
                   </div>
 
-                  {% if item.subtitle %}
-                    <div class="fw-medium mb-2">
-                      {{ item.subtitle }}
+                  {% if item.title %}
+                    <div class="align-content-center fw-bold text-uppercase">
+                      {{ item.title }}
                     </div>
                   {% endif %}
 
-                  {% if item.text_html %}
-                    <div>
-                      {{ item.text_html|safe }}
-                    </div>
-                  {% endif %}
                 </div>
+
+                {% if item.subtitle %}
+                  <div class="fw-medium mb-2">
+                    {{ item.subtitle }}
+                  </div>
+                {% endif %}
+
+                {% if item.text_html %}
+                  <div>
+                    {{ item.text_html|safe }}
+                  </div>
+                {% endif %}
+
               </div>
             </div>
+
           {% endfor %}
+
         </div>
+
       </div>
 
     </div>
   </div>
+
 </section>
