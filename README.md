@@ -69,6 +69,7 @@ Celery: `cms.tasks.rebuild_page_i18n`, `cms.tasks.process_page_content_change`,
 | `WEBSITE_CANONICAL_HOST` | required | public host for robots.txt/sitemap.xml absolute URLs |
 | `WEBSITE_CRAWL_POLICY` | required | `launch` opens robots.txt on the canonical host; anything else blocks all |
 | `CMS_PRIVATE_ROOTS` | `()` | root slugs of application shells: no HTML cache, view-driven render, signed-in navbar, locked language switcher, excluded from the sitemap |
+| `CMS_MEDIA_ADOPT_PREFIXES` | `("cms/content/", "cms/media/")` | public media folders whose images "Add earlier CMS uploads" registers in the Media Library in place (no copy, move or URL change); CMS-referenced images outside them are skipped |
 | `WEBSITE_NON_CACHEABLE_ROOTS`, `WEBSITE_VIEW_DRIVEN_ROOTS` | `CMS_PRIVATE_ROOTS` | the two uses above, separately |
 | `CMS_ROBOTS_DISALLOW_PREFIXES` | `("/admin/", "/i18n/", "/treenode/")` | root-level `Disallow` lines of the launch robots.txt |
 | `CMS_ROBOTS_DISALLOW_LOCALE_SEGMENTS` | `()` | `/<lang>/<segment>/` families that are not CMS content |

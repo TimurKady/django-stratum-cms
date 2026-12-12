@@ -222,6 +222,28 @@ def test_adopt_registers_only_public_cms_images_without_changing_paths_and_is_id
         assert storage.exists("support-private/secret.png")
 
 
+def test_adopt_honours_explicit_public_prefixes_and_skips_everything_else(tmp_path):
+    output = BytesIO()
+    Image.new("RGB", (30, 20), "olive").save(output, "PNG")
+    payload = output.getvalue()
+    with override_settings(MEDIA_ROOT=str(tmp_path), CMS_MEDIA_ADOPT_PREFIXES=("cms/media/", "/home/")):
+        storage = MediaFile._meta.get_field("file").storage
+        for path in ("home/case 1.png", "home/deep/hero.png", "home/notes.pdf", "admin-interface/logo.png", "private/doc.png"):
+            storage.save(path, ContentFile(payload))
+        page = WebPage.objects.create(title="Adopt", slug="adopt-prefixes", og_image="private/doc.png")
+        try:
+            assert adopt_earlier_uploads() == 2
+            assert set(MediaFile.objects.filter(file__startswith="home/").values_list("file", flat=True)) == {"home/case 1.png", "home/deep/hero.png"}
+            assert not MediaFile.objects.filter(file__in=["private/doc.png", "admin-interface/logo.png", "home/notes.pdf"]).exists()
+            assert MediaFile.objects.get(file="home/case 1.png").file.url == "/media/home/case%201.png"
+            assert adopt_earlier_uploads() == 0
+        finally:
+            page.delete()
+    for unsafe in (("../etc/",), ("/",), ("a\\b/",), ("home/./x/",)):
+        with override_settings(CMS_MEDIA_ADOPT_PREFIXES=unsafe), pytest.raises(ValueError):
+            adopt_earlier_uploads()
+
+
 @pytest.mark.skipif(not getattr(settings, "CMS_EDITOR_ENABLED", False), reason="Optional editor host")
 def test_designer_and_library_direct_endpoints_enforce_django_permissions():
     client = staff()
