@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "name": "Text and cards",
+  "html_source": "<section class=\"py-5 {{ block.data.section_style }}\"\n         aria-label=\"{{ block.title|default:'Text and cards'|striptags }}\"\n         id=\"pb-{{ block.pk }}\">\n\n  <div class=\"container py-4\">\n    <div class=\"row g-4 align-items-stretch\">\n\n      <!-- Left column -->\n      <div class=\"col-12 col-lg-6 d-flex\">\n\n        <div class=\"card w-100 rounded-1\">\n          <div class=\"card-body d-flex flex-column p-4\">\n\n            {% if block.title %}\n              <h2 class=\"h2 fw-bold mb-3\">\n                {{ block.title|safe }}\n              </h2>\n            {% endif %}\n\n            {% if block.subtitle %}\n              <p class=\"lead mb-4\">\n                {{ block.subtitle|safe }}\n              </p>\n            {% endif %}\n\n            {% if block.text %}\n              <div class=\"mb-0\">\n                {{ block.text|safe }}\n              </div>\n            {% endif %}\n\n          </div>\n        </div>\n\n      </div>\n\n      <!-- Right column -->\n      <div class=\"col-12 col-lg-6 d-flex\">\n\n        <div class=\"pb-text-cards-grid gap-4 w-100\">\n\n          {% for item in block.items|slice:\":4\" %}\n\n            <div class=\"card border rounded-1\">\n              <div class=\"card-body p-4\">\n\n                <div class=\"d-flex gap-3 pb-4\">\n\n                  <div class=\"align-items-center bg-body-secondary\n                              d-flex flex-shrink-0 fs-4\n                              justify-content-center rounded-circle\"\n                       style=\"width:44px;height:44px;\">\n\n                    {% if item.icon %}\n                      <i class=\"{{ item.icon }}\"></i>\n                    {% endif %}\n\n                  </div>\n\n                  {% if item.title %}\n                    <div class=\"align-content-center fw-bold text-uppercase\">\n                      {{ item.title }}\n                    </div>\n                  {% endif %}\n\n                </div>\n\n                {% if item.subtitle %}\n                  <div class=\"fw-medium mb-2\">\n                    {{ item.subtitle }}\n                  </div>\n                {% endif %}\n\n                {% if item.text_html %}\n                  <div>\n                    {{ item.text_html|safe }}\n                  </div>\n                {% endif %}\n\n              </div>\n            </div>\n\n          {% endfor %}\n\n        </div>\n\n      </div>\n\n    </div>\n  </div>\n\n</section>\n",
+  "css_source": ".pb-text-cards-grid {\n    display: grid;\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  @media (min-width: 576px) {\n    .pb-text-cards-grid {\n      grid-template-columns: repeat(2, minmax(0, 1fr));\n    }\n  }\n\n  @media (min-width: 992px) {\n    .pb-text-cards-grid {\n      grid-auto-rows: 1fr;\n    }\n  }\n",
+  "field_schema": [],
+  "sample_data": {
+    "block": {
+      "title": "Block title",
+      "subtitle": "A short subtitle that introduces the block.",
+      "text": "<p>Formatted text from the page editor with <strong>bold</strong> words and a list:</p><ul><li>First point</li><li>Second point</li></ul>"
+    },
+    "data": {
+      "section_style": ""
+    },
+    "items": [
+      {
+        "title": "Speed",
+        "subtitle": "Card subtitle",
+        "text": "Short card text with **Markdown**.",
+        "icon": "bi bi-lightning-charge"
+      },
+      {
+        "title": "Security",
+        "subtitle": "Card subtitle",
+        "text": "A longer card text that wraps onto several lines to show how cards in one row share the same height.",
+        "icon": "bi bi-shield-check"
+      },
+      {
+        "title": "Scale",
+        "subtitle": "Card subtitle",
+        "text": "- First line\n- Second line",
+        "icon": "bi bi-graph-up"
+      },
+      {
+        "title": "Support",
+        "subtitle": "Card subtitle",
+        "text": "Card text.",
+        "icon": "bi bi-headset"
+      }
+    ],
+    "page": {
+      "title": "Sample page",
+      "url": "/en/sample/"
+    },
+    "lang": "en"
+  }
+}

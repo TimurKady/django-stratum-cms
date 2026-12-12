@@ -19,7 +19,7 @@ from django.utils.cache import patch_cache_control
 from unfold.widgets import UnfoldAdminFileFieldWidget, UnfoldAdminTextInputWidget, UnfoldAdminTextareaWidget
 
 from cms.models import BlockTemplate, PageBlock
-from cms.services.block_templates import DEFAULT_CSS, DEFAULT_HTML, DEFAULT_SAMPLE, builtin_source, catalogue, export_definition, import_definition, sample_values, save_definition, user_key, validate_definition, variable_reference
+from cms.services.block_templates import BUILTIN_SAMPLE, DEFAULT_CSS, DEFAULT_HTML, DEFAULT_SAMPLE, builtin_source, catalogue, convert_builtin, export_definition, import_definition, profile_reference, sample_values, save_definition, user_key, validate_definition, variable_reference
 from cms.services.user_block_renderer import render_user
 from cms.templatetags.block_render import cms_render_block
 
@@ -118,7 +118,7 @@ def designer_edit(site, request, template_id=None):
             source = builtin_source(builtin)
         except ValidationError:
             return HttpResponseBadRequest("Unknown built-in template.")
-        definition = BlockTemplate(name=builtin, html_source=source, css_source="", sample_data=deepcopy(DEFAULT_SAMPLE))
+        definition = BlockTemplate(name=builtin, html_source=source, css_source="", sample_data=deepcopy(BUILTIN_SAMPLE))
     else:
         require(request, "add")
         definition = BlockTemplate(name="New block", html_source=DEFAULT_HTML, css_source=DEFAULT_CSS, sample_data=deepcopy(DEFAULT_SAMPLE))
@@ -135,10 +135,10 @@ def designer_edit(site, request, template_id=None):
             else:
                 definition.name = (clone + " (copy)")[:160]
                 try:
-                    definition.html_source = builtin_source(clone)
+                    definition.html_source, definition.css_source = convert_builtin(builtin_source(clone))
                 except ValidationError:
                     return HttpResponseBadRequest("Unknown built-in template.")
-                definition.css_source = ""
+                definition.sample_data = deepcopy(BUILTIN_SAMPLE)
     key = builtin or user_key(definition)
     uses = PageBlock.objects.filter(template=key).select_related("page")
     usage_count = uses.count()
@@ -191,9 +191,9 @@ def designer_edit(site, request, template_id=None):
             try:
                 if action == "preview" and builtin:
                     values = sample_values(candidate.sample_data)
-                    from cms.models.blockitem import render_block_item_markdown
-                    sample_items = [SimpleNamespace(**item, text_html=render_block_item_markdown(item["text"])) for item in values["items"]]
-                    sample_block = SimpleNamespace(pk=0, template=builtin, **{name: values["block"][name] for name in ("title", "subtitle", "text")}, data=values["data"], items=SimpleNamespace(all=lambda: sample_items))
+                    # The same projected values the user engine gets, shaped like the host objects.
+                    sample_items = [SimpleNamespace(**item) for item in values["items"]]
+                    sample_block = SimpleNamespace(pk=0, id=0, template=builtin, **{name: values["block"][name] for name in ("title", "subtitle", "text")}, data=values["data"], items=SimpleNamespace(all=lambda: sample_items))
                     sample_page = SimpleNamespace(title=values["page"]["title"], get_absolute_url=lambda: values["page"]["url"])
                     html = cms_render_block(Context({"MEDIA_URL": settings.MEDIA_URL, "menu_footer": [], "menu_nav": []}), sample_block, sample_page, values["lang"])
                 else:
@@ -231,6 +231,6 @@ def designer_edit(site, request, template_id=None):
         "adminform": AdminForm(form, form.fieldsets, {}), "definition": definition, "builtin": builtin,
         "can_change": can_change, "can_add": request.user.has_perm("cms.add_blocktemplate"),
         "can_delete": existing and request.user.has_perm("cms.delete_blocktemplate"),
-        "existing": existing, "usage_count": usage_count, "uses": uses, "reference": variable_reference(),
+        "existing": existing, "usage_count": usage_count, "uses": uses, "reference": variable_reference(), "profile": profile_reference(),
         "import_widget": UnfoldAdminFileFieldWidget().render("template_file", None, attrs={"id": "id_template_replace", "accept": ".json", "required": True}),
     })

@@ -3,6 +3,7 @@ import os
 from copy import deepcopy
 from io import BytesIO
 import json
+import re
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tests.settings")
 import django
@@ -17,11 +18,11 @@ from django.test import Client, override_settings
 from django.db import connection
 from PIL import Image
 
-from cms.models import BlockTemplate, MediaFile, PageBlock, PageBlockI18n, WebPage, MaterializationJob
-from cms.services.block_templates import DEFAULT_CSS, DEFAULT_HTML, DEFAULT_SAMPLE, export_definition, import_definition, sample_values, save_definition, user_key, validate_definition
+from cms.models import BlockItem, BlockTemplate, MediaFile, PageBlock, PageBlockI18n, WebPage, MaterializationJob
+from cms.services.block_templates import BUILTIN_SAMPLE, DEFAULT_CSS, DEFAULT_HTML, DEFAULT_SAMPLE, builtin_source, catalogue, convert_builtin, export_definition, import_definition, sample_values, save_definition, user_key, validate_definition
 from cms.services.cache_builder import WebPageCacheBuilder
 from cms.services.media_library import adopt_earlier_uploads, delete_unused, file_usages, upload_file
-from cms.services.user_block_renderer import render_user
+from cms.services.user_block_renderer import project, render_user
 from tests.test_editor_security import editor_database, editor_site, staff  # noqa: F401
 
 
@@ -42,7 +43,9 @@ def definition(**fields):
 @pytest.mark.parametrize("source", [
     "{{ request }}", "{{ settings.SECRET_KEY }}", "{{ block.page }}", "{{ block.items.all }}", "{{ block.title.__class__ }}",
     '{% load i18n %}', '{% include "admin/base.html" %}', '{% extends "website/base.html" %}', '{% debug %}',
-    '{% autoescape off %}x{% endautoescape %}', '{{ block.title|safe }}',
+    '{% autoescape off %}x{% endautoescape %}', '{% load website_extras %}', '{{ data.items }}', '{{ block.data.keys }}',
+    '{{ data.__class__ }}', '{% with x=request %}{{ x }}{% endwith %}', '{% for x in data %}{{ x }}{% endfor %}',
+    '{{ items }}', '{{ items|first }}', '{% with block=items|first %}{{ block.title }}{% endwith %}',
     '{% for x in block.title %}{{ x }}{% endfor %}',
     '{% for x in items %}{% for y in items %}x{% endfor %}{% endfor %}',
 ])
@@ -76,6 +79,96 @@ def test_css_is_parsed_scoped_and_constrained(css):
     obj.css_source = css
     with pytest.raises(ValidationError):
         validate_definition(obj)
+
+
+def test_profile_safe_renders_formatted_html_only_after_sanitizing_it():
+    obj = definition()
+    obj.html_source = '<div class="x">{{ block.text|safe }}</div><p>{{ block.text }}</p>'
+    obj.sample_data["block"]["text"] = '<p class="lead">Rich <strong>text</strong></p><script>alert(1)</script><img src="/x.png" onerror="alert(1)"><a href="javascript:alert(1)">x</a><div style="position:fixed">y</div>'
+    html = validate_definition(obj, existing=False)
+    rendered = html.split('class="x">', 1)[1].split("</div><p>", 1)[0]
+    assert '<p class="lead">Rich <strong>text</strong></p>' in rendered and '<img src="/x.png">' in rendered
+    assert "<script" not in rendered and "onerror" not in rendered and "javascript:" not in rendered and "position:fixed" not in rendered
+    assert "<script" not in html and "&lt;script&gt;" in html  # without |safe the same value stays escaped text
+
+
+def test_sample_and_real_content_share_one_value_contract():
+    page = WebPage.objects.create(title="Contract", slug="contract", published=False)
+    block = PageBlock.objects.create(page=page, template="hero.html", title="T", subtitle="S", text="<p>x</p>",
+                                     data={"section_style": "bg-light", "custom_key": "v", "nested": {"no": 1}, "items": "shadow"})
+    BlockItem.objects.create(block=block, title="Card", text="**bold**", icon="bi bi-star", link="/en/x/")
+    sample = {"block": {"title": "T", "subtitle": "S", "text": "<p>x</p>"}, "data": {"section_style": "bg-light", "custom_key": "v"},
+              "items": [{"title": "Card", "text": "**bold**", "icon": "bi bi-star", "link": "/en/x/"}],
+              "page": {"title": "Contract", "url": page.get_absolute_url()}, "lang": "en"}
+    real, test = project(PageBlock.objects.get(pk=block.pk), page, "en"), sample_values(sample)
+    assert real["block"].pop("pk") == real["block"].pop("id") == block.pk and test["block"].pop("pk") == test["block"].pop("id") == 0
+    assert real == test
+    assert real["items"][0]["text_html"].startswith("<p><strong>bold</strong>") and real["MEDIA_URL"] == settings.MEDIA_URL
+    assert "nested" not in real["data"] and "items" not in real["data"] and real["data"]["custom_key"] == "v"
+
+
+def test_builtin_templates_clone_into_working_user_templates():
+    html, css = convert_builtin(builtin_source("text_cards.html"))
+    assert "<style" not in html and "block.items|slice" in html and "block.items.all" not in html
+    assert ".pb-text-cards-grid" in css and "grid-auto-rows" in css
+    host_only = {"cases.html": "item.button_text", "footer.html": "Loops run over items", "gallery.html": "request.user"}
+    for key in (row["key"] for row in catalogue() if row["builtin"]):
+        html, css = convert_builtin(builtin_source(key))
+        obj = BlockTemplate(name=key, html_source=html, css_source=css, sample_data=deepcopy(BUILTIN_SAMPLE))
+        if key in host_only:
+            with pytest.raises(ValidationError, match=re.escape(host_only[key])):
+                validate_definition(obj, existing=False)
+        else:
+            assert f'id="cms-block-sample-' in validate_definition(obj, existing=False), key
+    obj = BlockTemplate(name="cards", html_source=convert_builtin(builtin_source("text_cards.html"))[0], css_source="", sample_data=deepcopy(BUILTIN_SAMPLE))
+    html = validate_definition(obj, existing=False)
+    assert html.count('class="card border rounded-1"') == 4 and "bi bi-shield-check" in html and 'id="pb-0"' in html
+
+
+@pytest.mark.parametrize("css", [
+    ".g { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-auto-rows:1fr; grid-auto-flow:row dense; gap:calc(1rem + 4px); }",
+    ".g { width:clamp(10rem, 50%, 40rem); min-height:min(20vh, 200px); max-width:max(50%, 300px); grid-auto-columns:minmax(10rem, 1fr); }",
+    "@media (min-width: 576px) { .g > .card:nth-child(2n+1):hover { align-self:stretch; justify-self:center; place-items:center; order:2; } }",
+    "#pb-1 [aria-expanded=\"true\"], .x:not(.y), li:first-child { position:relative; inset:0; z-index:2; transition:opacity 300ms; }",
+])
+def test_css_supports_grid_flex_functions_queries_and_safe_selectors(css):
+    obj = definition()
+    obj.css_source = css
+    assert "#cms-block-sample-" in validate_definition(obj, existing=False)
+
+
+@pytest.mark.parametrize("css", [
+    ".x::before { color:red; }", ".x:visited { color:red; }", "[onclick] { color:red; }", ".x { grid-template-columns:repeat(2, url(x)); }",
+    ".x { width:var(--x); }", ".x { position: fixed; }", ".x:has(.y) { color:red; }",
+])
+def test_css_extensions_stay_closed(css):
+    obj = definition()
+    obj.css_source = css
+    with pytest.raises(ValidationError):
+        validate_definition(obj, existing=False)
+
+
+@pytest.mark.parametrize("source", [
+    '<section id="pb-{{ block.pk }}" aria-label="{{ block.title|default:\'x\'|striptags }}" role="region" style="width:44px;height:44px"></section>',
+    '<button type="button" data-bs-toggle="collapse" data-bs-target="#more" aria-expanded="false">x</button><div id="more" class="collapse"></div>',
+    '{% for item in block.items|slice:":4" %}{{ forloop.revcounter }}{{ item.text_html|safe }}{% endfor %}{% with first=items|first %}{{ first.title }}{% endwith %}',
+    '{% comment %}note{% endcomment %}{% with some=items|slice:"0:2" %}{% for item in some %}{{ item.href }}{% endfor %}{% endwith %}{{ items|length }}',
+])
+def test_profile_accepts_markup_used_by_builtin_templates(source):
+    obj = definition()
+    obj.html_source = source
+    validate_definition(obj, existing=False)
+
+
+@pytest.mark.parametrize("source", [
+    '<div style="position:fixed">x</div>', '<div style="background:url(x)">x</div>', '<button type="submit">x</button>',
+    '<div data-x="1">x</div>', '<div data-bs-target="body">x</div>', '<div id="1x">x</div>', '<div onclick="x">x</div>',
+])
+def test_profile_attributes_stay_constrained(source):
+    obj = definition()
+    obj.html_source = source
+    with pytest.raises(ValidationError):
+        validate_definition(obj, existing=False)
 
 
 def test_dynamic_html_primitive_projection_and_resource_limits():
