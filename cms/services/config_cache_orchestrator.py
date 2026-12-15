@@ -70,7 +70,8 @@ class SiteConfigurationCacheOrchestrator:
             active_languages = self.language_resolver.get_active_languages(root_page)
             if not self._is_page_cacheable_for_any_language(root_page, active_languages):
                 continue
-            self.cache_builder.rebuild_cache(page=root_page, languages=active_languages)
+            from cms.tasks import rewarm_public_page
+            rewarm_public_page.delay(page_id=root_page.pk)
 
     def _is_page_cacheable_for_any_language(self, page: WebPage, languages: list[str]) -> bool:
         """Return True when page cache policy allows caching for at least one active language."""

@@ -241,7 +241,7 @@ def preview(site, request, page_id, rendered=False):
     page = get_object_or_404(WebPage, pk=page_id)
     permitted(site, request, WebPage, "view", page)
     from cms.services.langs import LanguageResolver
-    languages = LanguageResolver().get_active_languages()
+    languages = LanguageResolver().get_active_languages(page)
     lang = request.GET.get("lang", languages[0] if languages else "en")
     if lang not in languages:
         return HttpResponse("Unknown website language", status=400)

@@ -107,6 +107,17 @@ class WebsiteTaskDispatcher:
 
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=5)
+def rewarm_public_page(self, page_id: int) -> None:
+    """Refresh public HTML only; configuration changes never translate content."""
+    from cms.models import WebPage
+    from cms.services.cache_builder import WebPageCacheBuilder
+    from cms.services.langs import LanguageResolver
+    page = WebPage.objects.filter(pk=page_id).first()
+    if page:
+        WebPageCacheBuilder().rebuild_cache(page, LanguageResolver().get_active_languages(page))
+
+
+@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=5)
 def rebuild_page_i18n(self, page_id: int, languages: list[str]) -> None:
     """Perform i18n materialization for a page in a background worker."""
     from cms.services.render import PageRenderService

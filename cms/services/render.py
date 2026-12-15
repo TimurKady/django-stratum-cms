@@ -69,7 +69,7 @@ class PageRenderService:
         if page is None:
             return
 
-        target_languages = self._resolve_languages(languages)
+        target_languages = self._resolve_languages(languages, page=page)
         self.bump_page_revision(page)
         self.enqueue_page_content_change(
             instance=instance,
@@ -94,7 +94,7 @@ class PageRenderService:
         if page is None:
             return
 
-        target_languages = self._resolve_languages(languages or [getattr(instance, "lang", "")])
+        target_languages = self._resolve_languages(languages or [getattr(instance, "lang", "")], page=page)
         if self.is_materialization_in_progress(page=page, languages=target_languages):
             return
         self.bump_page_revision(page)
@@ -112,7 +112,7 @@ class PageRenderService:
         from cms.translator.config import runtime_settings
         if not runtime_settings()["TRANSLATOR_AUTOMATIC_ENABLED"]:
             return
-        normalized_languages = self._resolve_languages(languages)
+        normalized_languages = self._resolve_languages(languages, page=self.resolve_page(instance))
         if isinstance(instance, WebPage):
             self._materialize_page_content(
                 page=instance,
@@ -161,7 +161,7 @@ class PageRenderService:
 
     def rebuild_for_languages(self, page: WebPage, languages: Iterable[str]) -> bool:
         """Schedule an asynchronous localized rebuild for the given language list."""
-        normalized_languages = tuple(self._resolve_languages(languages))
+        normalized_languages = tuple(self._resolve_languages(languages, page=page))
         if not normalized_languages:
             return False
 
@@ -177,8 +177,10 @@ class PageRenderService:
 
     def process_rebuild_task(self, page_id: int, languages: Iterable[str]) -> None:
         """Perform localized rebuild from background task context and release cache locks."""
-        normalized_languages = tuple(self._resolve_languages(languages))
+        page = self._get_page_by_id(page_id)
+        normalized_languages = tuple(self._resolve_languages(languages, page=page))
         if not normalized_languages:
+            self._release_rebuild_locks(page_id=page_id, languages=tuple(languages))
             return
 
         page = self._get_page_by_id(page_id)
@@ -190,8 +192,11 @@ class PageRenderService:
         cache.set(materialization_lock_key, "1", timeout=self.materialization_lock_ttl_seconds)
         try:
             self._materialize_page_content(page=page, languages=list(normalized_languages))
+            from cms.services.cache_builder import WebPageCacheBuilder
+            WebPageCacheBuilder().rebuild_cache(page, normalized_languages)
         finally:
             self._release_rebuild_locks(page_id=page_id, languages=normalized_languages)
+            self._release_rebuild_locks(page_id=page_id, languages=tuple(languages))
 
 
     def enqueue_page_content_change(
@@ -219,7 +224,7 @@ class PageRenderService:
         if not page_id:
             return {"failures": [], "required": set()}
 
-        normalized_languages = tuple(self._resolve_languages(payload.get("languages")))
+        normalized_languages = tuple(self._resolve_languages(payload.get("languages"), page=self._get_page_by_id(page_id)))
         if not normalized_languages:
             return {"failures": [], "required": set()}
 
@@ -243,7 +248,7 @@ class PageRenderService:
 
     def is_materialization_in_progress(self, page: WebPage, languages: Iterable[str]) -> bool:
         """Return True when a page i18n materialization is already running for languages."""
-        normalized_languages = tuple(self._resolve_languages(languages))
+        normalized_languages = tuple(self._resolve_languages(languages, page=page))
         lock_key = self._build_materialization_lock_key(page_id=page.pk, languages=normalized_languages)
         return bool(cache.get(lock_key))
 
@@ -285,7 +290,12 @@ class PageRenderService:
             translation_failures,
         )
 
-    def _resolve_languages(self, languages: Iterable[str] | None) -> list[str]:
+    def _resolve_languages(self, languages: Iterable[str] | None, *, page=None) -> list[str]:
+        if page is not None:
+            active = self.language_resolver.get_active_languages(page)
+            if languages is None:
+                return active
+            return [code for code in self._resolve_languages(languages) if code in active]
         if languages is None:
             return self.language_resolver.get_active_languages()
 
@@ -401,7 +411,7 @@ class PageRenderService:
             "instance_type": instance.__class__.__name__,
             "instance_id": int(instance_id),
             "page_id": int(page.pk),
-            "languages": list(self._resolve_languages(languages)),
+            "languages": list(self._resolve_languages(languages, page=page)),
             "include_materialization": include_materialization,
         }
 
@@ -422,7 +432,7 @@ class PageRenderService:
         return model_class.objects.filter(pk=instance_id).first()
 
     def _is_page_cache_allowed(self, page: WebPage, languages: Iterable[str]) -> bool:
-        normalized_languages = tuple(self._resolve_languages(languages))
+        normalized_languages = tuple(self._resolve_languages(languages, page=page))
         if not normalized_languages:
             return False
 

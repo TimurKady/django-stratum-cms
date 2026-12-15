@@ -28,9 +28,13 @@ class LanguageResolver:
             return unique_languages
         return list(self.fallback_languages)
 
-    def get_active_languages(self) -> list[str]:
+    def get_active_languages(self, page=None) -> list[str]:
         """Read singleton site configuration and return active language codes."""
         from cms.models import SiteConfiguration
+
+        if page is not None:
+            from cms.services.site_context import context_for_page
+            return list(context_for_page(page).languages)
 
         language_csv = SiteConfiguration.get_solo().languages
         return self.parse_language_csv(language_csv)
