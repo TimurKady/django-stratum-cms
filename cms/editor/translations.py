@@ -32,13 +32,13 @@ def translations_view(site, request):
         except (ValueError, KeyError):
             raise PermissionDenied
         lang = request.POST.get("language", "")
-        if lang not in languages or not page_admin.has_change_permission(request, page) or not all(
+        if lang not in LanguageResolver().get_active_languages(page) or not page_admin.has_change_permission(request, page) or not all(
             site._registry[model].has_change_permission(request) for model in (PageBlockI18n, BlockItemI18n)
         ):
             raise PermissionDenied
         service = PageRenderService()
         if not config["TRANSLATOR_AUTOMATIC_ENABLED"]:
-            messages.error(request, "Automatic translation is disabled in Settings → Translator.")
+            messages.error(request, "Automatic translation is disabled in Settings в†’ Translator.")
         elif isinstance(service.task_dispatcher.backend, InlineWebsiteTaskDispatchBackend):
             messages.error(request, "Configure a background worker before starting translation here.")
         else:
@@ -53,13 +53,14 @@ def translations_view(site, request):
                 messages.success(request, "Translation job queued. Its result is shown in System.")
         return HttpResponseRedirect(site.url("cms_translations"))
 
+    languages = sorted({lang for page in pages for lang in LanguageResolver().get_active_languages(page)})
     rows = []
     for page in pages:
         blocks = list(page.blocks.all())
         entities = [(block, list(block.i18n.all())) for block in blocks]
         entities += [(item, list(item.i18n.all())) for block in blocks for item in block.items.all()]
         cells = []
-        for lang in languages:
+        for lang in LanguageResolver().get_active_languages(page):
             counts = {"missing": 0, "unknown": 0, "stale": 0, "current": 0}
             for entity, records in entities:
                 row = next((record for record in records if record.lang == lang), None)

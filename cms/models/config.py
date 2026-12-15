@@ -5,7 +5,7 @@ Created on Mon May 26 12:05:19 2025
 @author: kadye
 """
 
-from django.db import models
+from django.db import models, transaction, connection
 from django.core.cache import cache
 from cms.translator.utils import translate as _
 from cms.themes import BootswatchThemeCatalog
@@ -90,6 +90,8 @@ class SiteConfiguration(models.Model):
     def get_solo(cls):
         """Return singleton, cached."""
         cache_key = "site_configuration"
+        if connection.in_atomic_block:
+            return cls.objects.get_or_create(pk=1)[0]
         config = cache.get(cache_key)
 
         if config is None:
@@ -103,7 +105,7 @@ class SiteConfiguration(models.Model):
         self.pk = 1  # enforce singleton
         super().save(*args, **kwargs)
         cache_key = "site_configuration"
-        cache.set(cache_key, self, timeout=60 * 60)
+        transaction.on_commit(lambda: cache.delete(cache_key))
 
 
 #TheEnd

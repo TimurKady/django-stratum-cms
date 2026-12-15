@@ -1,0 +1,54 @@
+cms\editor\translations.py:24:    languages = LanguageResolver().get_active_languages()
+cms\editor\designer.py:197:                    sample_page = SimpleNamespace(title=values["page"]["title"], get_absolute_url=lambda: values["page"]["url"])
+cms\editor\content.py:244:    languages = LanguageResolver().get_active_languages()
+cms\editor\translation_correction.py:35:        self.fields["lang"].choices = [(lang, lang.upper()) for lang in LanguageResolver().get_active_languages()]
+cms\services\config_cache_orchestrator.py:55:        cache.clear()
+cms\services\config_cache_orchestrator.py:59:        cache.delete("site_configuration")
+cms\services\config_cache_orchestrator.py:83:            request = self.cache_builder.fake_request(language)
+cms\services\cache_builder.py:183:        template_request = request or self.fake_request(normalized_lang)
+cms\services\cache_builder.py:194:            html = self.build_page_html(page=page, lang=lang, request=self.fake_request(lang, user=user, path=request_path))
+cms\services\cache_builder.py:198:    def fake_request(self, lang: str, user=None, path: str | None = None):
+cms\services\cache_builder.py:211:        page_absolute_url = getattr(page, "get_absolute_url", lambda: "")()
+cms\services\langs.py:31:    def get_active_languages(self) -> list[str]:
+cms\services\site_globals.py:322:        service = LanguageSwitcherService(self.request, resolver.get_active_languages())
+cms\services\request_context.py:47:        return WebPage.get_by_url(tree_path, root_slug=root_slug)
+cms\models\config.py:92:        cache_key = "site_configuration"
+cms\models\config.py:105:        cache_key = "site_configuration"
+cms\models\webpage.py:95:    def get_by_url(cls, url: str, root_slug: str | None = None) -> WebPage | None:
+cms\models\webpage.py:111:    def get_absolute_url(self) -> str:
+cms\services\user_block_renderer.py:291:                         "page": {"title": str(page.title or ""), "url": page.get_absolute_url()}, "lang": str(lang)})
+cms\services\render.py:72:        target_languages = self._resolve_languages(languages)
+cms\services\render.py:97:        target_languages = self._resolve_languages(languages or [getattr(instance, "lang", "")])
+cms\services\render.py:115:        normalized_languages = self._resolve_languages(languages)
+cms\services\render.py:164:        normalized_languages = tuple(self._resolve_languages(languages))
+cms\services\render.py:180:        normalized_languages = tuple(self._resolve_languages(languages))
+cms\services\render.py:222:        normalized_languages = tuple(self._resolve_languages(payload.get("languages")))
+cms\services\render.py:246:        normalized_languages = tuple(self._resolve_languages(languages))
+cms\services\render.py:288:    def _resolve_languages(self, languages: Iterable[str] | None) -> list[str]:
+cms\services\render.py:290:            return self.language_resolver.get_active_languages()
+cms\services\render.py:302:        return self.language_resolver.get_active_languages()
+cms\services\render.py:404:            "languages": list(self._resolve_languages(languages)),
+cms\services\render.py:425:        normalized_languages = tuple(self._resolve_languages(languages))
+cms\services\render.py:430:        policy_request.path = page.get_absolute_url()
+cms\signals.py:37:        site_configuration_cache_orchestrator: SiteConfigurationCacheOrchestrator | None = None,
+cms\signals.py:45:        self.site_configuration_cache_orchestrator = (
+cms\signals.py:46:            site_configuration_cache_orchestrator or SiteConfigurationCacheOrchestrator()
+cms\signals.py:95:            self.handle_site_configuration_save,
+cms\signals.py:115:        self.site_configuration_cache_orchestrator.invalidate_page_cache_entries()
+cms\signals.py:120:        self.site_configuration_cache_orchestrator.invalidate_page_cache_entries()
+cms\signals.py:189:    def handle_site_configuration_save(self, sender, instance: SiteConfiguration, **kwargs) -> None:
+cms\signals.py:192:            lambda: self.site_configuration_cache_orchestrator.invalidate_and_optionally_rewarm(instance)
+cms\views\seo.py:44:def canonical_origin() -> str:
+cms\views\seo.py:68:        return self.build_launch(languages=LanguageResolver().get_active_languages())
+cms\views\seo.py:76:        lines += ["Allow: /", "", f"Sitemap: {canonical_origin()}/sitemap.xml"]
+cms\views\seo.py:93:        origin = canonical_origin()
+cms\views\seo.py:95:        for path, lastmod in self.iter_entries(languages=LanguageResolver().get_active_languages()):
+cms\views\seo.py:164:        resolved = WebPage.get_by_url(tail, root_slug=lang) or WebPage.get_by_url(tail)
+cms\views\page.py:188:        page = WebPage.get_by_url(url, root_slug=normalized_lang)
+cms\views\page.py:190:            page = WebPage.get_by_url(url)
+cms\middleware.py:126:        site_configuration = SiteConfiguration.get_solo()
+cms\middleware.py:127:        if site_configuration.site_up:
+cms\middleware.py:134:                "site_name": site_configuration.site_name,
+cms\middleware.py:135:                "maintenance_message": (site_configuration.metadata or {}).get("maintenance_message"),
+cms\translator\batch.py:85:        languages = self._resolve_languages(payload)
+cms\translator\batch.py:322:    def _resolve_languages(self, payload: dict) -> list[str]:

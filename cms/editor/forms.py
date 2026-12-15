@@ -154,10 +154,7 @@ class AppearanceForm(forms.ModelForm):
                 default_storage.delete(path)
             raise
         def remove_replaced():
-            current = SiteConfiguration.objects.get(pk=instance.pk)
-            referenced = {branding(current, section).get(key) for section, key in self.images.values()}
-            for path in old_files:
-                if path.startswith("cms/branding/") and path not in referenced:
-                    default_storage.delete(path)
+            from cms.services.branding import remove_unused_branding
+            remove_unused_branding(old_files)
         transaction.on_commit(remove_replaced)
         return instance

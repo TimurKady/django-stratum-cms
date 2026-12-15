@@ -155,6 +155,9 @@ class MenuPlacementBuilder:
 
     def _can_include_page(self, page) -> bool:
         """Return whether the current request may navigate to the page entry."""
+        from cms.access import page_access_chain
+        if self.menu_root_id and page_access_chain(page)[-1].pk != self.menu_root_id:
+            return False
         is_allowed = can_view_page(self.request, page)
         if page.redirect_to and not is_allowed:
             return False
@@ -181,6 +184,10 @@ class MenuPlacementBuilder:
     def _build_page_url(self, page: WebPage) -> str:
         if page.redirect_to:
             return self.build_redirect_url(page.redirect_to)
+        from cms.services.site_context import context_for_page, public_url
+        site = context_for_page(page)
+        if site.canonical_host:
+            return public_url(page, self.lang, site=site)
         path = self._build_relative_slug_path(page)
         lang_prefix = f"/{self.lang}/"
         if not path:
@@ -259,9 +266,11 @@ class MenuPlacementBuilder:
     def _build_cache_key(self, area: Area) -> str:
         menu_root_id = self.menu_root_id or "none"
         menu_revision = MenuCacheKeyManager.get_revision()
+        from cms.services.site_context import context_for_page
+        site_revision = context_for_page(self.menu_root).revision
         return (
             f"{self.cache_prefix}:{menu_revision}:{area}:{self.lang}:"
-            f"{menu_root_id}:{self.access_profile}"
+            f"{menu_root_id}:{site_revision}:{self.access_profile}"
         )
 
     def _build_access_profile(self) -> str:

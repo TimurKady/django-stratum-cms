@@ -1,0 +1,64 @@
+{
+  "report": [
+    {
+      "site": "a",
+      "mode": "light",
+      "title": "About A | Fieldnotes A",
+      "theme": "light",
+      "css": "/static/website/vendors/bootswatch/flatly/bootstrap.min.css",
+      "canonical": "https://a.cms.test/en/about/"
+    },
+    {
+      "site": "a",
+      "mode": "dark",
+      "title": "About A | Fieldnotes A",
+      "theme": "dark",
+      "css": "/static/website/vendors/bootswatch/cyborg/bootstrap.min.css",
+      "canonical": "https://a.cms.test/en/about/"
+    },
+    {
+      "site": "b",
+      "mode": "light",
+      "title": "About B | Fieldnotes B",
+      "theme": "light",
+      "css": "/static/website/vendors/bootswatch/minty/bootstrap.min.css",
+      "canonical": "https://b.cms.test/en/about/"
+    },
+    {
+      "site": "b",
+      "mode": "dark",
+      "title": "About B | Fieldnotes B",
+      "theme": "dark",
+      "css": "/static/website/vendors/bootswatch/slate/bootstrap.min.css",
+      "canonical": "https://b.cms.test/en/about/"
+    },
+    {
+      "name": "sites",
+      "status": 200,
+      "title": "Select site profile to change | CMS"
+    },
+    {
+      "name": "profile",
+      "status": 200,
+      "title": "Site A (a.cms.test) | Change site profile | CMS"
+    },
+    {
+      "name": "preview",
+      "status": 200,
+      "title": "Preview · About A | CMS"
+    },
+    {
+      "name": "profile-upload-and-theme-save",
+      "status": 200
+    },
+    {
+      "name": "designer-validate",
+      "status": 200
+    },
+    {
+      "name": "designer-preview",
+      "status": 200
+    }
+  ],
+  "failures": []
+}

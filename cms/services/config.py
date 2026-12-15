@@ -10,6 +10,7 @@ email: kadyevtr@yandex.com
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 
 from cms.conf import default_brand_name
 from cms.models import SiteConfiguration
@@ -56,13 +57,18 @@ class SiteConfigurationService:
 
     def get_seo_config(self, config: SiteConfiguration) -> dict[str, str]:
         """Return normalized SEO configuration values from site metadata."""
-        metadata = config.metadata if isinstance(config.metadata, dict) else {}
+        metadata = config.metadata if isinstance(config.metadata, Mapping) else {}
         seo_metadata = metadata.get("seo", {})
-        if not isinstance(seo_metadata, dict):
+        if not isinstance(seo_metadata, Mapping):
             seo_metadata = {}
 
         brand_name = self._normalize_string(seo_metadata.get("brand_name"), default=default_brand_name())
         default_description = self._normalize_string(seo_metadata.get("default_description"), default="")
+        overrides = getattr(config, "overrides", ())
+        if "brand_name" in overrides:
+            brand_name = seo_metadata["brand_name"]
+        if "default_description" in overrides:
+            default_description = seo_metadata["default_description"]
         x_default_language = self._normalize_language_code(
             seo_metadata.get("x_default_language"),
             default="en",

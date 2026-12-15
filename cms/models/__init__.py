@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from .blockitem import BlockItem
 from .config import SiteConfiguration
+from .siteprofile import SiteProfile
 from .mediafile import MediaFile
 from .blocktemplate import BlockTemplate
 from .i18n import BlockItemI18n, PageBlockI18n
@@ -26,6 +27,7 @@ __all__ = [
     "WebPagePlacement",
     "default_assets",
     "SiteConfiguration",
+    "SiteProfile",
     "PageBlockI18n",
     "BlockItemI18n",
     "MaterializationJob",

@@ -1,5 +1,7 @@
 """Branding values in the existing site metadata and Django storage."""
 from copy import deepcopy
+from collections.abc import Mapping
+from pathlib import PurePosixPath
 
 from django.core.files.storage import default_storage
 
@@ -18,14 +20,25 @@ PALETTE_CHOICES = (("graphite-blue", "Graphite blue"), ("graphite-slate", "Graph
 
 
 def branding(config, section):
-    metadata = config.metadata if isinstance(config.metadata, dict) else {}
+    metadata = config.metadata if isinstance(config.metadata, Mapping) else {}
     values = metadata.get("branding", {})
-    values = values.get(section, {}) if isinstance(values, dict) else {}
-    return values if isinstance(values, dict) else {}
+    values = values.get(section, {}) if isinstance(values, Mapping) else {}
+    return values if isinstance(values, Mapping) else {}
 
 
 def image_url(name):
     return default_storage.url(name) if name else ""
+
+
+def remove_unused_branding(paths):
+    """Delete only owned branding assets after checking all CMS references."""
+    from types import SimpleNamespace
+    from cms.services.media_library import file_usages
+    for path in set(paths):
+        if path and path.startswith("cms/branding/") and "\\" not in path and ".." not in PurePosixPath(path).parts:
+            media = SimpleNamespace(file=SimpleNamespace(name=path, url=default_storage.url(path)), thumbnail=None)
+            if not file_usages(media):
+                default_storage.delete(path)
 
 
 def unfold_colors(existing, palette):

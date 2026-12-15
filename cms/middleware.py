@@ -14,6 +14,7 @@ import ipaddress
 from django.conf import settings
 from django.template.response import TemplateResponse
 from django.urls import Resolver404, resolve
+from django.http import Http404, HttpResponse
 
 from cms.models import SiteConfiguration
 
@@ -123,7 +124,19 @@ class SiteMaintenanceMiddleware:
         if not self._is_public_website_route(request):
             return self.get_response(request)
 
-        site_configuration = SiteConfiguration.get_solo()
+        from cms.services.site_context import request_binding, resolve_public_page
+        try:
+            site = request_binding(request)
+            # Unbound legacy trees may still have an appearance/availability profile.
+            match = resolve(request.path_info, urlconf=getattr(request, "urlconf", None))
+            lang = match.kwargs.get("lang")
+            if lang:
+                resolve_public_page(request, match.kwargs.get("url", ""), lang)
+                site = getattr(request, "website_site_context", site)
+            request.website_site_context = site
+        except Http404:
+            return HttpResponse(status=404)
+        site_configuration = site.config
         if site_configuration.site_up:
             return self.get_response(request)
 

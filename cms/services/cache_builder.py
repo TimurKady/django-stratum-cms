@@ -21,7 +21,7 @@ from django.template import TemplateDoesNotExist
 from django.template.loader import get_template, render_to_string
 from django.test import RequestFactory
 from cms.access import is_public_page
-from cms.cache import PageCacheKeyManager
+from cms.cache import MenuCacheKeyManager, PageCacheKeyManager
 from cms.models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, WebPage
 
 
@@ -144,11 +144,15 @@ class WebPageCacheBuilder:
         self.request_host = self._resolve_request_host()
         self.template_resolver = WebPageTemplateResolver()
 
-    def build_cache_key(self, page: WebPage, lang: str, user=None) -> str:
+    def build_cache_key(self, page: WebPage, lang: str, user=None, *, site=None) -> str:
         """Return cache key including page, language, render revision, and access variant."""
         normalized_lang = (lang or self.default_language)[:2].lower()
         variant = PageCacheKeyManager.build_variant(user, page)
-        return f"website:page:public-v2:{page.pk}:{normalized_lang}:{page.render_rev}:{variant}"
+        from cms.services.site_context import context_for_page
+        site = site or context_for_page(page)
+        page_rev = WebPage.objects.values_list("render_rev", flat=True).get(pk=page.pk)
+        menu_rev = MenuCacheKeyManager.get_revision()
+        return f"website:page:public-v4:{site.root_id}:{site.revision}:{menu_rev}:{page.pk}:{normalized_lang}:{page_rev}:{variant}"
 
     def build_page_html(self, page: WebPage, lang: str, request=None) -> str:
         """Build localized HTML for one page-language pair and return rendered template content."""
@@ -180,7 +184,10 @@ class WebPageCacheBuilder:
             "blocks": localized_blocks,
         }
         resolved_template_name = self.template_resolver.resolve_template_name(page.template)
-        template_request = request or self.fake_request(normalized_lang)
+        template_request = request or self.fake_request(normalized_lang, page=page)
+        from cms.services.site_context import context_for_page
+        template_request.website_site_context = getattr(template_request, "website_site_context", None) or context_for_page(page)
+        template_request.website_current_page = page
         context["preview_icon_font"] = getattr(template_request, "cms_preview_icon_font", None)
         return render_to_string(resolved_template_name, context, request=template_request)
 
@@ -189,15 +196,33 @@ class WebPageCacheBuilder:
         if not is_public_page(page) or getattr(user, "is_authenticated", False):
             return
         normalized_languages = self._normalize_languages(languages)
+        from cms.services.site_context import context_for_page
+        site = context_for_page(page)
+        if site.canonical_host:
+            normalized_languages = [lang for lang in normalized_languages if lang in site.languages]
         for lang in normalized_languages:
+            cache_key = self.build_cache_key(page=page, lang=lang, user=user, site=site)
             request_path = self._build_page_request_path(page=page, lang=lang)
-            html = self.build_page_html(page=page, lang=lang, request=self.fake_request(lang, user=user, path=request_path))
-            cache_key = self.build_cache_key(page=page, lang=lang, user=user)
+            request = self.fake_request(lang, user=user, path=request_path, page=page, site=site)
+            from cms.services.cache_policy import WebsitePageCachePolicy
+            from cms.services.page_response_mode import WebsitePageResponseModeResolver
+            policy = WebsitePageCachePolicy()
+            root_slug = policy.resolve_root_slug(page=page, request=request, lang=lang)
+            if not policy.is_cache_allowed(page, request, lang) or WebsitePageResponseModeResolver().resolve_mode(page=page, request=request, root_slug=root_slug) == WebsitePageResponseModeResolver.VIEW_DRIVEN_PAGE:
+                continue
+            html = self.build_page_html(page=page, lang=lang, request=request)
             cache.set(cache_key, html, timeout=self.CACHE_TTL_SECONDS)
 
-    def fake_request(self, lang: str, user=None, path: str | None = None):
+    def fake_request(self, lang: str, user=None, path: str | None = None, *, page=None, site=None):
         """Build a middleware-ready request object for safe template rendering context processing."""
-        request = self.request_factory.get(path or f"/{lang}/", HTTP_HOST=self.request_host)
+        from cms.services.site_context import context_for_page, public_url
+        site = site or context_for_page(page)
+        host = site.canonical_host or getattr(settings, "CMS_LEGACY_HOST", None) or self.request_host
+        path = path or (public_url(page, lang, site=site) if page else f"/{lang}/")
+        request = self.request_factory.get(path, HTTP_HOST=host, secure=bool(site.canonical_host))
+        request.website_site_context = site
+        if page:
+            request.website_current_page = page
         request.LANGUAGE_CODE = lang
         request.lang = lang
         self.session_middleware.process_request(request)
@@ -208,6 +233,10 @@ class WebPageCacheBuilder:
 
     def _build_page_request_path(self, *, page: WebPage, lang: str) -> str:
         """Return a language-aware page path used while pre-rendering static cache HTML."""
+        from cms.services.site_context import context_for_page, public_url
+        site = context_for_page(page)
+        if site.canonical_host:
+            return public_url(page, lang, site=site)
         page_absolute_url = getattr(page, "get_absolute_url", lambda: "")()
         normalized_page_path = str(page_absolute_url or "").strip()
         if normalized_page_path in {"", "/"}:

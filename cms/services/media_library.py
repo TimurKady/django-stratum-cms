@@ -13,7 +13,7 @@ from django.utils.text import get_valid_filename
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from cms.conf import media_adopt_prefixes
-from cms.models import BlockItem, BlockItemI18n, MediaFile, PageBlock, PageBlockI18n, SiteConfiguration, WebPage
+from cms.models import BlockItem, BlockItemI18n, MediaFile, PageBlock, PageBlockI18n, SiteConfiguration, SiteProfile, WebPage
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"}
 FILE_EXTENSIONS = IMAGE_EXTENSIONS | {".pdf", ".txt", ".csv", ".docx", ".xlsx", ".pptx", ".zip"}
@@ -67,6 +67,7 @@ def reference_records():
               BlockItem: ("image", "title", "subtitle", "text", "text_html", "link", "link_text"), SiteConfiguration: ("metadata",),
               PageBlockI18n: ("title", "subtitle", "text", "data_json"), BlockItemI18n: ("title", "subtitle", "text", "text_html", "link_text")}
     from cms.models import BlockTemplate
+    fields[SiteProfile] = ("logo", "favicon")
     fields[BlockTemplate] = ("html_source", "css_source", "sample_data", "field_schema")
     records = []
     for model, names in fields.items():

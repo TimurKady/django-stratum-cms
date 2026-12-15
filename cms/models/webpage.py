@@ -92,12 +92,13 @@ class WebPage(TreeNodeModel):
         return breadcrumbs
 
     @classmethod
-    def get_by_url(cls, url: str, root_slug: str | None = None) -> WebPage | None:
+    def get_by_url(cls, url: str, root_slug: str | None = None, *, root_id=None, unbound_only=False) -> WebPage | None:
         """Return a published page by URL, optionally constrained to a root slug."""
-        return WebPagePathResolver(model=cls, url=url, root_slug=root_slug).resolve()
+        return WebPagePathResolver(model=cls, url=url, root_slug=root_slug, root_id=root_id, unbound_only=unbound_only).resolve()
 
     def clean(self) -> None:
         """Custom model validation for assets field."""
+        self._validate_profile_root()
         keys = self.assets.keys()
         allowed_keys = {"js", "css"}
         for key in keys:
@@ -118,8 +119,22 @@ class WebPage(TreeNodeModel):
         """Ensure template path is namespaced under the ``cms`` directory."""
         return f"website/pages/{self.template}"
 
+    def get_public_url(self, lang, *, absolute=False):
+        from cms.services.site_context import public_url
+        return public_url(self, lang, absolute=absolute)
+
+    def _validate_profile_root(self):
+        from cms.conf import private_roots
+        from cms.models import SiteProfile
+        if self.pk and (self.slug or "").lower() in private_roots() and SiteProfile.objects.filter(root_id=self.pk, canonical_host__isnull=False).exists():
+            raise ValidationError({"slug": "A domain-bound root cannot become an application/private root."})
+        if self.pk and self.parent_id is not None:
+            if SiteProfile.objects.filter(root_id=self.pk).exists():
+                raise ValidationError({"parent": "Remove the site profile before reparenting this root."})
+
     def save(self, *args, **kwargs):
         """Save page and clear cached renders."""
+        self._validate_profile_root()
         super().save(*args, **kwargs)
 
 
@@ -214,19 +229,28 @@ class WebPagePlacement(models.Model):
 class WebPagePathResolver:
     """Resolve page objects from URL paths with deterministic fallback strategy."""
 
-    def __init__(self, model: type[WebPage], url: str, root_slug: str | None) -> None:
+    def __init__(self, model: type[WebPage], url: str, root_slug: str | None, *, root_id=None, unbound_only=False) -> None:
         """Capture resolver inputs and normalize URL path tokens."""
         self.model = model
         self.url = url
         self.root_slug = root_slug
         self.slugs = [slug for slug in url.strip("/").split("/") if slug]
-        self.roots = list(self.model.objects.filter(parent=None, published=True).order_by("pk"))
+        self.root_id = root_id
+        roots = self.model.objects.filter(parent=None, published=True).order_by("pk")
+        if root_id is not None:
+            roots = roots.filter(pk=root_id)
+        elif unbound_only:
+            roots = roots.exclude(site_profile__canonical_host__isnull=False)
+        self.roots = list(roots)
 
     def resolve(self) -> WebPage | None:
         """Resolve and return the best-matching published page for the URL path."""
         logger.info("slugs: %s", self.slugs)
         if not self.roots:
             return None
+
+        if self.root_id is not None:
+            return self._walk_from_root(root=self.roots[0], consume_first_slug=False)
 
         candidate_roots = self._build_candidate_roots()
         for root, consume_first_slug in candidate_roots:

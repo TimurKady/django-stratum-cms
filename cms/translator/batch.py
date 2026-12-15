@@ -320,10 +320,15 @@ class TranslationBatchOrchestrator:
         return model_class.objects.filter(pk=instance_id).first()
 
     def _resolve_languages(self, payload: dict) -> list[str]:
+        instance = self._resolve_instance(payload=payload)
+        from cms.services.render import PageRenderService
+        page = PageRenderService().resolve_page(instance) if instance else None
+        from cms.services.langs import LanguageResolver
+        enabled = LanguageResolver().get_active_languages(page) if page else None
         resolved_languages: list[str] = []
         for lang in payload.get("languages", []):
             normalized = (lang or "").strip().lower()
-            if len(normalized) == 2 and normalized.isalpha() and normalized not in resolved_languages:
+            if len(normalized) == 2 and normalized.isalpha() and normalized not in resolved_languages and (enabled is None or normalized in enabled):
                 resolved_languages.append(normalized)
         return resolved_languages
 
@@ -401,6 +406,10 @@ class TranslationBatchOrchestrator:
                     block = PageBlock.objects.filter(pk=int(entity.split(":", 1)[1])).first()
                     if block is None:
                         continue
+                    from cms.services.langs import LanguageResolver
+                    if lang not in LanguageResolver().get_active_languages(block.page):
+                        counts["stale"] += 1
+                        continue
                     list(PageBlockI18n.objects.select_for_update().filter(block=block, lang=lang))
                     current = self._collect_page_block_nodes(job_id=materialization_job.pk, block=block, lang=lang)
                     mapping = self._resolve_group(items=items, current=current, replies=replies, counts=counts)
@@ -420,6 +429,10 @@ class TranslationBatchOrchestrator:
                 if entity.startswith("BlockItem:"):
                     block_item = BlockItem.objects.filter(pk=int(entity.split(":", 1)[1])).first()
                     if block_item is None:
+                        continue
+                    from cms.services.langs import LanguageResolver
+                    if lang not in LanguageResolver().get_active_languages(block_item.block.page):
+                        counts["stale"] += 1
                         continue
                     existing = BlockItemI18n.objects.select_for_update().filter(item=block_item, lang=lang).first()
                     current = self._collect_block_item_nodes(job_id=materialization_job.pk, item=block_item, lang=lang)

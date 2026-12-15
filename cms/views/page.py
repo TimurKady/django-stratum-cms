@@ -67,7 +67,8 @@ class PageViewCacheOrchestrator:
             add_never_cache_headers(response)
             return response
 
-        primary_cache_key = self.cache_builder.build_cache_key(page=page, lang=normalized_lang, user=request_user)
+        from cms.services.site_context import site_for_request
+        primary_cache_key = self.cache_builder.build_cache_key(page=page, lang=normalized_lang, user=request_user, site=site_for_request(request, page))
         cached_html = cache.get(primary_cache_key)
         if isinstance(cached_html, str):
             self._log_event("cache_hit", page=page, lang=normalized_lang, cache_key=primary_cache_key)
@@ -101,6 +102,9 @@ class PageViewCacheOrchestrator:
         self._log_event("rebuild_end", page=page, lang=lang)
 
     def _load_fallback_html(self, *, page: WebPage, requested_lang: str, user) -> str | None:
+        from cms.services.site_context import context_for_page
+        if context_for_page(page).canonical_host:
+            return None
         fallback_languages = [self.default_language]
         for fallback_lang in fallback_languages:
             if fallback_lang == requested_lang:
@@ -185,16 +189,18 @@ class PageViewResolver:
             if root_slug in self.LEGACY_BLOCKED_ROOTS:
                 return self._not_found()
 
-        page = WebPage.get_by_url(url, root_slug=normalized_lang)
-        if not page:
-            page = WebPage.get_by_url(url)
+        from cms.services.site_context import resolve_public_page
+        try:
+            page = resolve_public_page(request, url, normalized_lang)
+        except Http404:
+            return self._not_found()
         if not page:
             return self._not_found()
 
         if not can_view_page(request, page):
             return self._not_found()
 
-        request.website_forced_menu_root_slug = page.get_root().slug # pyright: ignore[reportAttributeAccessIssue]
+        request.website_forced_menu_root_slug = request.website_site_context.root_slug # pyright: ignore[reportAttributeAccessIssue]
         try:
             return self.cache_orchestrator.resolve_response(request=request, page=page, lang=normalized_lang)
         except (Http404, PermissionDenied):
@@ -217,7 +223,11 @@ def page_view(request: HttpRequest, lang: str, url: str = "") -> HttpResponse:
 
 def root_redirect_view(request: HttpRequest) -> HttpResponse:
     """Redirect root requests to the language-aware root."""
+    from cms.services.site_context import request_binding
+    site = request_binding(request)
     lang = getattr(request, "LANGUAGE_CODE", "en")[:2]
+    if site.canonical_host and lang not in site.languages:
+        lang = site.languages[0]
     return redirect(f"/{lang}/")
 
 

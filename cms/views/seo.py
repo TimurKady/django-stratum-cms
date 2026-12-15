@@ -41,9 +41,9 @@ def private_locale_segments() -> tuple[str, ...]:
 PRELAUNCH_ROBOTS = "User-agent: *\nDisallow: /\n"
 
 
-def canonical_origin() -> str:
+def canonical_origin(site=None) -> str:
     """Return the one public HTTPS origin, e.g. ``https://cortexsuite.app``."""
-    return f"https://{settings.WEBSITE_CANONICAL_HOST}"
+    return site.origin if site and site.origin else f"https://{settings.WEBSITE_CANONICAL_HOST}"
 
 
 def _request_host(request) -> str:
@@ -61,19 +61,21 @@ class RobotsPolicy:
 
     def build(self, *, request) -> str:
         """Return block-all unless policy is ``launch`` and the host is canonical."""
+        from cms.services.site_context import request_binding
+        site = request_binding(request)
         if settings.WEBSITE_CRAWL_POLICY != "launch":
             return PRELAUNCH_ROBOTS
-        if _request_host(request) != settings.WEBSITE_CANONICAL_HOST:
+        if _request_host(request).rstrip(".").lower() != (site.canonical_host or settings.WEBSITE_CANONICAL_HOST):
             return PRELAUNCH_ROBOTS
-        return self.build_launch(languages=LanguageResolver().get_active_languages())
+        return self.build_launch(languages=list(site.languages), site=site)
 
-    def build_launch(self, *, languages: list[str]) -> str:
+    def build_launch(self, *, languages: list[str], site=None) -> str:
         """Return launch rules: public content allowed, private route families excluded."""
         lines = ["User-agent: *"]
         lines += [f"Disallow: {prefix}" for prefix in private_root_prefixes()]
         for lang in languages:
             lines += [f"Disallow: /{lang}/{segment}/" for segment in private_locale_segments()]
-        lines += ["Allow: /", "", f"Sitemap: {canonical_origin()}/sitemap.xml"]
+        lines += ["Allow: /", "", f"Sitemap: {canonical_origin(site)}/sitemap.xml"]
         return "\n".join(lines) + "\n"
 
 
@@ -90,9 +92,11 @@ class SitemapView(View):
 
     def get(self, request):
         """Return XML sitemap with canonical HTTPS URLs for every active language."""
-        origin = canonical_origin()
+        from cms.services.site_context import request_binding
+        site = request_binding(request)
+        origin = canonical_origin(site)
         entries: dict[str, str] = {}
-        for path, lastmod in self.iter_entries(languages=LanguageResolver().get_active_languages()):
+        for path, lastmod in self.iter_entries(languages=list(site.languages), site=site, urlconf=getattr(request, "urlconf", None)):
             entries.setdefault(path, lastmod)
 
         urls = [
@@ -110,7 +114,7 @@ class SitemapView(View):
         )
         return HttpResponse(xml, content_type="application/xml; charset=utf-8")
 
-    def iter_entries(self, *, languages: list[str]):
+    def iter_entries(self, *, languages: list[str], site=None, urlconf=None):
         """Yield ``(path, lastmod)`` for each page URL that really serves that page."""
         pages = (
             WebPage.objects.filter(published=True, visibility=Visibility.PUBLIC, redirect_to="")
@@ -119,13 +123,19 @@ class SitemapView(View):
         )
         for page in pages:
             chain = self._chain(page)
+            if site and site.canonical_host and chain[0].pk != site.root_id:
+                continue
+            if site and not site.canonical_host:
+                from cms.models import SiteProfile
+                if SiteProfile.objects.filter(root_id=chain[0].pk, canonical_host__isnull=False).exists():
+                    continue
             if not self._is_indexable(chain):
                 continue
             tail = "/".join(node.slug for node in chain[1:])
             lastmod = page.updated_at.date().isoformat()
             for lang in languages:
                 path = f"/{lang}/{tail}/" if tail else f"/{lang}/"
-                if self._serves(path=path, lang=lang, tail=tail, page=page):
+                if self._serves(path=path, lang=lang, tail=tail, page=page, site=site, urlconf=urlconf):
                     yield path, lastmod
 
     def _chain(self, page: WebPage) -> list[WebPage]:
@@ -150,18 +160,21 @@ class SitemapView(View):
             return False
         return True
 
-    def _serves(self, *, path: str, lang: str, tail: str, page: WebPage) -> bool:
+    def _serves(self, *, path: str, lang: str, tail: str, page: WebPage, site=None, urlconf=None) -> bool:
         """Return True only if requesting ``path`` resolves to the CMS page view for ``page``."""
         first_segment = tail.split("/", 1)[0].lower() if tail else ""
         if first_segment in private_locale_segments() or first_segment in PageViewResolver.LEGACY_BLOCKED_ROOTS:
             return False
         try:
-            match = resolve(path)
+            match = resolve(path, urlconf=urlconf)
         except Resolver404:
             return False
         if match.url_name != "page-view" or match.namespace != "cms":
             return False  # A dedicated Django route shadows this CMS path.
-        resolved = WebPage.get_by_url(tail, root_slug=lang) or WebPage.get_by_url(tail)
+        if site and site.canonical_host:
+            resolved = WebPage.get_by_url(tail, root_id=site.root_id)
+        else:
+            resolved = WebPage.get_by_url(tail, root_slug=lang, unbound_only=True)
         return resolved is not None and resolved.pk == page.pk
 
 
