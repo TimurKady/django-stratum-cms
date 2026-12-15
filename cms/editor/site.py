@@ -90,6 +90,7 @@ class CmsAdminSite(UnfoldAdminSite):
             (_("Website"), [
                 {"title": _("Overview"), "icon": "dashboard", "link": self.url("index")},
                 self.model_link(request, "cms.WebPage", _("Pages"), "description"),
+                self.model_link(request, "cms.SiteProfile", _("Sites"), "language"),
                 self.model_link(request, "cms.PageBlock", _("Blocks"), "view_quilt"),
                 {"title": _("Translations"), "icon": "translate", "link": self.url("cms_translations")} if request.user.has_perm("cms.view_pageblocki18n") and request.user.has_perm("cms.view_blockitemi18n") else None,
                 self.model_link(request, "cms.WebPagePlacement", _("Menus"), "menu"),
