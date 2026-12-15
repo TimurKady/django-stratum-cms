@@ -101,6 +101,9 @@ class PageViewCacheOrchestrator:
         self._log_event("rebuild_end", page=page, lang=lang)
 
     def _load_fallback_html(self, *, page: WebPage, requested_lang: str, user) -> str | None:
+        from cms.services.site_context import context_for_page
+        if context_for_page(page).canonical_host:
+            return None
         fallback_languages = [self.default_language]
         for fallback_lang in fallback_languages:
             if fallback_lang == requested_lang:

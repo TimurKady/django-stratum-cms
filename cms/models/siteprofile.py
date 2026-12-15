@@ -13,6 +13,8 @@ from cms.themes import BootswatchThemeCatalog
 def normalize_hostname(value):
     if not value:
         return None
+    if str(value).strip().endswith(".."):
+        raise ValidationError("Enter a valid hostname with at most one trailing dot.")
     value = str(value).strip().rstrip(".").lower()
     try:
         value = value.encode("idna").decode("ascii")
@@ -53,9 +55,13 @@ class SiteProfile(models.Model):
         from cms.conf import private_roots
         self.canonical_host = normalize_hostname(self.canonical_host)
         if self.root_id:
-            if self.root.parent_id is not None:
+            from cms.models.webpage import WebPage
+            root = WebPage.objects.filter(pk=self.root_id).first()
+            if root is None:
+                raise ValidationError({"root": "Choose an existing root page."})
+            if root.parent_id is not None:
                 raise ValidationError({"root": "A site profile requires a root page."})
-            if self.canonical_host and (self.root.slug or "").lower() in private_roots():
+            if self.canonical_host and (root.slug or "").lower() in private_roots():
                 raise ValidationError({"root": "Application/private roots cannot bind public domains."})
         reserved = [normalize_hostname(host) for host in getattr(settings, "CMS_RESERVED_HOSTS", ())]
         legacy = normalize_hostname(getattr(settings, "CMS_LEGACY_HOST", None))

@@ -12,7 +12,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.core.cache import cache
 
-from cms.cache import MenuCacheKeyManager, PageCacheKeyManager
+from cms.cache import MenuCacheKeyManager
 from cms.models import SiteConfiguration, WebPage
 from cms.services.cache_builder import WebPageCacheBuilder
 from cms.services.cache_policy import WebsitePageCachePolicy
@@ -23,7 +23,6 @@ from cms.services.site_globals import SiteGlobalsBuilder
 class SiteConfigurationCacheOrchestrator:
     """Invalidate website cache layers and optionally rebuild page cache after config changes."""
 
-    PAGE_CACHE_GLOB_PATTERN = "website:page:*"
     DEFAULT_REWARM_LIMIT = 100
 
     def __init__(self) -> None:
@@ -43,7 +42,7 @@ class SiteConfigurationCacheOrchestrator:
         self._rewarm_cache_for_published_pages(config)
 
     def invalidate_page_cache_entries(self) -> None:
-        """Delete page cache keys by pattern with safe backend fallback."""
+        """Retire CMS page revisions without enumerating or clearing host cache."""
         # Revisions invalidate only CMS HTML; no key scanning or global clearing.
         from django.db.models import F
         WebPage.objects.update(render_rev=F("render_rev") + 1)
@@ -53,8 +52,6 @@ class SiteConfigurationCacheOrchestrator:
         cache.delete("site_configuration")
         cache.delete(SiteGlobalsBuilder.cache_key)
         MenuCacheKeyManager.bump_revision()
-        for page_id in WebPage.objects.values_list("pk", flat=True):
-            PageCacheKeyManager.bump_render_revision_by_id(page_id)
 
     def _rewarm_cache_for_published_pages(self, config: SiteConfiguration) -> None:
         """Rebuild public cache for published pages and active languages within configured limits."""

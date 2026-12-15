@@ -5,7 +5,7 @@ from django.utils.html import format_html
 
 from cms.admin.base import ModelAdmin
 from cms.siteprofile_form import SiteProfileForm
-from cms.models import SiteProfile, WebPage
+from cms.models import SiteProfile
 
 
 @admin.register(SiteProfile)
@@ -28,18 +28,23 @@ class SiteProfileAdmin(ModelAdmin):
         from cms.services.site_context import context_for_page
         site = context_for_page(root_id=obj.root_id if obj else None)
         config = site.config
-        return f"Saved effective values: title={config.site_name!r}, light={config.light_theme!r}, dark={config.dark_theme!r}, languages={','.join(site.languages)}, available={config.site_up}. Empty themes inherit; b selects Bootstrap."
+        from cms.services.branding import branding
+        public = branding(config, "public_website")
+        title = config.site_name if public.get("use_site_name") else public.get("title", config.site_name)
+        return f"Saved effective values: title={title!r}, light={config.light_theme!r}, dark={config.dark_theme!r}, logo={public.get('logo', '')!r}, favicon={public.get('favicon', '')!r}, languages={','.join(site.languages)}, available={config.site_up}. Empty themes inherit; b selects Bootstrap."
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
         # Domain changes require a trusted superuser as well as model permissions.
         form.base_fields["canonical_host"].disabled = not request.user.is_superuser
+        if obj and obj.canonical_host and not request.user.is_superuser:
+            form.base_fields["root"].disabled = True
         return form
 
     def save_model(self, request, obj, form, change):
         if not request.user.is_superuser:
             original = SiteProfile.objects.filter(pk=obj.pk).first() if obj.pk else None
-            if obj.canonical_host != (original.canonical_host if original else None):
+            if obj.canonical_host != (original.canonical_host if original else None) or (original and original.canonical_host and original.root_id != obj.root_id):
                 from django.core.exceptions import PermissionDenied
                 raise PermissionDenied
         super().save_model(request, obj, form, change)

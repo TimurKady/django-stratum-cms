@@ -1,5 +1,6 @@
 """Site profile form shared by Unfold and Django's standard admin."""
 from django import forms
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.db import transaction
@@ -26,6 +27,11 @@ class SiteProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if getattr(settings, "CMS_EDITOR_ENABLED", False):
+            from unfold.widgets import UnfoldAdminImageFieldWidget, UnfoldAdminSelectWidget
+            for name in ("logo", "favicon"):
+                self.fields[f"{name}_upload"].widget = UnfoldAdminImageFieldWidget()
+                self.fields[f"{name}_mode"].widget = UnfoldAdminSelectWidget(choices=self.fields[f"{name}_mode"].choices)
         for name in ("logo", "favicon"):
             path = getattr(self.instance, name)
             self.fields[f"{name}_mode"].initial = "inherit" if path is None else "custom" if path else "hide"

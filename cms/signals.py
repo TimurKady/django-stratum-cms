@@ -192,10 +192,14 @@ class WebsiteSignalOrchestrator:
     def handle_theme_save(self, sender, instance, **kwargs) -> None:
         """Invalidate site title cache when a theme is saved."""
         cache.delete(SiteGlobalsBuilder.cache_key)
+        transaction.on_commit(self.site_configuration_cache_orchestrator.invalidate_page_cache_entries)
+        transaction.on_commit(MenuCacheKeyManager.bump_revision)
 
     def handle_theme_delete(self, sender, instance, **kwargs) -> None:
         """Invalidate site title cache when a theme is deleted."""
         cache.delete(SiteGlobalsBuilder.cache_key)
+        transaction.on_commit(self.site_configuration_cache_orchestrator.invalidate_page_cache_entries)
+        transaction.on_commit(MenuCacheKeyManager.bump_revision)
 
     def handle_site_configuration_save(self, sender, instance: SiteConfiguration, **kwargs) -> None:
         """Schedule configuration cache orchestration only after transaction commit."""

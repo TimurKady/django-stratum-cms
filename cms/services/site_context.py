@@ -86,7 +86,7 @@ def context_for_page(page=None, *, root_id=None):
 def request_binding(request):
     """Validate Host first, then return strict root or explicit legacy host scope."""
     host, _port = split_domain_port(request.get_host())
-    host = normalize_hostname(host)
+    host = host.lower().rstrip(".")
     profiles = SiteProfile.objects.exclude(canonical_host=None)
     profile = profiles.filter(canonical_host=host).first()
     if profile:
@@ -111,9 +111,11 @@ def resolve_public_page(request, url, lang):
 
 
 def site_for_request(request, page=None):
-    if page is not None:
-        return context_for_page(page)
     existing = getattr(request, "website_site_context", None)
+    if page is not None:
+        if existing and existing.root_id == page_access_chain(page)[-1].pk:
+            return existing
+        return context_for_page(page)
     if existing:
         return existing
     preview = getattr(request, "website_preview_page", None)

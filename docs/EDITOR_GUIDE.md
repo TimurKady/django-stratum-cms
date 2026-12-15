@@ -21,3 +21,26 @@ Queue translation / retry creates a job for a page and language through the exis
 ## Advanced JSON
 
 JSON editing uses Ace with JSON highlighting, formatting and syntax feedback, including Site Configuration → Advanced → Additional data. Save still uses Django's server validation. Preserve configuration keys you do not own; Appearance and Settings retain unknown keys when saving their own values.
+## Sites and root appearance (1.2)
+
+Open **Sites**, choose a root page and save an optional profile. The root link opens
+the existing page editor. You can set independent light/dark Bootswatch themes
+without registering a domain. Empty theme inherits, `b` selects Bootstrap. The form
+shows saved effective values. Public text override checkboxes distinguish inherit
+from deliberately empty values; logo/favicon modes are inherit, hide or upload.
+Uploads reuse Pillow, storage paths and the 5 MB limit; shared file references
+prevent deletion while another profile/global config/content still uses an asset.
+
+Only a superuser may assign/change canonical domains. Configure DNS, TLS and the
+host's allowed/reserved hosts first; aliases redirect at the proxy. Profile CRUD
+uses normal model permissions in both Unfold and legacy Django admin. Deleting a
+root uses the normal admin cascade confirmation and also deletes its profile;
+reparenting a profiled root is rejected until the profile is explicitly removed.
+
+Preview stays on the admin origin and uses the selected page's actual root,
+including canonical SEO and themes, without public DNS. Preview keeps existing
+editor permissions, sandbox and private/no-store responses. Menu root overrides do
+not select branding. Administration Appearance and Translator remain global.
+Profile language changes preserve translations; use **Translations** to queue newly
+enabled target languages. Availability Unknown inherits, Yes/No override global
+maintenance. This affects public routes only.

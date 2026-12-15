@@ -1,6 +1,7 @@
 """Branding values in the existing site metadata and Django storage."""
 from copy import deepcopy
 from collections.abc import Mapping
+from pathlib import PurePosixPath
 
 from django.core.files.storage import default_storage
 
@@ -34,7 +35,7 @@ def remove_unused_branding(paths):
     from types import SimpleNamespace
     from cms.services.media_library import file_usages
     for path in set(paths):
-        if path and path.startswith("cms/branding/"):
+        if path and path.startswith("cms/branding/") and "\\" not in path and ".." not in PurePosixPath(path).parts:
             media = SimpleNamespace(file=SimpleNamespace(name=path, url=default_storage.url(path)), thumbnail=None)
             if not file_usages(media):
                 default_storage.delete(path)

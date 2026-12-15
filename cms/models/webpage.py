@@ -124,8 +124,11 @@ class WebPage(TreeNodeModel):
         return public_url(self, lang, absolute=absolute)
 
     def _validate_profile_root(self):
+        from cms.conf import private_roots
+        from cms.models import SiteProfile
+        if self.pk and (self.slug or "").lower() in private_roots() and SiteProfile.objects.filter(root_id=self.pk, canonical_host__isnull=False).exists():
+            raise ValidationError({"slug": "A domain-bound root cannot become an application/private root."})
         if self.pk and self.parent_id is not None:
-            from cms.models import SiteProfile
             if SiteProfile.objects.filter(root_id=self.pk).exists():
                 raise ValidationError({"parent": "Remove the site profile before reparenting this root."})
 

@@ -27,3 +27,14 @@ The wheel also contains a copy under `cms/demo/`. Copy that directory to a writa
 The example uses SQLite, local media storage and eager task execution. Automatic translation is disabled and `mock` is a test mode, not a provider connection. Sample translations are supplied as demonstration data. To use a real provider, install the `translator` extra, configure the existing Settings → Translator screen, and enable automatic translation deliberately. A live provider requires valid credentials and may incur charges.
 
 For deployment, integrate CMS into a properly configured Django project: set `DEBUG=False`, hosts, HTTPS, persistent database and media, static serving, backups, and a configured Celery broker/worker. PostgreSQL can be configured through Django's `DATABASES`; the example does not provision it. Keep the Django secret and translator encryption key stable across restarts and upgrades. Consult the package's integration documentation and Django deployment guidance before exposing a service.
+## Dual-host example
+
+After the normal demo setup, run `python manage.py seed_multisite`. It creates two
+trees (`a.cms.test`, `b.cms.test`) with identical `/en/about/` paths and different
+themes/languages. Set these hosts in demo ALLOWED_HOSTS and set an explicit
+`CMS_LEGACY_HOST` for any unbound demo content. Reserve a separate admin host.
+Use a local reverse proxy or browser host resolver rules to direct the test names
+to loopback; no external DNS is needed. Open each host and switch light/dark mode;
+preview from the admin host must keep the selected tree's branding. This command
+is an opt-in local example, never production provisioning. Shared admin, media and
+dictionary are intentional. See `docs/multisite` for acceptance evidence.

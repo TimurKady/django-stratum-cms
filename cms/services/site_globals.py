@@ -42,7 +42,8 @@ class SiteGlobalsBuilder:
         self.current_page = self._resolver.resolve_current_page(self.lang)
         from cms.services.site_context import site_for_request
         self.site = site_for_request(request, self.current_page)
-        self.cache_key = f"website:site_title:{self.site.root_id}:{self.site.revision}"
+        from cms.cache import MenuCacheKeyManager
+        self.cache_key = f"website:site_title:{self.site.root_id}:{self.site.revision}:{MenuCacheKeyManager.get_revision()}"
         self.menu_root = self._resolve_menu_root()
         self.menu_root_id = getattr(self.menu_root, "pk", None)
         self.menu_builder = MenuPlacementBuilder(
@@ -337,12 +338,17 @@ class SiteGlobalsBuilder:
         if self.site.canonical_host:
             return WebPage.objects.filter(pk=self.site.root_id).first()
         forced_slug = getattr(self.request, "website_forced_menu_root_slug", None)
+        from cms.access import page_access_chain
+        if self.current_page:
+            actual_root = page_access_chain(self.current_page)[-1]
+            if not forced_slug or forced_slug == actual_root.slug:
+                return actual_root
         if forced_slug:
-            forced_root = WebPage.objects.filter(parent__isnull=True, slug=forced_slug).first()
+            forced_root = WebPage.objects.filter(parent__isnull=True, slug=forced_slug).exclude(site_profile__canonical_host__isnull=False).first()
             if forced_root:
                 return forced_root
         if self.current_page:
-            return self.current_page.get_root()
+            return page_access_chain(self.current_page)[-1]
         placement = (
             WebPagePlacement.objects.select_related("page")
             .filter(area=Area.NAV, page__published=True)
@@ -350,8 +356,11 @@ class SiteGlobalsBuilder:
             .first()
         )
         if placement and placement.page:
-            return placement.page.get_root()
-        return WebPage.objects.filter(parent=None).order_by("pk").first()
+            root = page_access_chain(placement.page)[-1]
+            from cms.models import SiteProfile
+            if not SiteProfile.objects.filter(root_id=root.pk, canonical_host__isnull=False).exists():
+                return root
+        return WebPage.objects.filter(parent=None).exclude(site_profile__canonical_host__isnull=False).order_by("pk").first()
 
 
 # The End

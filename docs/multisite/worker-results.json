@@ -1,0 +1,12 @@
+[
+  {
+    "site": "a",
+    "task_id": "a4859c09-3450-4923-a32a-e112111cafa5",
+    "worker_html_and_http_equivalent": true
+  },
+  {
+    "site": "b",
+    "task_id": "73182d5d-9196-4398-b7fe-46670325391b",
+    "worker_html_and_http_equivalent": true
+  }
+]
