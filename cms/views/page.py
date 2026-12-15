@@ -185,9 +185,11 @@ class PageViewResolver:
             if root_slug in self.LEGACY_BLOCKED_ROOTS:
                 return self._not_found()
 
-        page = WebPage.get_by_url(url, root_slug=normalized_lang)
-        if not page:
-            page = WebPage.get_by_url(url)
+        from cms.services.site_context import resolve_public_page
+        try:
+            page = resolve_public_page(request, url, normalized_lang)
+        except Http404:
+            return self._not_found()
         if not page:
             return self._not_found()
 
@@ -217,7 +219,11 @@ def page_view(request: HttpRequest, lang: str, url: str = "") -> HttpResponse:
 
 def root_redirect_view(request: HttpRequest) -> HttpResponse:
     """Redirect root requests to the language-aware root."""
+    from cms.services.site_context import request_binding
+    site = request_binding(request)
     lang = getattr(request, "LANGUAGE_CODE", "en")[:2]
+    if site.canonical_host and lang not in site.languages:
+        lang = site.languages[0]
     return redirect(f"/{lang}/")
 
 

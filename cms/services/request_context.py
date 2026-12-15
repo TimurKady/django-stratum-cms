@@ -33,18 +33,31 @@ class RequestContextResolver:
         preview_page = getattr(self.request, "website_preview_page", None)
         if preview_page is not None:
             return preview_page
+        resolved_page = getattr(self.request, "website_current_page", None)
+        if resolved_page is not None:
+            return resolved_page
         request_path = self.request.path or ""
         lang_prefix = f"/{lang[:2]}/"
         if not request_path.startswith(lang_prefix):
             return None
         tree_path = request_path[len(lang_prefix):].strip("/")
+        from cms.services.site_context import request_binding, resolve_public_page
+        from django.urls import resolve, Resolver404
+        try:
+            match = resolve(self.request.path_info, urlconf=getattr(self.request, "urlconf", None))
+        except Resolver404:
+            match = None
+        if match and match.view_name == "cms:page-view":
+            binding = request_binding(self.request)
+            if binding.canonical_host:
+                return resolve_public_page(self.request, tree_path, lang)
         root_slug = getattr(self.request, "website_forced_menu_root_slug", None) or lang[:2]
         normalized_root_slug = str(root_slug or "").strip("/")
         if normalized_root_slug and tree_path == normalized_root_slug:
             tree_path = ""
         elif normalized_root_slug and tree_path.startswith(f"{normalized_root_slug}/"):
             tree_path = tree_path[len(normalized_root_slug) + 1 :]
-        return WebPage.get_by_url(tree_path, root_slug=root_slug)
+        return WebPage.get_by_url(tree_path, root_slug=root_slug, unbound_only=True)
 
 
 class LangFromKwargsMixin:

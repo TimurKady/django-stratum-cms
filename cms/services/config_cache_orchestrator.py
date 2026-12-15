@@ -44,15 +44,9 @@ class SiteConfigurationCacheOrchestrator:
 
     def invalidate_page_cache_entries(self) -> None:
         """Delete page cache keys by pattern with safe backend fallback."""
-        scan_keys = getattr(cache, "keys", None)
-        if callable(scan_keys):
-            page_keys = scan_keys(self.PAGE_CACHE_GLOB_PATTERN)
-            if page_keys:
-                cache.delete_many(page_keys)
-            return
-
-        # Fallback for backends without key scanning support; this clears global cache namespace.
-        cache.clear()
+        # Revisions invalidate only CMS HTML; no key scanning or global clearing.
+        from django.db.models import F
+        WebPage.objects.update(render_rev=F("render_rev") + 1)
 
     def _invalidate_related_cache_revisions(self) -> None:
         """Refresh menu and global cache state affected by site configuration updates."""
@@ -68,11 +62,12 @@ class SiteConfigurationCacheOrchestrator:
         if not active_languages:
             return
 
-        published_root_pages = WebPage.objects.filter(parent__isnull=True, published=True).order_by("pk")
+        published_root_pages = WebPage.objects.filter(published=True).order_by("pk")
         if self.rewarm_page_limit > 0:
             published_root_pages = published_root_pages[: self.rewarm_page_limit]
 
         for root_page in published_root_pages:
+            active_languages = self.language_resolver.get_active_languages(root_page)
             if not self._is_page_cacheable_for_any_language(root_page, active_languages):
                 continue
             self.cache_builder.rebuild_cache(page=root_page, languages=active_languages)
@@ -80,7 +75,7 @@ class SiteConfigurationCacheOrchestrator:
     def _is_page_cacheable_for_any_language(self, page: WebPage, languages: list[str]) -> bool:
         """Return True when page cache policy allows caching for at least one active language."""
         for language in languages:
-            request = self.cache_builder.fake_request(language)
+            request = self.cache_builder.fake_request(language, page=page)
             if self.cache_policy.is_cache_allowed(page=page, request=request, lang=language):
                 return True
         return False

@@ -40,6 +40,9 @@ class SiteGlobalsBuilder:
         self._resolver = RequestContextResolver(request)
         self.lang = self._resolver.resolve_lang()
         self.current_page = self._resolver.resolve_current_page(self.lang)
+        from cms.services.site_context import site_for_request
+        self.site = site_for_request(request, self.current_page)
+        self.cache_key = f"website:site_title:{self.site.root_id}:{self.site.revision}"
         self.menu_root = self._resolve_menu_root()
         self.menu_root_id = getattr(self.menu_root, "pk", None)
         self.menu_builder = MenuPlacementBuilder(
@@ -58,7 +61,7 @@ class SiteGlobalsBuilder:
         menu_nav = self.menu_builder.get_menu_items(area=Area.NAV)
         context = {
             "site_title": self._get_site_title(),
-            "public_branding": {key: image_url(value) for key, value in branding(self._get_site_config(), "public_website").items() if key in {"logo", "favicon"}},
+            "public_branding": {**{key: image_url(value) for key, value in branding(self._get_site_config(), "public_website").items() if key in {"logo", "favicon"}}, "favicon_hidden": "favicon" in self.site.config.overrides and not branding(self.site.config, "public_website").get("favicon")},
             "menu_nav": menu_nav,
             "menu_sidebar": self.menu_builder.get_menu_items(area=Area.SIDEBAR),
             "menu_footer": self.menu_builder.get_menu_items(area=Area.FOOTER),
@@ -206,6 +209,8 @@ class SiteGlobalsBuilder:
         return f"/{self.lang}/"
 
     def _get_tree_home_url(self) -> str:
+        if self.site.canonical_host:
+            return f"/{self.lang}/"
         if not self.menu_root:
             return f"/{self.lang}/"
         if self.menu_root.redirect_to:
@@ -225,6 +230,10 @@ class SiteGlobalsBuilder:
 
     def _fetch_site_title(self) -> str:
         config = self._get_site_config()
+        if "title" in config.overrides:
+            return branding(config, "public_website").get("title", "")
+        if "site_name" in config.overrides:
+            return config.site_name
         if branding(config, "public_website").get("use_site_name"):
             return config.site_name or default_site_title()
         if title := branding(config, "public_website").get("title"):
@@ -247,7 +256,7 @@ class SiteGlobalsBuilder:
         return theme_name or default_site_title()
 
     def _get_site_config(self):
-        return self.config_service.get_site_config()
+        return self.site.config
 
     def _get_bootswatch_css_urls(self) -> dict[str, str]:
         config = self._get_site_config()
@@ -312,6 +321,8 @@ class SiteGlobalsBuilder:
 
     def _build_absolute_url(self, path: str) -> str:
         normalized_path = path if path.startswith("/") else f"/{path}"
+        if self.site.origin:
+            return self.site.origin + normalized_path
         return self.request.build_absolute_uri(normalized_path)
 
     def _get_language_switcher_payload(self) -> dict[str, object]:
@@ -319,10 +330,12 @@ class SiteGlobalsBuilder:
         if getattr(self.request, "website_disable_language_switcher", False):
             return {"enabled": False, "items": [], "current": ""}
         resolver = LanguageResolver()
-        service = LanguageSwitcherService(self.request, resolver.get_active_languages())
+        service = LanguageSwitcherService(self.request, self.site.languages)
         return service.build()
 
     def _resolve_menu_root(self) -> WebPage | None:
+        if self.site.canonical_host:
+            return WebPage.objects.filter(pk=self.site.root_id).first()
         forced_slug = getattr(self.request, "website_forced_menu_root_slug", None)
         if forced_slug:
             forced_root = WebPage.objects.filter(parent__isnull=True, slug=forced_slug).first()

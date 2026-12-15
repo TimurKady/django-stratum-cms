@@ -17,7 +17,7 @@ from django.db import transaction
 from django.db.models.signals import m2m_changed, post_delete, post_save
 
 from .cache import MenuCacheKeyManager, PageCacheKeyManager
-from .models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, SiteConfiguration, WebPage, WebPagePlacement
+from .models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, SiteConfiguration, SiteProfile, WebPage, WebPagePlacement
 from .services.config_cache_orchestrator import SiteConfigurationCacheOrchestrator
 from .services.page_content_change_orchestrator import PageContentChangeOrchestrator
 from .services.render import PageRenderService
@@ -98,11 +98,22 @@ class WebsiteSignalOrchestrator:
         )
 
         self._register_theme_signals()
+        post_save.connect(self.handle_profile_change, sender=SiteProfile, dispatch_uid="cms.profile.save")
+        post_delete.connect(self.handle_profile_change, sender=SiteProfile, dispatch_uid="cms.profile.delete")
+
+    def handle_profile_change(self, sender, instance, **kwargs):
+        from .services.branding import remove_unused_branding
+        paths = getattr(instance, "_replaced_branding_files", [])
+        if kwargs.get("signal") is post_delete:
+            paths = [instance.logo, instance.favicon]
+        transaction.on_commit(lambda: remove_unused_branding(paths))
 
     def handle_webpage_save(self, sender, instance: WebPage, **kwargs) -> None:
         """Bump render and menu revisions whenever a web page is saved."""
         PageCacheKeyManager.bump_render_revision(instance)
-        MenuCacheKeyManager.bump_revision()
+        from django.db.models import F
+        instance.get_descendants_queryset().update(render_rev=F("render_rev") + 1)
+        transaction.on_commit(MenuCacheKeyManager.bump_revision)
 
     def handle_webpage_delete(self, sender, instance: WebPage, **kwargs) -> None:
         """Bump render and menu revisions whenever a web page is deleted."""

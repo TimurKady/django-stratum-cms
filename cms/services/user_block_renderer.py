@@ -288,7 +288,7 @@ def project(block, page, lang):
         values["media_url"] = media_url(values["image"])
         items.append(values)
     return checked_json({"block": {**{key: str(getattr(block, key) or "") for key in BLOCK_FIELDS}, "data": data, "items": items}, "data": data, "items": items,
-                         "page": {"title": str(page.title or ""), "url": page.get_absolute_url()}, "lang": str(lang)})
+                         "page": {"title": str(page.title or ""), "url": page.get_public_url(lang) if hasattr(page, "get_public_url") else page.get_absolute_url()}, "lang": str(lang)})
 
 
 def render_user(definition, values, scope):
