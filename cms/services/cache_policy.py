@@ -39,6 +39,10 @@ class WebsitePageCachePolicy:
 
     def resolve_root_slug(self, *, page: WebPage, request: HttpRequest, lang: str) -> str:
         """Resolve root slug using page tree first, then request path fallback."""
+        site = getattr(request, "website_site_context", None)
+        if site is not None and getattr(request, "website_current_page", None) is page:
+            root_slug = (site.root_slug or "").strip().lower()
+            return root_slug or self._extract_root_slug_from_path(path=getattr(request, "path", ""), lang=lang)
         page_root = getattr(page, "get_root", None)
         if callable(page_root):
             root = page_root()

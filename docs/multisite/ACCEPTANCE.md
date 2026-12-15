@@ -1,6 +1,9 @@
 # CMS 1.2.0 SOURCE acceptance
 
 Issue: https://github.com/TimurKady/cms/issues/3
+Post-review performance/menu changes: [REVIEW.md](REVIEW.md). The full PostgreSQL
+result on the frozen final PR SHA is published in the issue after committing;
+the table below records the original delivery and its targeted checks.
 Base: `5e69d8d5ca4110d8093917c26bb3992f5bde20e0` (1.1.5).
 Work branch: `issue-3-multisite`. No main merge, tag, package upload or deployment.
 Final commit and artifact SHA256 are recorded in the issue delivery report (not

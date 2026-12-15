@@ -37,3 +37,15 @@ rg results, including worker, preview, editor and public API consumers.
   Rollback must remove bindings before downgrading code; no content is copied.
 
 No production, DNS, host repository edits, package publication or main merge.
+
+## Review follow-up
+
+Request-local snapshots remove repeat Host/page/global-config resolution in the
+maintenance/PageView path. Cache policy reuses the actual root slug while ACL
+checks retain DB ancestry reads. Standalone renders keep current DB reads.
+
+Public-v4 HTML keys also include the existing global menu generation. This is
+deliberately conservative CMS-wide invalidation, avoiding a new revision model or
+migration. Page saves/moves/deletes and access changes publish after commit;
+unique generations prevent eviction or non-atomic increments from resurrecting
+old embedded menus. Both source and target sibling-page caches are covered.

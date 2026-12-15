@@ -248,6 +248,46 @@ def test_profile_delete_domain_change_and_page_move(sites):
     assert context_for_page(root).canonical_host is None
 
 
+def test_move_invalidates_other_pages_cached_menus_after_commit(sites):
+    source, moved, _ = sites["a"]
+    target = sites["b"][0]
+    source_sibling = WebPage.objects.create(parent=source, title="Source sibling", slug="source-sibling")
+    target_sibling = WebPage.objects.create(parent=target, title="Target sibling", slug="target-sibling")
+    before_a = get("/en/source-sibling/", "a.test").content
+    before_b = get("/en/target-sibling/", "b.test").content
+    assert b"ABOUT-a" in before_a and b"ABOUT-a" not in before_b
+    builder = WebPageCacheBuilder()
+    before_keys = [builder.build_cache_key(page, "en") for page in (source_sibling, target_sibling)]
+    with pytest.raises(RuntimeError):
+        with transaction.atomic():
+            moved.parent, moved.slug = target, "rolled-back-move"
+            moved.save()
+            raise RuntimeError("rollback")
+    moved.refresh_from_db()
+    assert [builder.build_cache_key(page, "en") for page in (source_sibling, target_sibling)] == before_keys
+    with transaction.atomic():
+        moved.parent = target
+        moved.slug = "moved-from-a"
+        moved.save()
+    # These pages did not move; both cached menus must reflect the committed move.
+    after_a = get("/en/source-sibling/", "a.test").content
+    after_b = get("/en/target-sibling/", "b.test").content
+    assert b"ABOUT-a" not in after_a
+    assert b"ABOUT-a" in after_b and b"/en/moved-from-a/" in after_b
+    # Deletion also changes another page's embedded menu, even on a warm hit.
+    moved.delete()
+    assert b"ABOUT-a" not in get("/en/target-sibling/", "b.test").content
+    # Eviction of the menu generation must not resurrect a former HTML key.
+    from cms.cache import MenuCacheKeyManager
+    cache.delete(MenuCacheKeyManager.CACHE_REVISION_KEY)
+    get("/en/target-sibling/", "b.test")
+    sites["b"][1].title = "RENAMED-B"
+    sites["b"][1].save()
+    cache.delete(MenuCacheKeyManager.CACHE_REVISION_KEY)
+    html = get("/en/target-sibling/", "b.test").content
+    assert b"RENAMED-B" in html and b"ABOUT-b" not in html
+
+
 def test_effective_config_ignores_forced_menu_branding(sites):
     builder = WebPageCacheBuilder()
     request = builder.fake_request("en", page=sites["a"][1])

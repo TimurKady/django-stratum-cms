@@ -57,12 +57,23 @@ Launch robots and sitemaps advertise only their own canonical HTTPS tree, allowe
 languages and published/public/unshadowed routes. No production crawl gate changes
 are made by creating profiles.
 
-HTML keys use public-v3 + root + effective configuration digest + page revision.
+HTML keys use public-v4 + root + effective configuration digest + menu generation + page revision.
 Global fallback changes affect all dependent trees. Profile changes invalidate all
 descendants by configuration identity; rollback does not publish cache state.
 Keys are captured before render so stale concurrent results cannot enter a newer
 configuration namespace. Expired keys age out by TTL; no cache.clear or key scan.
 Menus retain root/language/access identity and add the configuration digest.
+The existing CMS-wide menu generation also versions embedded menus in page HTML.
+A page save/move/delete or access-group change publishes a new generation after
+commit; this conservatively invalidates HTML in all CMS trees, including both
+source and destination trees on moves. Host-owned cache entries are unaffected.
+Generations are unique tokens so eviction cannot resurrect an old generation and
+backends without atomic increment cannot lose an invalidation.
+
+HTTP routing, global configuration and effective root context are resolved once
+per request and reused by maintenance, PageView and cache policy. Root slug hints
+come from the actual site context. Independent worker/preview operations still
+read current DB configuration, and no context is shared as mutable process state.
 `WEBSITE_REWARM_ON_SITE_CONFIGURATION_SAVE` still defaults to False; when enabled,
 bounded public HTML rewarm is queued through Celery without translation. Profile
 changes are lazy (first request rebuilds); `cms.tasks.rewarm_public_page` can queue

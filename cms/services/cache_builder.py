@@ -21,7 +21,7 @@ from django.template import TemplateDoesNotExist
 from django.template.loader import get_template, render_to_string
 from django.test import RequestFactory
 from cms.access import is_public_page
-from cms.cache import PageCacheKeyManager
+from cms.cache import MenuCacheKeyManager, PageCacheKeyManager
 from cms.models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, WebPage
 
 
@@ -151,7 +151,8 @@ class WebPageCacheBuilder:
         from cms.services.site_context import context_for_page
         site = site or context_for_page(page)
         page_rev = WebPage.objects.values_list("render_rev", flat=True).get(pk=page.pk)
-        return f"website:page:public-v3:{site.root_id}:{site.revision}:{page.pk}:{normalized_lang}:{page_rev}:{variant}"
+        menu_rev = MenuCacheKeyManager.get_revision()
+        return f"website:page:public-v4:{site.root_id}:{site.revision}:{menu_rev}:{page.pk}:{normalized_lang}:{page_rev}:{variant}"
 
     def build_page_html(self, page: WebPage, lang: str, request=None) -> str:
         """Build localized HTML for one page-language pair and return rendered template content."""

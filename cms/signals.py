@@ -118,7 +118,7 @@ class WebsiteSignalOrchestrator:
     def handle_webpage_delete(self, sender, instance: WebPage, **kwargs) -> None:
         """Bump render and menu revisions whenever a web page is deleted."""
         PageCacheKeyManager.bump_render_revision(instance)
-        MenuCacheKeyManager.bump_revision()
+        transaction.on_commit(MenuCacheKeyManager.bump_revision)
 
     def handle_webpageplacement_save(self, sender, instance: WebPagePlacement, **kwargs) -> None:
         """Bump menu revision and clear cached page HTML when a placement is saved."""
@@ -133,7 +133,7 @@ class WebsiteSignalOrchestrator:
     def handle_webpage_allowed_groups_change(self, sender, instance: WebPage, action: str, **kwargs) -> None:
         """Bump menu revision when page access groups are changed."""
         if action in {"post_add", "post_remove", "post_clear"}:
-            MenuCacheKeyManager.bump_revision()
+            transaction.on_commit(MenuCacheKeyManager.bump_revision)
 
     def handle_pageblock_save(self, sender, instance: PageBlock, **kwargs) -> None:
         """Schedule content orchestration for a page block save."""

@@ -32,7 +32,7 @@ and `CMS_PRIVATE_ROOTS`; one canonical domain belongs to one root. Test both hos
 names with cold/hot cache, preview, maintenance and the host's own application ACL.
 Without bindings, profiles can change appearance independently under legacy URLs.
 
-Restart web and workers together for the new site context and public-v3 cache
+Restart web and workers together for the new site context and public-v4 cache
 namespace. Old HTML entries expire naturally; no host cache flush is needed.
 Before rolling code back to 1.1.5, remove domain bindings and restore previous
 host routing deliberately: legacy code cannot enforce multisite boundaries. Keep a

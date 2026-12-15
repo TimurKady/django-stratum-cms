@@ -10,6 +10,7 @@ email: kadyevtr@yandex.com
 from __future__ import annotations
 
 import hashlib
+from uuid import uuid4
 from typing import Iterable
 
 from django.core.cache import cache
@@ -115,7 +116,6 @@ class MenuCacheKeyManager:
     """Manage cache revision for navigation and sidebar menu payloads."""
 
     CACHE_REVISION_KEY = "website:menu:revision"
-    DEFAULT_REVISION = 1
 
     @classmethod
     def get_revision(cls) -> int:
@@ -123,20 +123,17 @@ class MenuCacheKeyManager:
         revision = cache.get(cls.CACHE_REVISION_KEY)
         if isinstance(revision, int):
             return revision
-        cache.set(cls.CACHE_REVISION_KEY, cls.DEFAULT_REVISION, timeout=None)
-        return cls.DEFAULT_REVISION
+        # A missing revision must never resurrect an older HTML/menu generation.
+        revision = uuid4().int >> 65
+        cache.add(cls.CACHE_REVISION_KEY, revision, timeout=None)
+        return cache.get(cls.CACHE_REVISION_KEY, revision)
 
     @classmethod
     def bump_revision(cls) -> int:
-        """Increment the menu cache revision and return the new value."""
-        cls.get_revision()
-        try:
-            return cache.incr(cls.CACHE_REVISION_KEY)
-        except (AttributeError, NotImplementedError, ValueError):
-            current_revision = cls.get_revision()
-            next_revision = current_revision + 1
-            cache.set(cls.CACHE_REVISION_KEY, next_revision, timeout=None)
-            return next_revision
+        """Publish a unique generation, including on backends without atomic incr."""
+        revision = uuid4().int >> 65
+        cache.set(cls.CACHE_REVISION_KEY, revision, timeout=None)
+        return revision
 
 
 # The End

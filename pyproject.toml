@@ -47,4 +47,4 @@ packages = ["cms"]
 "demo/fieldnotes/management/commands/seed_multisite.py" = "cms/demo/fieldnotes/management/commands/seed_multisite.py"
 
 [tool.hatch.build.targets.sdist]
-include = ["cms", "demo", "docs", "tests", "runtests.py", "README.md", "THIRD_PARTY_NOTICES.md"]
+include = ["cms", "demo", "docs", "tests", "tools", "runtests.py", "README.md", "THIRD_PARTY_NOTICES.md"]

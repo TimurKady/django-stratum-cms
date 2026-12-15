@@ -67,7 +67,8 @@ class PageViewCacheOrchestrator:
             add_never_cache_headers(response)
             return response
 
-        primary_cache_key = self.cache_builder.build_cache_key(page=page, lang=normalized_lang, user=request_user)
+        from cms.services.site_context import site_for_request
+        primary_cache_key = self.cache_builder.build_cache_key(page=page, lang=normalized_lang, user=request_user, site=site_for_request(request, page))
         cached_html = cache.get(primary_cache_key)
         if isinstance(cached_html, str):
             self._log_event("cache_hit", page=page, lang=normalized_lang, cache_key=primary_cache_key)
@@ -199,7 +200,7 @@ class PageViewResolver:
         if not can_view_page(request, page):
             return self._not_found()
 
-        request.website_forced_menu_root_slug = page.get_root().slug # pyright: ignore[reportAttributeAccessIssue]
+        request.website_forced_menu_root_slug = request.website_site_context.root_slug # pyright: ignore[reportAttributeAccessIssue]
         try:
             return self.cache_orchestrator.resolve_response(request=request, page=page, lang=normalized_lang)
         except (Http404, PermissionDenied):
