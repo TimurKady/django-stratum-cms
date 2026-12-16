@@ -141,6 +141,8 @@ class SiteMaintenanceMiddleware:
         if site_configuration.site_up:
             return self.get_response(request)
 
+        # The maintenance page is not the page at this URL: no page metadata (#5).
+        request.website_maintenance = True
         response = TemplateResponse(
             request=request,
             template="website/pages/maintenance.html",

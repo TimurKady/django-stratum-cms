@@ -94,6 +94,7 @@ def test_appearance_edits_only_administration_and_keeps_metadata():
     assert public_state() == before
     assert config.metadata["branding"]["administration"] == {"title": "Back office", "palette": "graphite-slate"}
     assert config.metadata["host"] == {"retained": 17}
+    assert LogEntry.objects.filter(object_id="1", action_flag=2).exists()
     assert b"Website logo" not in client.get("/admin/appearance/").content
 
 

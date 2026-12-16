@@ -2,7 +2,7 @@
 
 Branch `issue-5-site-profile`, baseline tag `v1.2.1` (988fdfe). Local checks only:
 no GitHub Actions, release, Website integration, TR-1 or Profpark. Architecture and
-OWNER decisions: [AUDIT.md](AUDIT.md) §9.
+OWNER decisions: [AUDIT.md](AUDIT.md) §9. Qualification on Website data: [QUALIFICATION.md](QUALIFICATION.md).
 
 ## Implemented
 

@@ -153,6 +153,8 @@ def test_two_sites_are_independent_and_pages_get_own_metadata():
     assert 'og:title" content="Title a"' in root_html
     response = get("/en/about/", "b.test")
     assert response.status_code == 503 and b"B is down" in response.content
+    response = get("/tr/about/", "b.test")  # the maintenance page carries no (other-language) page metadata
+    assert response.status_code == 503 and b'rel="canonical" href="https://b.test/tr/about/"' in response.content
     assert get("/en/about/", "a.test").status_code == 200
     assert context_for_page(b_page).languages == ("en", "tr") and context_for_page(a_page).languages == ("en",)
 
@@ -267,7 +269,7 @@ def test_root_page_editor_links_its_profile_and_child_has_no_seo():
 def test_sites_navigation_order_and_transitional_roots_are_listed():
     SiteConfiguration.objects.create(pk=1, site_name="G", languages="en", site_up=True)
     site("a")
-    legacy = WebPage.objects.create(title="Legacy root", slug="legacy")
+    legacy = WebPage.objects.create(title="Legacy root", slug="legacy", meta_description="Legacy root text")
     client = staff_client(superuser=True)
     html = client.get("/admin/").content.decode()
     order = [html.index(label) for label in ("Overview", ">Sites", ">Pages", ">Blocks", ">Appearance", ">Settings")]
@@ -276,4 +278,4 @@ def test_sites_navigation_order_and_transitional_roots_are_listed():
     response = client.get("/admin/cms/siteprofile/", follow=True)
     assert f"?root={legacy.pk}" in response.content.decode()
     html = client.get(f"/admin/cms/siteprofile/add/?root={legacy.pk}").content.decode()
-    assert 'value="G"' in html
+    assert 'value="G"' in html and "Legacy root text</textarea>" in html  # prefill = migration 0009

@@ -25,6 +25,9 @@ def initial_values(root=None):
         if config is not None:
             values = legacy_values(config)
             values["root"] = root.pk
+            # Same as migration 0009: the root's legacy description becomes the site default.
+            if not values.get("default_description"):
+                values["default_description"] = (root.meta_description or "").strip()
             return values
     language = (getattr(settings, "LANGUAGE_CODE", "en") or "en")[:2].lower()
     values = {"languages": language, "x_default_language": language, "light_theme": "b", "dark_theme": "darkly",

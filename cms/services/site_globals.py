@@ -88,7 +88,7 @@ class SiteGlobalsBuilder:
 
     def _get_page_meta(self) -> dict[str, object] | None:
         """Automatic metadata of the current page; the renderer supplies the content description."""
-        if self.current_page is None:
+        if self.current_page is None or getattr(self.request, "website_maintenance", False):
             return None
         meta = getattr(self.request, "website_page_meta", None)
         if meta is not None and meta.get("page_id") == self.current_page.pk and meta.get("lang") == self.lang:

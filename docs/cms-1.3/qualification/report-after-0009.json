@@ -1,0 +1,280 @@
+{
+  "sites": [
+    {
+      "root_id": 11,
+      "root": "Cortex Suite",
+      "slug": "cortex-suite",
+      "application_root": false,
+      "profile_id": null,
+      "canonical_host": null,
+      "status": "transitional (no profile)",
+      "values": {
+        "site_name": "Cortex Suite",
+        "title": "Cortex Suıte",
+        "brand_name": "Cortex Suite",
+        "languages": "de,en,es,fr,ru,tr",
+        "x_default_language": "en",
+        "site_up": false
+      },
+      "problems": []
+    },
+    {
+      "root_id": 48,
+      "root": "Operanda",
+      "slug": "operanda",
+      "application_root": false,
+      "profile_id": null,
+      "canonical_host": null,
+      "status": "transitional (no profile)",
+      "values": {
+        "site_name": "Cortex Suite",
+        "title": "Cortex Suıte",
+        "brand_name": "Cortex Suite",
+        "languages": "de,en,es,fr,ru,tr",
+        "x_default_language": "en",
+        "site_up": false
+      },
+      "problems": []
+    }
+  ],
+  "pages_with_legacy_seo": [
+    {
+      "page_id": 11,
+      "title": "Cortex Suite",
+      "root_id": 11,
+      "lang": "en",
+      "legacy_values": {
+        "seo_title": "AI Worker Platform for Business Operations | Cortex Suite",
+        "meta_description": "Cortex Suite helps teams design, test, release and control AI workers for repeatable business operations with tools, knowledge, quality checks, SLA and human escalation.",
+        "meta_keywords": "AI worker platform, digital workers, business operations automation, AI workflow automation, multi-agent orchestration, controlled AI automation",
+        "og_title": "AI Worker Platform for Business Operations | Cortex Suite",
+        "og_description": "Cortex Suite App is an AI agent orchestration platform for building, running, and scaling workflows with tools, connectors, and retrieval-augmented memory in one control plane. Cortex Suite App helps teams design, deploy, and monitor AI agent workflows: orchestrate tools and manage everything from a single control plane.",
+        "og_image": "opengraph/android-icon-72x72.png"
+      },
+      "changes": {
+        "title": {
+          "before": "AI Worker Platform for Business Operations | Cortex Suite",
+          "after": "Cortex Suıte"
+        },
+        "description": {
+          "before": "Cortex Suite helps teams design, test, release and control AI workers for repeatable business operations with tools, knowledge, quality checks, SLA and human escalation.",
+          "after": "Cortex workers use business tools, follow policies, and involve people when needed. Their knowledge and experience don't disappear when a task ends."
+        },
+        "og_title": {
+          "before": "AI Worker Platform for Business Operations | Cortex Suite",
+          "after": "Cortex Suıte"
+        },
+        "og_description": {
+          "before": "Cortex Suite App is an AI agent orchestration platform for building, running, and scaling workflows with tools, connectors, and retrieval-augmented memory in one control plane. Cortex Suite App helps teams design, deploy, and monitor AI agent workflows: orchestrate tools and manage everything from a single control plane.",
+          "after": "Cortex workers use business tools, follow policies, and involve people when needed. Their knowledge and experience don't disappear when a task ends."
+        }
+      }
+    },
+    {
+      "page_id": 12,
+      "title": "Capabilities",
+      "root_id": 11,
+      "lang": "en",
+      "legacy_values": {
+        "seo_title": "What You Can Build with AI Workers | Cortex Suite",
+        "meta_description": "Explore what you can build with Cortex Suite: AI workers for document review, CRM updates, support, back-office checks, routing, escalation and controlled process execution.",
+        "meta_keywords": "AI worker capabilities, AI automation use cases, digital worker examples, business process automation, AI operations, workflow orchestration",
+        "og_title": "What You Can Build with AI Workers | Cortex Suite",
+        "og_description": "Explore what you can build with Cortex Suite: AI workers for document review, CRM updates, support, back-office checks, routing, escalation and controlled process execution."
+      },
+      "changes": {
+        "title": {
+          "before": "What You Can Build with AI Workers | Cortex Suite",
+          "after": "Capabilities | Cortex Suıte"
+        },
+        "description": {
+          "before": "Explore what you can build with Cortex Suite: AI workers for document review, CRM updates, support, back-office checks, routing, escalation and controlled process execution.",
+          "after": "Cortex Suite connects business operations with an AI-native execution and cognitive environment. It gives digital workers the context, knowledge, memory…"
+        },
+        "og_title": {
+          "before": "What You Can Build with AI Workers | Cortex Suite",
+          "after": "Capabilities"
+        },
+        "og_description": {
+          "before": "Explore what you can build with Cortex Suite: AI workers for document review, CRM updates, support, back-office checks, routing, escalation and controlled process execution.",
+          "after": "Cortex Suite connects business operations with an AI-native execution and cognitive environment. It gives digital workers the context, knowledge, memory…"
+        }
+      }
+    },
+    {
+      "page_id": 13,
+      "title": "Plans",
+      "root_id": 11,
+      "lang": "en",
+      "legacy_values": {
+        "seo_title": "Pricing for AI Workers and Digital Operations | Cortex Suite",
+        "meta_description": "Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access.",
+        "meta_keywords": "AI worker pricing, AI automation pricing, digital worker platform plans, Cortex Suite plans, AI workflow platform pricing",
+        "og_title": "Pricing for AI Workers and Digital Operations | Cortex Suite",
+        "og_description": "Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access."
+      },
+      "changes": {
+        "title": {
+          "before": "Pricing for AI Workers and Digital Operations | Cortex Suite",
+          "after": "Plans | Cortex Suıte"
+        },
+        "description": {
+          "before": "Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access.",
+          "after": "Start small, prove the first workflow, and scale when it starts paying for itself. Cortex Suite pricing combines a base subscription, included capacity…"
+        },
+        "og_title": {
+          "before": "Pricing for AI Workers and Digital Operations | Cortex Suite",
+          "after": "Plans"
+        },
+        "og_description": {
+          "before": "Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access.",
+          "after": "Start small, prove the first workflow, and scale when it starts paying for itself. Cortex Suite pricing combines a base subscription, included capacity…"
+        }
+      }
+    },
+    {
+      "page_id": 14,
+      "title": "Solution Library",
+      "root_id": 11,
+      "lang": "en",
+      "legacy_values": {
+        "seo_title": "Solutions Library for AI Workers | Cortex Suite",
+        "meta_description": "Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access.",
+        "meta_keywords": "AI worker pricing, AI automation pricing, digital worker platform plans, Cortex Suite plans, AI workflow platform pricing",
+        "og_title": "Solutions Library for AI Workers | Cortex Suite",
+        "og_description": "Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access."
+      },
+      "changes": {
+        "title": {
+          "before": "Solutions Library for AI Workers | Cortex Suite",
+          "after": "Solution Library | Cortex Suıte"
+        },
+        "description": {
+          "before": "Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access.",
+          "after": "The Solutions Library brings together starter kits, production streams, and ready workers for every stage: evaluation, implementation, and controlled…"
+        },
+        "og_title": {
+          "before": "Solutions Library for AI Workers | Cortex Suite",
+          "after": "Solution Library"
+        },
+        "og_description": {
+          "before": "Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access.",
+          "after": "The Solutions Library brings together starter kits, production streams, and ready workers for every stage: evaluation, implementation, and controlled…"
+        }
+      }
+    },
+    {
+      "page_id": 15,
+      "title": "For integrators",
+      "root_id": 11,
+      "lang": "en",
+      "legacy_values": {
+        "seo_title": "AI Automation Platform for Integrators | Cortex Suite",
+        "meta_description": "Cortex Suite helps integrators package, deliver and operate AI workers for client business processes without building the automation platform from scratch.",
+        "meta_keywords": "AI automation integrators, AI worker platform for integrators, implementation partners, digital worker delivery, AI workflow consulting",
+        "og_title": "AI Automation Platform for Integrators | Cortex Suite",
+        "og_description": "Cortex Suite helps integrators package, deliver and operate AI workers for client business processes without building the automation platform from scratch."
+      },
+      "changes": {
+        "title": {
+          "before": "AI Automation Platform for Integrators | Cortex Suite",
+          "after": "For integrators | Cortex Suıte"
+        },
+        "description": {
+          "before": "Cortex Suite helps integrators package, deliver and operate AI workers for client business processes without building the automation platform from scratch.",
+          "after": "Cortex Suite provides the platform to design, deploy, and operate digital workers for your clients. Set your own prices for consulting, integration, and…"
+        },
+        "og_title": {
+          "before": "AI Automation Platform for Integrators | Cortex Suite",
+          "after": "For integrators"
+        },
+        "og_description": {
+          "before": "Cortex Suite helps integrators package, deliver and operate AI workers for client business processes without building the automation platform from scratch.",
+          "after": "Cortex Suite provides the platform to design, deploy, and operate digital workers for your clients. Set your own prices for consulting, integration, and…"
+        }
+      }
+    },
+    {
+      "page_id": 16,
+      "title": "Docs",
+      "root_id": 11,
+      "lang": "en",
+      "legacy_values": {
+        "seo_title": "Cortex Suite Documentation for AI Worker Builders"
+      },
+      "changes": {
+        "title": {
+          "before": "Cortex Suite Documentation for AI Worker Builders",
+          "after": "Docs | Cortex Suıte"
+        },
+        "og_title": {
+          "before": "Cortex Suite Documentation for AI Worker Builders",
+          "after": "Docs"
+        }
+      }
+    },
+    {
+      "page_id": 17,
+      "title": "For investors",
+      "root_id": 11,
+      "lang": "en",
+      "legacy_values": {
+        "seo_title": "AI Worker Infrastructure for Operational Automation | Cortex Suite Investors",
+        "meta_description": "Cortex Suite builds infrastructure for controlled AI workers that automate operational execution, not just prompts, workflows or disconnected AI experiments.",
+        "meta_keywords": "AI worker infrastructure, AI operations automation, AI investment case, operational automation platform, digital worker platform, Cortex Suite investors",
+        "og_title": "AI Worker Infrastructure for Operational Automation | Cortex Suite Investors",
+        "og_description": "Cortex Suite builds infrastructure for controlled AI workers that automate operational execution, not just prompts, workflows or disconnected AI experiments."
+      },
+      "changes": {
+        "title": {
+          "before": "AI Worker Infrastructure for Operational Automation | Cortex Suite Investors",
+          "after": "For investors | Cortex Suıte"
+        },
+        "description": {
+          "before": "Cortex Suite builds infrastructure for controlled AI workers that automate operational execution, not just prompts, workflows or disconnected AI experiments.",
+          "after": "We don't sell software. We sell digital labor. If you need a familiar SaaS curve, a clean category, and a founder performing traction theatre, this page will…"
+        },
+        "og_title": {
+          "before": "AI Worker Infrastructure for Operational Automation | Cortex Suite Investors",
+          "after": "For investors"
+        },
+        "og_description": {
+          "before": "Cortex Suite builds infrastructure for controlled AI workers that automate operational execution, not just prompts, workflows or disconnected AI experiments.",
+          "after": "We don't sell software. We sell digital labor. If you need a familiar SaaS curve, a clean category, and a founder performing traction theatre, this page will…"
+        }
+      }
+    },
+    {
+      "page_id": 48,
+      "title": "Operanda",
+      "root_id": 48,
+      "lang": "en",
+      "legacy_values": {
+        "seo_title": "Operanda — Work Management, BPM & Kanban for SMEs",
+        "meta_description": "Unify org structure, business process automation, and Kanban task execution with Operanda. Available in the cloud or self-hosted for growing SMEs.",
+        "meta_keywords": "business process management, human task management, kanban, organizational design, process modeling, self hosted, sme, task management, work management, workflow automation",
+        "og_title": "Operanda — Work Management, BPM & Kanban for SMEs",
+        "og_description": "Unify org structure, business process automation, and Kanban tasks in one app. Available in the cloud or self-hosted for growing SMEs.",
+        "og_image": "opengraph/image_c3ae06a0.jpg"
+      },
+      "changes": {
+        "title": {
+          "before": "Operanda — Work Management, BPM & Kanban for SMEs",
+          "after": "Cortex Suıte"
+        },
+        "description": {
+          "before": "Unify org structure, business process automation, and Kanban task execution with Operanda. Available in the cloud or self-hosted for growing SMEs.",
+          "after": ""
+        },
+        "og_title": {
+          "before": "Operanda — Work Management, BPM & Kanban for SMEs",
+          "after": "Cortex Suıte"
+        },
+        "og_description": {
+          "before": "Unify org structure, business process automation, and Kanban tasks in one app. Available in the cloud or self-hosted for growing SMEs.",
+          "after": ""
+        }
+      }
+    }
+  ]
+}

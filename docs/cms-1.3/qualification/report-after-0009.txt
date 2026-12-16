@@ -1,0 +1,42 @@
+Sites
+- root #11 'Cortex Suite': transitional (no profile), host=-, name='Cortex Suite', languages=de,en,es,fr,ru,tr, available=False
+- root #48 'Operanda': transitional (no profile), host=-, name='Cortex Suite', languages=de,en,es,fr,ru,tr, available=False
+Pages with legacy SEO/Open Graph values (kept in the database, no longer rendered)
+- page #11 'Cortex Suite' (en): legacy seo_title, meta_description, meta_keywords, og_title, og_description, og_image
+    title: 'AI Worker Platform for Business Operations | Cortex Suite' -> 'Cortex Suıte'
+    description: 'Cortex Suite helps teams design, test, release and control AI workers for repeatable business operations with tools, knowledge, quality checks, SLA and human escalation.' -> "Cortex workers use business tools, follow policies, and involve people when needed. Their knowledge and experience don't disappear when a task ends."
+    og_title: 'AI Worker Platform for Business Operations | Cortex Suite' -> 'Cortex Suıte'
+    og_description: 'Cortex Suite App is an AI agent orchestration platform for building, running, and scaling workflows with tools, connectors, and retrieval-augmented memory in one control plane. Cortex Suite App helps teams design, deploy, and monitor AI agent workflows: orchestrate tools and manage everything from a single control plane.' -> "Cortex workers use business tools, follow policies, and involve people when needed. Their knowledge and experience don't disappear when a task ends."
+- page #12 'Capabilities' (en): legacy seo_title, meta_description, meta_keywords, og_title, og_description
+    title: 'What You Can Build with AI Workers | Cortex Suite' -> 'Capabilities | Cortex Suıte'
+    description: 'Explore what you can build with Cortex Suite: AI workers for document review, CRM updates, support, back-office checks, routing, escalation and controlled process execution.' -> 'Cortex Suite connects business operations with an AI-native execution and cognitive environment. It gives digital workers the context, knowledge, memory…'
+    og_title: 'What You Can Build with AI Workers | Cortex Suite' -> 'Capabilities'
+    og_description: 'Explore what you can build with Cortex Suite: AI workers for document review, CRM updates, support, back-office checks, routing, escalation and controlled process execution.' -> 'Cortex Suite connects business operations with an AI-native execution and cognitive environment. It gives digital workers the context, knowledge, memory…'
+- page #13 'Plans' (en): legacy seo_title, meta_description, meta_keywords, og_title, og_description
+    title: 'Pricing for AI Workers and Digital Operations | Cortex Suite' -> 'Plans | Cortex Suıte'
+    description: 'Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access.' -> 'Start small, prove the first workflow, and scale when it starts paying for itself. Cortex Suite pricing combines a base subscription, included capacity…'
+    og_title: 'Pricing for AI Workers and Digital Operations | Cortex Suite' -> 'Plans'
+    og_description: 'Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access.' -> 'Start small, prove the first workflow, and scale when it starts paying for itself. Cortex Suite pricing combines a base subscription, included capacity…'
+- page #14 'Solution Library' (en): legacy seo_title, meta_description, meta_keywords, og_title, og_description
+    title: 'Solutions Library for AI Workers | Cortex Suite' -> 'Solution Library | Cortex Suıte'
+    description: 'Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access.' -> 'The Solutions Library brings together starter kits, production streams, and ready workers for every stage: evaluation, implementation, and controlled…'
+    og_title: 'Solutions Library for AI Workers | Cortex Suite' -> 'Solution Library'
+    og_description: 'Choose a Cortex Suite plan for building, testing and running AI workers with controlled execution, usage limits, storage, releases and team access.' -> 'The Solutions Library brings together starter kits, production streams, and ready workers for every stage: evaluation, implementation, and controlled…'
+- page #15 'For integrators' (en): legacy seo_title, meta_description, meta_keywords, og_title, og_description
+    title: 'AI Automation Platform for Integrators | Cortex Suite' -> 'For integrators | Cortex Suıte'
+    description: 'Cortex Suite helps integrators package, deliver and operate AI workers for client business processes without building the automation platform from scratch.' -> 'Cortex Suite provides the platform to design, deploy, and operate digital workers for your clients. Set your own prices for consulting, integration, and…'
+    og_title: 'AI Automation Platform for Integrators | Cortex Suite' -> 'For integrators'
+    og_description: 'Cortex Suite helps integrators package, deliver and operate AI workers for client business processes without building the automation platform from scratch.' -> 'Cortex Suite provides the platform to design, deploy, and operate digital workers for your clients. Set your own prices for consulting, integration, and…'
+- page #16 'Docs' (en): legacy seo_title
+    title: 'Cortex Suite Documentation for AI Worker Builders' -> 'Docs | Cortex Suıte'
+    og_title: 'Cortex Suite Documentation for AI Worker Builders' -> 'Docs'
+- page #17 'For investors' (en): legacy seo_title, meta_description, meta_keywords, og_title, og_description
+    title: 'AI Worker Infrastructure for Operational Automation | Cortex Suite Investors' -> 'For investors | Cortex Suıte'
+    description: 'Cortex Suite builds infrastructure for controlled AI workers that automate operational execution, not just prompts, workflows or disconnected AI experiments.' -> "We don't sell software. We sell digital labor. If you need a familiar SaaS curve, a clean category, and a founder performing traction theatre, this page will…"
+    og_title: 'AI Worker Infrastructure for Operational Automation | Cortex Suite Investors' -> 'For investors'
+    og_description: 'Cortex Suite builds infrastructure for controlled AI workers that automate operational execution, not just prompts, workflows or disconnected AI experiments.' -> "We don't sell software. We sell digital labor. If you need a familiar SaaS curve, a clean category, and a founder performing traction theatre, this page will…"
+- page #48 'Operanda' (en): legacy seo_title, meta_description, meta_keywords, og_title, og_description, og_image
+    title: 'Operanda — Work Management, BPM & Kanban for SMEs' -> 'Cortex Suıte'
+    description: 'Unify org structure, business process automation, and Kanban task execution with Operanda. Available in the cloud or self-hosted for growing SMEs.' -> ''
+    og_title: 'Operanda — Work Management, BPM & Kanban for SMEs' -> 'Cortex Suıte'
+    og_description: 'Unify org structure, business process automation, and Kanban tasks in one app. Available in the cloud or self-hosted for growing SMEs.' -> ''
