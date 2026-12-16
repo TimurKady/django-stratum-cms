@@ -60,7 +60,8 @@ def snapshot(source, lang):
                     locations.append(loc)
     # Dictionary translations can also be used by dynamic title/SEO/menu rendering.
     for page in WebPage.objects.all():
-        for field in ("title", "meta_description", "meta_keywords", "og_title", "og_description"):
+        # Legacy page SEO/OG columns are no longer rendered (#5); only the title is.
+        for field in ("title",):
             value = getattr(page, field) or ""
             if value.strip() == source:
                 uses.append({"page_id": page.pk, "page": page.title, "object": "Page", "field": field, "localized": False})

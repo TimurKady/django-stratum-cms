@@ -105,15 +105,17 @@ the source models, rewrite model labels `website.*` → `cms.*`, `loaddata` into
 migrated with `cms.0001`, then `sqlsequencereset cms translator`. A project that keeps its
 existing tables renames them `website_*` → `cms_*` and records `cms.0001` with
 `migrate cms 0001 --fake`.
-# CMS 1.2 multisite
+# Sites (1.3)
 
-Optional root-level `SiteProfile` records provide independent public light/dark
-themes, branding, languages, availability and one canonical domain per tree.
-Profiles also work without a domain. The editor's **Sites** entry uses the existing
-admin permissions; Administration appearance and Translator remain global.
+Each public site is a root page with its own `SiteProfile`: name, title, languages,
+availability, maintenance message, light/dark themes, branding, default description,
+Open Graph image and optionally one canonical domain. Profile values are the site's
+own; there is no inheritance from the CMS-wide Settings, which keep only CMS-wide
+configuration (Administration appearance, Translator). Page titles, descriptions,
+canonical and Open Graph tags are generated automatically (`page_meta`).
 
-See [configuration](docs/CONFIGURATION.md#multisite-12),
-[editor operations](docs/EDITOR_GUIDE.md#sites-and-root-appearance-12),
-[upgrade/rollback](docs/UPGRADE.md#upgrading-to-120) and the
+See [configuration](docs/CONFIGURATION.md#sites-13),
+[editor operations](docs/EDITOR_GUIDE.md#sites-13),
+[upgrade/rollback](docs/UPGRADE.md#upgrading-to-130) and the
 [local dual-host example](demo/README.md#dual-host-example).
 This is a shared trusted-administrator CMS, not tenant isolation.

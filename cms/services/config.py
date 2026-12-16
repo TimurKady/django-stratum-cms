@@ -56,7 +56,13 @@ class SiteConfigurationService:
         }
 
     def get_seo_config(self, config: SiteConfiguration) -> dict[str, str]:
-        """Return normalized SEO configuration values from site metadata."""
+        """Return normalized SEO values: the site's own values, or legacy singleton metadata."""
+        if hasattr(config, "x_default_language"):
+            return {
+                "brand_name": config.brand_name or config.site_name or default_brand_name(),
+                "default_description": config.default_description or "",
+                "x_default_language": self._normalize_language_code(config.x_default_language, default="en"),
+            }
         metadata = config.metadata if isinstance(config.metadata, Mapping) else {}
         seo_metadata = metadata.get("seo", {})
         if not isinstance(seo_metadata, Mapping):

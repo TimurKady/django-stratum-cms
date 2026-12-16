@@ -67,7 +67,7 @@ def reference_records():
               BlockItem: ("image", "title", "subtitle", "text", "text_html", "link", "link_text"), SiteConfiguration: ("metadata",),
               PageBlockI18n: ("title", "subtitle", "text", "data_json"), BlockItemI18n: ("title", "subtitle", "text", "text_html", "link_text")}
     from cms.models import BlockTemplate
-    fields[SiteProfile] = ("logo", "favicon")
+    fields[SiteProfile] = ("logo", "favicon", "og_image")
     fields[BlockTemplate] = ("html_source", "css_source", "sample_data", "field_schema")
     records = []
     for model, names in fields.items():

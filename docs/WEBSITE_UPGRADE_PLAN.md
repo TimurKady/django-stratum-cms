@@ -1,5 +1,7 @@
 # Website upgrade to CMS 1.2.0
 
+Superseded for CMS 1.3.0 by [cms-1.3/WEBSITE_UPGRADE_PLAN.md](cms-1.3/WEBSITE_UPGRADE_PLAN.md).
+
 Status: plan only, 2026-12-16. Production, DNS, proxy configuration and the
 Website checkout have not been changed. Deployment requires a separate OWNER GO.
 

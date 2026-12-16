@@ -105,7 +105,7 @@ class WebsiteSignalOrchestrator:
         from .services.branding import remove_unused_branding
         paths = getattr(instance, "_replaced_branding_files", [])
         if kwargs.get("signal") is post_delete:
-            paths = [instance.logo, instance.favicon]
+            paths = [instance.logo, instance.favicon, instance.og_image]
         transaction.on_commit(lambda: remove_unused_branding(paths))
 
     def handle_webpage_save(self, sender, instance: WebPage, **kwargs) -> None:
@@ -192,12 +192,16 @@ class WebsiteSignalOrchestrator:
     def handle_theme_save(self, sender, instance, **kwargs) -> None:
         """Invalidate site title cache when a theme is saved."""
         cache.delete(SiteGlobalsBuilder.cache_key)
+        from cms.services.site_context import ADMIN_THEME_TITLE_KEY
+        cache.delete(ADMIN_THEME_TITLE_KEY)
         transaction.on_commit(self.site_configuration_cache_orchestrator.invalidate_page_cache_entries)
         transaction.on_commit(MenuCacheKeyManager.bump_revision)
 
     def handle_theme_delete(self, sender, instance, **kwargs) -> None:
         """Invalidate site title cache when a theme is deleted."""
         cache.delete(SiteGlobalsBuilder.cache_key)
+        from cms.services.site_context import ADMIN_THEME_TITLE_KEY
+        cache.delete(ADMIN_THEME_TITLE_KEY)
         transaction.on_commit(self.site_configuration_cache_orchestrator.invalidate_page_cache_entries)
         transaction.on_commit(MenuCacheKeyManager.bump_revision)
 

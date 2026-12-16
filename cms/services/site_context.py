@@ -24,6 +24,8 @@ def freeze(value):
 
 @dataclass(frozen=True)
 class EffectiveConfig:
+    """Public values of one site. ``legacy``: a root without a profile (transitional)."""
+
     site_name: str
     light_theme: str | None
     dark_theme: str | None
@@ -31,6 +33,15 @@ class EffectiveConfig:
     languages: str
     metadata: object
     overrides: frozenset[str] = frozenset()
+    title: str = ""
+    brand_name: str = ""
+    default_description: str = ""
+    x_default_language: str = "en"
+    logo: str = ""
+    favicon: str | None = None
+    maintenance_message: str = ""
+    og_image: str = ""
+    legacy: bool = False
 
 
 @dataclass(frozen=True)
@@ -47,47 +58,93 @@ class SiteContext:
         return f"https://{self.canonical_host}" if self.canonical_host else None
 
 
+def admin_theme_title():
+    """1.2.1 fallback title of django-admin-interface, cached like the former site title."""
+    from django.apps import apps
+    from django.core.cache import cache
+    if not apps.is_installed("admin_interface"):
+        return None
+    value = cache.get(ADMIN_THEME_TITLE_KEY)
+    if value is None:
+        try:
+            from admin_interface.models import Theme
+            theme = Theme.objects.filter(active=True).first()
+        except Exception:
+            theme = None
+        value = ((theme.title or "").strip() or (theme.name or "").strip()) if theme else ""
+        cache.set(ADMIN_THEME_TITLE_KEY, value, 120)
+    return value or None
+
+
+ADMIN_THEME_TITLE_KEY = "cms:legacy-admin-theme-title"
+
+
+def legacy_values(global_config, profile=None):
+    from cms.conf import default_brand_name, default_site_title
+    from cms.services import legacy_site
+    from cms.themes import BootswatchThemeCatalog
+    return legacy_site.materialize(
+        legacy_site.global_values(global_config),
+        legacy_site.profile_values(profile) if profile is not None else None,
+        allowed_themes=BootswatchThemeCatalog.get_theme_slugs(), default_site_title=default_site_title(),
+        default_brand_name=default_brand_name(), admin_theme_title=admin_theme_title)
+
+
+def profile_config(profile):
+    """A profile's own values; empty columns mean CMS defaults, never the singleton."""
+    from cms.services.legacy_site import parse_languages
+    languages = parse_languages(profile.languages)
+    x_default = (profile.x_default_language or "").lower()
+    values = {
+        "site_name": profile.site_name or "", "title": profile.title or "",
+        "brand_name": profile.brand_name or "", "default_description": profile.default_description or "",
+        "languages": ",".join(languages), "x_default_language": x_default if x_default in languages else languages[0],
+        "light_theme": profile.light_theme or "b", "dark_theme": profile.dark_theme or "darkly",
+        "site_up": bool(profile.site_up), "logo": profile.logo or "", "favicon": profile.favicon,
+        "maintenance_message": profile.maintenance_message or "", "og_image": profile.og_image or "",
+    }
+    return values
+
+
+def compatibility_metadata(values, base=None):
+    """The 1.2.1 metadata shape for host code that still reads ``config.metadata``."""
+    metadata = deepcopy(base or {})
+    public = metadata.setdefault("branding", {}).setdefault("public_website", {})
+    public.update(title=values["title"], logo=values["logo"], use_site_name=False)
+    if values["favicon"] is None:
+        public.pop("favicon", None)
+    else:
+        public["favicon"] = values["favicon"]
+    metadata["seo"] = {name: values[name] for name in ("brand_name", "default_description", "x_default_language")}
+    metadata["maintenance_message"] = values["maintenance_message"]
+    return metadata
+
+
 def context_for_page(page=None, *, root_id=None, global_config=None, profile=...):
     root = None
     if page is not None:
         root = page_access_chain(page)[-1]
         root_id = root.pk
-    if global_config is None:
-        global_config = SiteConfiguration.objects.filter(pk=1).first() or SiteConfiguration.get_solo()
     if profile is ...:
         profile = SiteProfile.objects.select_related("root").filter(root_id=root_id).first() if root_id else None
     if root is None and root_id is not None:
         root = profile.root if profile else WebPage.objects.get(pk=root_id)
-    metadata = deepcopy(global_config.metadata or {})
-    values = {name: getattr(global_config, name) for name in ("site_name", "light_theme", "dark_theme", "site_up", "languages")}
-    if profile:
-        for name in values:
-            value = getattr(profile, name)
-            if value is not None and (name in {"site_name", "site_up"} or value != ""):
-                values[name] = value
-        public = metadata.setdefault("branding", {}).setdefault("public_website", {})
-        for name in ("title", "logo", "favicon"):
-            value = getattr(profile, name)
-            if value is not None:
-                public[name] = value
-        if profile.site_name is not None:
-            public["use_site_name"] = True
-        if profile.title is not None:
-            public["use_site_name"] = False
-        seo = metadata.setdefault("seo", {})
-        for name in ("brand_name", "default_description", "x_default_language"):
-            value = getattr(profile, name)
-            if value is not None and (name != "x_default_language" or value):
-                seo[name] = value
-    from cms.services.langs import LanguageResolver
-    langs = tuple(LanguageResolver().parse_language_csv(values["languages"]))
-    if profile and metadata.get("seo", {}).get("x_default_language", "en") not in langs:
-        metadata.setdefault("seo", {})["x_default_language"] = langs[0]
+    if profile is not None:
+        values = profile_config(profile)
+        metadata = compatibility_metadata(values)
+    else:
+        # Transitional: a root without its own profile renders exactly as in 1.2.1.
+        if global_config is None:
+            global_config = SiteConfiguration.objects.filter(pk=1).first() or SiteConfiguration.get_solo()
+        values = legacy_values(global_config)
+        values["og_image"] = ""
+        metadata = compatibility_metadata(values, global_config.metadata if isinstance(global_config.metadata, dict) else None)
+    langs = tuple(values["languages"].split(","))
     host = profile.canonical_host if profile else None
-    serialized = json.dumps([root_id, host, values, metadata, str(profile.revision) if profile else None], sort_keys=True, default=str)
+    serialized = json.dumps([root_id, host, values, str(profile.revision) if profile else None], sort_keys=True, default=str)
     revision = sha256(serialized.encode()).hexdigest()[:24]
-    overrides = frozenset(name for name in ("site_name", "title", "logo", "favicon", "brand_name", "default_description") if profile and getattr(profile, name) is not None)
-    return SiteContext(root_id, host, EffectiveConfig(**values, metadata=freeze(metadata), overrides=overrides), revision, langs, root.slug if root else None)
+    config = EffectiveConfig(metadata=freeze(metadata), legacy=profile is None, **values)
+    return SiteContext(root_id, host, config, revision, langs, root.slug if root else None)
 
 
 def request_binding(request):
@@ -101,7 +158,9 @@ def request_binding(request):
     profile = profiles.filter(canonical_host=host).first()
     if not profile and profiles.exists() and host != normalize_hostname(getattr(settings, "CMS_LEGACY_HOST", None)):
         raise Http404("Unknown public CMS host")
-    config = SiteConfiguration.objects.filter(pk=1).first() or SiteConfiguration.get_solo()
+    config = None
+    if profile is None:
+        config = SiteConfiguration.objects.filter(pk=1).first() or SiteConfiguration.get_solo()
     request._cms_global_config = config
     site = context_for_page(root_id=profile.root_id if profile else None, global_config=config, profile=profile)
     request._cms_host_binding = (host, site)

@@ -29,15 +29,28 @@ class LanguageResolver:
         return list(self.fallback_languages)
 
     def get_active_languages(self, page=None) -> list[str]:
-        """Read singleton site configuration and return active language codes."""
+        """Languages of the page's site, or CMS-wide languages without a page."""
         from cms.models import SiteConfiguration
 
         if page is not None:
             from cms.services.site_context import context_for_page
             return list(context_for_page(page).languages)
 
-        language_csv = SiteConfiguration.get_solo().languages
-        return self.parse_language_csv(language_csv)
+        return self.get_cms_languages()
+
+    def get_cms_languages(self) -> list[str]:
+        """CMS-wide languages: the union of all site profiles' languages (#5).
+
+        No separate global setting exists. Roots without a profile (legacy, until
+        their transition is completed) contribute the languages they still use.
+        """
+        from cms.models import SiteConfiguration, SiteProfile, WebPage
+        codes = set()
+        for csv in SiteProfile.objects.values_list("languages", flat=True):
+            codes.update(self.parse_language_csv(csv))
+        if not codes or WebPage.objects.filter(parent__isnull=True, site_profile__isnull=True).exists():
+            codes.update(self.parse_language_csv(SiteConfiguration.get_solo().languages))
+        return sorted(codes)
 
     def _normalize_fallback_languages(self, fallback_languages: list[str] | tuple[str, ...]) -> tuple[str, ...]:
         normalized_languages = self._extract_languages(",".join(fallback_languages))

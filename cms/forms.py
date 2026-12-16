@@ -31,17 +31,12 @@ class WebPageForm(TreeNodeForm):
             "title",
             "parent",
             "slug",
-            "meta_description",
-            "meta_keywords",
             "template",
             "assets",
             "published",
             "redirect_to",
             "visibility",
             "allowed_groups",
-            "og_title",
-            "og_description",
-            "og_image",
         )
         widgets = {
             "assets": FlatJsonWidget,

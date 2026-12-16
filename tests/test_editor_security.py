@@ -74,41 +74,63 @@ def test_read_only_permission_and_csrf_are_enforced():
     assert SiteConfiguration.objects.get(pk=1).site_name == "Fixture"
 
 
-def test_appearance_does_not_overwrite_settings_or_metadata():
-    client = staff("change_siteconfiguration")
-    assert client.post("/admin/appearance/", {"light_theme": "b", "dark_theme": "darkly"}).status_code == 302
-    legacy = SiteConfiguration.objects.get(pk=1)
-    assert legacy.site_name == "Fixture"
-    assert not legacy.metadata["branding"]["public_website"].get("use_site_name")
-    response = client.post("/admin/appearance/", {"light_theme": "b", "dark_theme": "darkly", "site_up": "on", "site_name": "Injected"})
-    assert response.status_code == 302
-    config = SiteConfiguration.objects.get(pk=1)
-    assert (config.light_theme, config.dark_theme) == ("b", "darkly")
-    assert config.site_name == "Injected" and not config.site_up
-    assert config.metadata["host"] == {"retained": 17}
-    assert config.metadata["seo"] == {"custom": "keep", "brand_name": "Before"}
+PUBLIC_POST = {"site_name": "Injected", "languages": "en,de", "site_up": "on", "confirm_availability": "on",
+               "light_theme": "cerulean", "dark_theme": "slate", "brand_name": "After", "default_description": "Injected",
+               "x_default_language": "de"}
 
 
-def test_settings_preserve_host_keys_and_require_availability_confirmation():
-    client = staff("change_siteconfiguration")
-    data = {"site_name": "Updated", "languages": "en,de", "brand_name": "After", "site_up": "on", "light_theme": "cerulean"}
-    assert client.post("/admin/settings/", data).status_code == 200
-    assert not SiteConfiguration.objects.get(pk=1).site_up
-    data["confirm_availability"] = "on"
-    assert client.post("/admin/settings/", data).status_code == 302
+def public_state():
     config = SiteConfiguration.objects.get(pk=1)
-    assert config.site_up and config.site_name == "Updated"
-    assert config.light_theme is None
+    return (config.site_name, config.languages, config.site_up, config.light_theme, config.dark_theme, config.metadata.get("seo"),
+            (config.metadata.get("branding") or {}).get("public_website"))
+
+
+def test_appearance_edits_only_administration_and_keeps_metadata():
+    """#5: Appearance is the administration interface only; public site values are not reachable."""
+    client = staff("change_siteconfiguration")
+    before = public_state()
+    assert client.post("/admin/appearance/", {**PUBLIC_POST, "administration_title": "Back office", "palette": "graphite-slate"}).status_code == 302
+    config = SiteConfiguration.objects.get(pk=1)
+    assert public_state() == before
+    assert config.metadata["branding"]["administration"] == {"title": "Back office", "palette": "graphite-slate"}
     assert config.metadata["host"] == {"retained": 17}
-    assert config.metadata["seo"] == {"custom": "keep", "brand_name": "After"}
     assert LogEntry.objects.filter(object_id="1", action_flag=2).exists()
+    assert b"Website logo" not in client.get("/admin/appearance/").content
+
+
+def test_settings_do_not_edit_public_site_properties():
+    """#5: no duplicate of a site's name, languages, availability or SEO in global Settings."""
+    client = staff("change_siteconfiguration")
+    before = public_state()
+    client.post("/admin/settings/", PUBLIC_POST)
+    assert public_state() == before and not SiteConfiguration.objects.get(pk=1).site_up
+    content = client.get("/admin/settings/").content
+    assert b'name="site_name"' not in content and b'name="site_up"' not in content and b'name="brand_name"' not in content
 
 
 def test_malformed_existing_metadata_is_not_silently_erased():
     SiteConfiguration.objects.filter(pk=1).update(metadata={"seo": "host-owned legacy value"})
     client = staff("change_siteconfiguration")
-    assert client.post("/admin/settings/", {"site_name": "Fixture", "languages": "en"}).status_code == 200
+    client.post("/admin/settings/", {"site_name": "Fixture", "languages": "en"})
     assert SiteConfiguration.objects.get(pk=1).metadata == {"seo": "host-owned legacy value"}
+
+
+def test_advanced_json_cannot_edit_legacy_public_values():
+    """#5: the raw metadata editor is no back door to deprecated public site settings."""
+    import json
+    client = translator_admin()
+    url = "/admin/cms/siteconfiguration/1/change/"
+    metadata = {"host": {"retained": 17}, "seo": {"custom": "keep", "brand_name": "Back door"}}
+    response = client.post(url, {"metadata": json.dumps(metadata)})
+    assert response.status_code == 200 and SiteConfiguration.objects.get(pk=1).metadata["seo"]["brand_name"] == "Before"
+    for key, value in (("branding", {"public_website": {"title": "Back door"}}), ("maintenance_message", "x")):
+        client.post(url, {"metadata": json.dumps({**SiteConfiguration.objects.get(pk=1).metadata, key: value})})
+    assert public_state()[5:] == ({"custom": "keep", "brand_name": "Before"}, None)
+    assert "maintenance_message" not in SiteConfiguration.objects.get(pk=1).metadata
+    allowed = {**SiteConfiguration.objects.get(pk=1).metadata, "host": {"retained": 18}}
+    assert client.post(url, {"metadata": json.dumps(allowed), "site_name": "Injected"}).status_code == 302
+    config = SiteConfiguration.objects.get(pk=1)
+    assert config.metadata["host"] == {"retained": 18} and config.site_name == "Fixture"
 
 
 def translator_admin():

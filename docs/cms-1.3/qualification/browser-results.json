@@ -1,0 +1,124 @@
+{
+  "report": [
+    {
+      "navigation": []
+    },
+    {
+      "shot": "01-overview",
+      "url": "/admin/"
+    },
+    {
+      "sitesWarning": []
+    },
+    {
+      "shot": "02-sites-transitional",
+      "url": "/admin/cms/siteprofile/"
+    },
+    {
+      "shot": "03-site-add",
+      "url": "/admin/cms/siteprofile/add/"
+    },
+    {
+      "newSite": "/admin/cms/siteprofile/1/change/",
+      "title": "Qualification Site",
+      "brand": "Qualification Site"
+    },
+    {
+      "prefillCortexSuite": {
+        "site_name": "Cortex Suite",
+        "title": "Cortex Suıte",
+        "brand_name": "Cortex Suite",
+        "languages": "de,en,es,fr,ru,tr",
+        "x_default_language": "en",
+        "site_up": false,
+        "default_description": "Cortex Suite helps teams design, test, release and control AI workers for repeatable business operations with tools, knowledge, quality checks, SLA and human escalation."
+      }
+    },
+    {
+      "shot": "04-site-transition-prefilled",
+      "url": "/admin/cms/siteprofile/add/?root=11"
+    },
+    {
+      "cortexProfile": "/admin/cms/siteprofile/2/change/?root=11",
+      "siteUpAfterSave": false
+    },
+    {
+      "shot": "05-profile-general",
+      "url": "/admin/cms/siteprofile/2/change/?root=11"
+    },
+    {
+      "shot": "06-profile-appearance",
+      "url": "/admin/cms/siteprofile/2/change/?root=11"
+    },
+    {
+      "shot": "07-profile-seo",
+      "url": "/admin/cms/siteprofile/2/change/?root=11"
+    },
+    {
+      "shot": "08-profile-open-graph",
+      "url": "/admin/cms/siteprofile/2/change/?root=11"
+    },
+    {
+      "shot": "09-sites-after",
+      "url": "/admin/cms/siteprofile/"
+    },
+    {
+      "shot": "10-settings",
+      "url": "/admin/settings/"
+    },
+    {
+      "shot": "11-appearance",
+      "url": "/admin/appearance/"
+    },
+    {
+      "editor": "12-root-editor",
+      "page": 11,
+      "tabs": [
+        "Content",
+        "Access",
+        "Site Profile",
+        "Advanced"
+      ],
+      "seoFields": 0
+    },
+    {
+      "shot": "12-root-editor",
+      "url": "/admin/cms/webpage/11/change/"
+    },
+    {
+      "editor": "13-child-editor",
+      "page": 12,
+      "tabs": [
+        "Content",
+        "Access",
+        "Advanced"
+      ],
+      "seoFields": 0
+    },
+    {
+      "shot": "13-child-editor",
+      "url": "/admin/cms/webpage/12/change/"
+    },
+    {
+      "visitorStatus": 503
+    }
+  ],
+  "failures": [
+    "console http://localhost:18081/admin/ Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/siteprofile/ Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/siteprofile/add/ Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/siteprofile/1/change/ Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/siteprofile/add/?root=11 Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/siteprofile/2/change/?root=11 Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/siteprofile/2/change/?root=11 Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/siteprofile/2/change/?root=11 Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/siteprofile/2/change/?root=11 Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/siteprofile/2/change/?root=11 Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/siteprofile/ Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/settings/ Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/appearance/ Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/appearance/ Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/webpage/11/change/ Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console http://localhost:18081/admin/cms/webpage/12/change/ Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

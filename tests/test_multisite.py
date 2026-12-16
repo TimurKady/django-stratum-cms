@@ -45,7 +45,8 @@ def sites(database):
             child = WebPage.objects.create(title=f"ABOUT-{label}", slug="about", parent=root)
             WebPage.objects.create(title=f"ONLY-{label}", slug=f"only-{label}", parent=root)
             WebPagePlacement.objects.create(page=child, area=Area.NAV)
-            profile = SiteProfile.objects.create(root=root, canonical_host=f"{label}.test", title=f"BRAND-{label}",
+            profile = SiteProfile.objects.create(root=root, canonical_host=f"{label}.test", site_name=f"SITE-{label}",
+                title=f"BRAND-{label}", brand_name=f"SITE-{label}", site_up=True, x_default_language="en",
                 light_theme=light, dark_theme=dark, languages=langs, logo=f"cms/branding/{label}.png", favicon=f"cms/branding/{label}.ico")
             data[label] = (root, child, profile)
         data["legacy"] = WebPage.objects.create(title="LEGACY")
@@ -96,7 +97,7 @@ def test_worker_and_http_effective_context(sites):
         assert public_url(child, "en", absolute=True) == f"https://{label}.test/en/about/"
         assert child.get_absolute_url() == f"/internal-{label}/about/"
         with pytest.raises(TypeError):
-            context_for_page(child).config.metadata["unknown"]["keep"] = False
+            context_for_page(child).config.metadata["seo"]["brand_name"] = "changed"
 
 
 def test_config_revisions_rollback_and_stale_render(sites):
@@ -151,22 +152,30 @@ def test_profile_validation_and_root_guard(sites):
         SiteProfile.objects.create(root=child)
 
 
-def test_unbound_theme_and_global_rollback(sites):
+def test_unbound_profile_is_independent_of_global_singleton(sites):
     root = sites["legacy"]
-    profile = SiteProfile.objects.create(root=root, title="UNBOUND", light_theme="b", dark_theme="cyborg")
-    response = get("/en/", "legacy.test")
-    assert response.status_code == 200 and b"UNBOUND" in response.content
-    assert b"BRAND-a" in get().content
+    legacy_old = context_for_page(root).revision
     config = SiteConfiguration.get_solo()
-    old = context_for_page(root).revision
     with pytest.raises(RuntimeError):
         with transaction.atomic():
             config.dark_theme = "slate"
             config.save()
             raise RuntimeError
-    assert context_for_page(root).revision == old
+    assert context_for_page(root).revision == legacy_old
+    SiteProfile.objects.create(root=root, site_name="UNBOUND", title="UNBOUND", site_up=True, languages="en,ru",
+                               x_default_language="en", light_theme="b", dark_theme="cyborg")
+    response = get("/en/", "legacy.test")
+    assert response.status_code == 200 and b"UNBOUND" in response.content and b"GLOBAL" not in response.content
+    assert b"BRAND-a" in get().content
+    # #5: own values only; the singleton no longer reaches a site that has a profile.
+    old = context_for_page(root).revision
     config.refresh_from_db()
-    assert SiteConfiguration.get_solo().dark_theme == config.dark_theme
+    config.dark_theme, config.site_up, config.languages = "slate", False, "tr"
+    config.metadata = {"branding": {"public_website": {"title": "GLOBAL-2"}}, "seo": {"brand_name": "GLOBAL-2"}}
+    config.save()
+    site = context_for_page(root)
+    assert site.revision == old and site.config.dark_theme == "cyborg" and site.config.site_up and site.languages == ("en", "ru")
+    assert get("/en/", "legacy.test").status_code == 200 and b"GLOBAL-2" not in get("/en/", "legacy.test").content
 
 
 def test_maintenance_and_seo_scope(sites):
@@ -327,14 +336,27 @@ def test_shared_branding_survives_replacement_and_delete(sites, tmp_path):
         assert not default_storage.exists(path)
 
 
+def profile_data(profile, **changes):
+    data = {"root": profile.root_id, "canonical_host": profile.canonical_host or "", "site_name": profile.site_name,
+            "title": profile.title, "brand_name": profile.brand_name, "languages": profile.languages,
+            "x_default_language": profile.x_default_language, "light_theme": profile.light_theme,
+            "dark_theme": profile.dark_theme, "logo_mode": "custom" if profile.logo else "none",
+            "favicon_mode": "default" if profile.favicon is None else "custom" if profile.favicon else "none",
+            "og_image_mode": "custom" if profile.og_image else "none", "default_description": profile.default_description or ""}
+    if profile.site_up:
+        data["site_up"] = "on"
+    data.update(changes)
+    return data
+
+
 def test_profile_form_permissions_and_explicit_empty(sites):
     from cms.siteprofile_form import SiteProfileForm
     profile = sites["a"][2]
-    form = SiteProfileForm(data={"root": profile.root_id, "canonical_host": "a.test", "site_up": "unknown",
-        "logo_mode": "inherit", "favicon_mode": "hide", "override_title": "on", "title": ""}, instance=profile)
+    form = SiteProfileForm(data=profile_data(profile, favicon_mode="none", logo_mode="none"), instance=profile)
     assert form.is_valid(), form.errors
     form.save()
-    assert profile.title == "" and profile.site_name is None and profile.favicon == ""
+    profile.refresh_from_db()
+    assert profile.favicon == "" and profile.logo == "" and profile.site_name == "SITE-a"
     html = get().content.decode()
     assert "GLOBAL" not in html and 'rel="icon"' not in html
     user = get_user_model().objects.create_user("editor", is_staff=True)
@@ -371,7 +393,8 @@ def test_cookie_runtime_menu_context_queries_do_not_grow_with_menu_size(sites):
         sql = [query["sql"] for query in queries.captured_queries]
         counts.append((sum('FROM "cms_siteconfiguration"' in q for q in sql),
                        sum('FROM "cms_siteprofile"' in q for q in sql)))
-    assert counts == [(1, 1), (1, 1)]
+    # #5: a site with a profile never reads the singleton.
+    assert counts == [(0, 1), (0, 1)]
 
 
 def test_menu_context_reuse_keeps_forced_root_identity(sites):
