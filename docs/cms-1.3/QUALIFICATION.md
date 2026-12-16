@@ -1,7 +1,10 @@
 # CMS 1.3.0 — qualification on Website data (issue #5)
 
 OWNER: GO FOR QUALIFICATION. Local only: no merge, GitHub Actions, release, Website
-change or deployment. Evidence: [qualification/](qualification/). Local acceptance of
+change or deployment.
+
+**Result: PASS, accepted by OWNER on 2026-12-17 (GO FOR RELEASE).** OWNER decisions on
+the open items are recorded [at the end](#owner-decisions-2026-12-17). Evidence: [qualification/](qualification/). Local acceptance of
 gates 2–4: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 ## Stand
@@ -90,8 +93,8 @@ cookie bypass 25 SQL on both.
   Without it, the profile's Open Graph image and site name do not reach Website pages.
 * **W2** `base.html`: read `page_meta.*` directly instead of the compatibility attributes
   of `page`. Optional: the compatibility path works and is covered by a CMS test.
-* **W3** Launch runbook (`OPERATIONS.md`, `DEPLOYMENT.md`: "`SiteConfiguration.site_up` is
-  the maintenance flag"):
+* **W3** Launch documentation (`docs/DEPLOYMENT.md`: "`SiteConfiguration.site_up` is
+  the maintenance flag"; `docs/WEBSITE.md`):
   * availability, the maintenance message and the domain move to Sites;
   * create the two profiles (Cortex Suite prefilled from the legacy values, Operanda),
     fix C2, set `canonical_host` (P1).
@@ -230,3 +233,16 @@ uses UTF-8.
 * JSON-LD (K7) is a separate task.
 * The staging/production qualification of the Website upgrade path is part of the
   Website task.
+
+## OWNER decisions (2026-12-17)
+
+| Item | Decision |
+|---|---|
+| C1 Operanda | Not a CMS defect. Its own profile is created after the Website upgrade. |
+| C2 `Cortex Suıte` | Ignored here; OWNER corrects the title. |
+| P1 canonical | Fixed when the domain profiles are configured. Does not block the CMS release. |
+| W1–W6 | A separate Website upgrade task: [WEBSITE_UPGRADE_PLAN.md](WEBSITE_UPGRADE_PLAN.md). |
+| JSON-LD (K7) | A separate task, outside 1.3.0. |
+
+Release of CMS 1.3.0 approved. STOP stays in force for paid GitHub Actions, Website
+changes, deployment on TR-1, activation of domain profiles and the Profpark migration.
