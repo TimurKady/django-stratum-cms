@@ -1,6 +1,6 @@
 # CMS editor guide
 
-The admin home links to Pages, Blocks, Translations, Menus, Media, Block Designer, Appearance and Settings. Available actions depend on Django permissions. Save a published page or block to apply its changes to the website; there is no draft or approval workflow. Preview shows saved page content. The page editor includes buttons and drag handles to reorder blocks and items.
+The admin home links to Sites, Pages, Blocks, Translations, Menus, Media, Block Designer, Appearance and Settings. **Sites** configures each public site, **Pages** its structure and content, **Appearance** only this administration interface and **Settings** CMS-wide system settings. Available actions depend on Django permissions. Save a published page or block to apply its changes to the website; there is no draft or approval workflow. Preview shows saved page content. The page editor includes buttons and drag handles to reorder blocks and items.
 
 ## Media
 
@@ -14,20 +14,31 @@ Definitions live in the database, while media lives in Django storage. Both need
 
 ## Translations
 
-Translations lists block and item counts by page and language. **Missing** means no localized row, **unknown** means one exists without a verified source fingerprint, **stale** means its source has changed, and **current** means the stored source fingerprint matches. A completed job alone does not prove freshness. Page titles, SEO and menu labels use the shared dictionary separately. Mock mode is labelled as test mode.
+Translations lists block and item counts by page and language. **Missing** means no localized row, **unknown** means one exists without a verified source fingerprint, **stale** means its source has changed, and **current** means the stored source fingerprint matches. A completed job alone does not prove freshness. Page titles and menu labels use the shared dictionary separately; page descriptions come from translated block content. Mock mode is labelled as test mode.
 
 Queue translation / retry creates a job for a page and language through the existing task dispatcher; an asynchronous worker must be configured and automatic translation enabled. Inspect recorded status in System. A superuser can open Correct a translation, enter the exact source phrase, language and correction, and review its known CMS uses before applying. This changes the dictionary for that phrase across the site. Existing materialized uses are updated; missing rows require a job. CMS advances all its page cache revisions because the same dictionary phrase can appear in shared menus or host templates; it does not clear the host cache. The review expires and must be repeated if source, usage or dictionary changes. Replacing an already approved value requires the explicit checkbox and a new review.
 
 ## Advanced JSON
 
-JSON editing uses Ace with JSON highlighting, formatting and syntax feedback, including Site Configuration → Advanced → Additional data. Save still uses Django's server validation. Preserve configuration keys you do not own; Appearance and Settings retain unknown keys when saving their own values.
-## Sites and root appearance (1.2)
+JSON editing uses Ace with JSON highlighting, formatting and syntax feedback, including Site Configuration → Advanced → Additional data. Save still uses Django's server validation. Preserve configuration keys you do not own; Appearance and Settings retain unknown keys when saving their own values. Former public site keys (`branding.public_website`, `seo`, `maintenance_message`) cannot be changed here: configure sites in Sites.
+## Sites (1.3)
 
-Open **Sites**, choose a root page and save an optional profile. The root link opens
-the existing page editor. You can set independent light/dark Bootswatch themes
-without registering a domain. Empty theme inherits, `b` selects Bootstrap. The form
-shows saved effective values. Public text override checkboxes distinguish inherit
-from deliberately empty values; logo/favicon modes are inherit, hide or upload.
+Open **Sites** and choose **Add site profile**: select a root page without a site, or
+enter a title for a new root page; the root and its profile are created together.
+Title and brand name start from the site name when left empty and are independent
+afterwards. Tabs: **General** (root, site name, canonical host, languages, default
+language, availability with confirmation, maintenance message), **Appearance** (site
+title, light/dark themes, logo, favicon), **SEO** (brand name, default description),
+**Open Graph** (image used when pages are shared). Every value belongs to this site.
+A profile with incomplete or invalid values (shown by the upgrade report) cannot be
+saved until it is corrected. Theme `b` selects Bootstrap.
+
+The page editor shows **Content | Access | Site Profile | Advanced** for a root page
+and **Content | Access | Advanced** for other pages. The Site Profile tab shows the
+site of that root with a link to edit it, or a link to create it. Page SEO and Open
+Graph are generated automatically from the page title, its content, its URL and the
+site profile; there are no per-page SEO fields.
+
 Uploads reuse Pillow, storage paths and the 5 MB limit; shared file references
 prevent deletion while another profile/global config/content still uses an asset.
 
@@ -42,5 +53,4 @@ including canonical SEO and themes, without public DNS. Preview keeps existing
 editor permissions, sandbox and private/no-store responses. Menu root overrides do
 not select branding. Administration Appearance and Translator remain global.
 Profile language changes preserve translations; use **Translations** to queue newly
-enabled target languages. Availability Unknown inherits, Yes/No override global
-maintenance. This affects public routes only.
+enabled target languages. Availability affects this site's public routes only.

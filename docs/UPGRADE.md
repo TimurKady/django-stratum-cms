@@ -1,5 +1,50 @@
 # Upgrade and host integration
 
+## Upgrading to 1.3.0
+
+1.3.0 separates the CMS-wide configuration from each site's own profile
+(issue #5). Back up the database and media, install the package, run
+`manage.py migrate`, restart web and workers together. Run
+`manage.py cms_site_profiles_report` before and after (`--json` for comparison).
+
+* `0008_siteprofile_own_values` adds `maintenance_message` and `og_image` to
+  `SiteProfile` (with database defaults).
+* `0009_materialize_site_profiles` writes into every existing profile the values
+  1.2.1 actually rendered for it (formerly inherited values become its own). A
+  legacy installation without profiles gets a profile (no domain) only when there is
+  exactly one root outside `CMS_PRIVATE_ROOTS`; a root's legacy meta description
+  becomes the site default description if the site had none. Domains are never
+  assigned and availability is copied, never opened.
+* Other roots without a profile (several public roots, application roots) keep
+  rendering with the 1.2 values until an administrator creates their profiles in
+  Sites; Sites and Overview list them.
+* Nothing is deleted: singleton fields and metadata, page SEO/OG columns, files and
+  media references remain. Page IDs, tree, blocks, translations, menus, ACL and URLs
+  are unchanged.
+
+Behavior changes: Settings and Appearance no longer edit public site values;
+Advanced JSON refuses changes to `branding.public_website`, `seo` and
+`maintenance_message`; the page editor has no SEO/Open Graph fields and page
+metadata is generated (see Configuration → Sites). The report lists every page whose
+title or description changes. Hosts that override `website/base.html` keep working:
+`page.seo_title` and similar now carry the generated values; prefer `page_meta`.
+
+### Rollback
+
+Preferred: reinstall 1.2.1 **without** reversing migrations. Verified on SQLite
+copies (single legacy root adopted; two roots with one domain profile): 1.2.1 renders
+byte-identical HTML after the 1.3.0 migration. Values changed in 1.3.0 in columns
+1.2.1 knows (names, title, themes, languages, availability, logo, favicon, SEO texts)
+remain in effect under 1.2.1. Not used by 1.2.1: `maintenance_message` edited in 1.3.0
+(1.2.1 shows the singleton message), the profile Open Graph image, generated page
+metadata (1.2.1 renders the stored page SEO columns again) and the favicon choice
+"built-in icon", which 1.2.1 resolves through the frozen singleton. Profiles created
+in 1.3.0 keep working in 1.2.1.
+
+`migrate cms 0007` is only needed to remove the 1.3.0 schema. It drops
+`maintenance_message` and `og_image` values (export them first); all other profile
+values stay. Restoring the pre-upgrade backup is the complete rollback.
+
 CMS 1.2.1 is a request-local menu context performance correction over 1.2.0.
 It adds no migration, setting or routing change. Upgrade web and workers together
 using the usual host package procedure; cookie-bearing requests continue to

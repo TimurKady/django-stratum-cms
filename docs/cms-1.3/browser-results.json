@@ -1,0 +1,149 @@
+{
+  "report": [
+    {
+      "site": "a",
+      "mode": "light",
+      "title": "About A | Fieldnotes A",
+      "theme": "light",
+      "css": "/static/website/vendors/bootswatch/flatly/bootstrap.min.css",
+      "canonical": "https://a.cms.test/en/about/",
+      "ogUrl": "https://a.cms.test/en/about/",
+      "ogTitle": "About A",
+      "description": "One CMS, independent public appearance and canonical domain.",
+      "siteName": "Fieldnotes A"
+    },
+    {
+      "site": "a",
+      "mode": "dark",
+      "title": "About A | Fieldnotes A",
+      "theme": "dark",
+      "css": "/static/website/vendors/bootswatch/cyborg/bootstrap.min.css",
+      "canonical": "https://a.cms.test/en/about/",
+      "ogUrl": "https://a.cms.test/en/about/",
+      "ogTitle": "About A",
+      "description": "One CMS, independent public appearance and canonical domain.",
+      "siteName": "Fieldnotes A"
+    },
+    {
+      "site": "a",
+      "root": {
+        "title": "Fieldnotes A",
+        "theme": "dark",
+        "css": "/static/website/vendors/bootswatch/cyborg/bootstrap.min.css",
+        "canonical": "https://a.cms.test/en/",
+        "ogUrl": "https://a.cms.test/en/",
+        "ogTitle": "Fieldnotes A",
+        "description": "Independent sample site A.",
+        "siteName": "Fieldnotes A"
+      }
+    },
+    {
+      "site": "b",
+      "mode": "light",
+      "title": "About B | Fieldnotes B",
+      "theme": "light",
+      "css": "/static/website/vendors/bootswatch/minty/bootstrap.min.css",
+      "canonical": "https://b.cms.test/en/about/",
+      "ogUrl": "https://b.cms.test/en/about/",
+      "ogTitle": "About B",
+      "description": "One CMS, independent public appearance and canonical domain.",
+      "siteName": "Fieldnotes B"
+    },
+    {
+      "site": "b",
+      "mode": "dark",
+      "title": "About B | Fieldnotes B",
+      "theme": "dark",
+      "css": "/static/website/vendors/bootswatch/superhero/bootstrap.min.css",
+      "canonical": "https://b.cms.test/en/about/",
+      "ogUrl": "https://b.cms.test/en/about/",
+      "ogTitle": "About B",
+      "description": "One CMS, independent public appearance and canonical domain.",
+      "siteName": "Fieldnotes B"
+    },
+    {
+      "site": "b",
+      "root": {
+        "title": "Fieldnotes B",
+        "theme": "dark",
+        "css": "/static/website/vendors/bootswatch/superhero/bootstrap.min.css",
+        "canonical": "https://b.cms.test/en/",
+        "ogUrl": "https://b.cms.test/en/",
+        "ogTitle": "Fieldnotes B",
+        "description": "Independent sample site B.",
+        "siteName": "Fieldnotes B"
+      }
+    },
+    {
+      "name": "navigation",
+      "items": [
+        "settings",
+        "CMS",
+        "dashboard\n                                            \n                                        \n\n                                        Overview",
+        "language\n                                            \n                                        \n\n                                        Sites",
+        "description\n                                            \n                                        \n\n                                        Pages",
+        "view_quilt\n                                            \n                                        \n\n                                        Blocks",
+        "translate\n                                            \n                                        \n\n                                        Translations",
+        "menu\n                                            \n                                        \n\n                                        Menus",
+        "image\n                                            \n                                        \n\n                                        Media",
+        "code\n                                            \n                                        \n\n                                        Block Designer",
+        "palette\n                                            \n                                        \n\n                                        Appearance",
+        "settings\n                                            \n                                        \n\n                                        Settings",
+        "person\n                                            \n                                        \n\n                                        Users",
+        "group\n                                            \n                                        \n\n                                        Groups and permissions",
+        "monitor_heart\n                                            \n                                        \n\n                                        System",
+        "light_mode\n            Light"
+      ]
+    },
+    {
+      "name": "sites",
+      "status": 200,
+      "title": "Select site profile to change | CMS"
+    },
+    {
+      "name": "site-add",
+      "status": 200,
+      "title": "Add site profile | CMS"
+    },
+    {
+      "name": "settings",
+      "status": 200,
+      "title": "Settings | CMS"
+    },
+    {
+      "name": "appearance",
+      "status": 200,
+      "title": "Appearance | CMS"
+    },
+    {
+      "name": "availability-requires-confirmation",
+      "errors": [
+        "Confirm the availability change before saving."
+      ]
+    },
+    {
+      "name": "profile-theme-save",
+      "status": 200
+    },
+    {
+      "name": "root-editor",
+      "tabs": [
+        "Content",
+        "Access",
+        "Site Profile",
+        "Advanced"
+      ],
+      "seoFields": 0
+    },
+    {
+      "name": "child-editor",
+      "tabs": [
+        "Content",
+        "Access",
+        "Advanced"
+      ],
+      "seoFields": 0
+    }
+  ],
+  "failures": []
+}

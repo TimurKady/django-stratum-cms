@@ -2,17 +2,67 @@
 
 Use [Fieldnotes](../demo/README.md) for a local first run and the root README for embedding the reusable Django app. Install the `editor` extra and configure `unfold.apps.BasicAppConfig`, `unfold.contrib.import_export` and `cms.editor.apps.CmsAdminConfig` before the CMS applications to use the editor. Do not activate django-admin-interface on the same admin site as Unfold.
 
-Settings → Website controls the site name, languages, availability and SEO defaults. Appearance separates Administration and Public Website branding. Settings → Translator is restricted to a superuser and controls the existing engine and sync/batch mode, automatic translation, model, prompt and provider parameters. API keys are stored encrypted and are not displayed after entry. Server settings remain initial defaults until explicitly overridden. Saving changes takes effect for subsequent operations without restarting.
+Where things are configured (1.3.0):
+
+| Scope | Where | What |
+|---|---|---|
+| A site | **Sites** (one `SiteProfile` per root page) | root page, site name, canonical host, languages and default language, public availability and maintenance message, site title, light/dark themes, logo, favicon, brand name, default description, Open Graph image |
+| Page content | **Pages** | structure, title, slug, template, access, redirects and assets. Page SEO and Open Graph are generated automatically |
+| The CMS | **Appearance** | the administration interface only: title, logo, favicon, palette |
+| The CMS | **Settings** | system settings; **Translator** for the superuser |
+| Host project | Django settings, proxy | CMS source language (`LANGUAGE_CODE`), DNS, TLS, aliases, `ALLOWED_HOSTS`, `CMS_*` host settings |
+
+Each property has exactly one owner: a site never inherits public values from the
+CMS-wide configuration. Settings → Translator is restricted to a superuser and controls the existing engine and sync/batch mode, automatic translation, model, prompt and provider parameters. API keys are stored encrypted and are not displayed after entry. Server settings remain initial defaults until explicitly overridden. Saving changes takes effect for subsequent operations without restarting.
 
 For asynchronous processing configure the existing Celery broker and workers. Batch mode additionally needs periodic `cms.tasks.poll_waiting_translation_batches`; dictionary cleanup can use `cms.translator.tasks.cleanup_expired_cache`. The demo's eager execution is a local convenience: the translation workspace deliberately requires a background worker to start a job.
 
 Permissions are ordinary Django Groups and Permissions. Grant content, media and template editing only as required. Translation corrections are restricted to a superuser because one dictionary entry can affect every page. Review actual uses before applying a correction.
+## Sites (1.3)
+
+A `SiteProfile` holds the public configuration of one site. It belongs to one root
+**PK**, never a slug, and may have no domain. Its values are the site's own: there is
+no Override/Inherit and no fallback to `SiteConfiguration`. Initial values are only
+offered when a profile is created. Effective precedence: the profile → trusted host
+rendering overrides.
+
+Three names, three uses:
+
+* **Site name** (`site_name`, General): the official name: `og:site_name`, the
+  maintenance page; the initial value of the title and brand name.
+* **Site title** (`title`, Appearance): shown in the site header (and as logo text)
+  and appended to page titles in the browser tab: `Page | Site title`.
+* **Brand name** (`brand_name`, SEO): the organization or product name in structured
+  data for search engines.
+
+The CMS-wide language list (translation workspace, dictionary corrections, jobs
+without a page) is the union of all sites' languages; there is no separate setting.
+
+Page metadata is automatic (`cms.services.page_meta`): `<title>` is the site title
+on the root page and `Page | Site title` below it; the description is the text of
+the first active block (markup, scripts and inactive content removed, about 160
+characters) or the site's default description; `canonical` and `og:url` are the
+page's own public URL; `og:site_name`, `og:locale` and the profile's Open Graph image
+are added. The values are computed while HTML is rendered and stored with it, so a
+hot cache hit adds no query. Templates receive `page_meta`; for overridden host
+templates `page.seo_title`, `page.meta_description`, `page.og_title` and
+`page.og_description` carry the same generated values. The former per-page SEO/OG
+columns stay in the database but are neither editable nor rendered;
+`manage.py cms_site_profiles_report` lists them with the before/after difference.
+
+### Transitional roots (upgrade from 1.2)
+
+A root page without a profile still renders with the CMS 1.2 values of the
+singleton, exactly as before. This exists only for upgraded installations. Sites and
+Overview list such roots with a **Create profile** link, prefilled with the values
+they currently use. Application roots (`CMS_PRIVATE_ROOTS`) can receive a profile
+manually, never a domain. The legacy singleton fields and metadata keys
+`branding.public_website`, `seo` and `maintenance_message` are read-only, including
+in Advanced JSON.
+
 ## Multisite (1.2)
 
-`SiteConfiguration` remains the singleton global defaults. A `SiteProfile` belongs
-to one root **PK**, never a slug, and may have no domain. Effective precedence:
-host defaults → singleton → root overrides → trusted host rendering overrides.
-The latter cannot change the resolver's domain boundary. The effective context is
+The effective context is
 immutable, request-local and reconstructed from DB ancestry in background jobs.
 
 `canonical_host` is optional, unique, lowercase/IDNA normalized and strips a final
@@ -42,11 +92,9 @@ return 404 in strict mode. Root redirect selects an enabled language. Public men
 SEO and preview use the same site context. Do not bulk-update profiles or reparent
 profiled roots with QuerySet.update: model validation is part of the write contract.
 
-Empty themes/languages inherit; theme `b` explicitly selects Bootstrap default.
-Nullable public text/images inherit at NULL and explicitly suppress at empty string.
-Admin override checkboxes and inherit/hide/upload modes expose that distinction.
-`site_up=None` inherits; True/False override global availability. Thus global
-maintenance affects inheriting sites only. Maintenance gates public CMS routes,
+Theme `b` selects Bootstrap default. Favicon modes are the built-in CMS icon, none or
+an upload; logo and Open Graph image are none or an upload. Availability belongs to
+each site; turning it on or off requires confirmation. Maintenance gates public CMS routes,
 returns 503 + Retry-After, and bypasses cached 200. Admin/API/health/static/media and
 dedicated host URLconfs keep their existing ownership/security. Install
 `SiteMaintenanceMiddleware` as before. Always configure `ALLOWED_HOSTS` and trusted
