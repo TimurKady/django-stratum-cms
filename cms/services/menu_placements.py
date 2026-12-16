@@ -184,8 +184,9 @@ class MenuPlacementBuilder:
     def _build_page_url(self, page: WebPage) -> str:
         if page.redirect_to:
             return self.build_redirect_url(page.redirect_to)
-        from cms.services.site_context import context_for_page, public_url
-        site = context_for_page(page)
+        from cms.access import page_access_chain
+        from cms.services.site_context import public_url
+        site = self._site_for_root(page_access_chain(page)[-1])
         if site.canonical_host:
             return public_url(page, self.lang, site=site)
         path = self._build_relative_slug_path(page)
@@ -266,12 +267,27 @@ class MenuPlacementBuilder:
     def _build_cache_key(self, area: Area) -> str:
         menu_root_id = self.menu_root_id or "none"
         menu_revision = MenuCacheKeyManager.get_revision()
-        from cms.services.site_context import context_for_page
-        site_revision = context_for_page(self.menu_root).revision
+        site_revision = self._site_for_root(self.menu_root).revision
         return (
             f"{self.cache_prefix}:{menu_revision}:{area}:{self.lang}:"
             f"{menu_root_id}:{site_revision}:{self.access_profile}"
         )
+
+    def _site_for_root(self, root):
+        """Reuse immutable root context within this request, including forced menus."""
+        from cms.services.site_context import context_for_page
+        root_id = getattr(root, "pk", None)
+        current = getattr(self.request, "website_site_context", None)
+        if current is not None and current.root_id == root_id:
+            return current
+        contexts = getattr(self.request, "_cms_menu_site_contexts", None)
+        if contexts is None:
+            contexts = self.request._cms_menu_site_contexts = {}
+        if root_id not in contexts:
+            contexts[root_id] = context_for_page(
+                root, global_config=getattr(self.request, "_cms_global_config", None)
+            )
+        return contexts[root_id]
 
     def _build_access_profile(self) -> str:
         is_auth = bool(getattr(self.user, "is_authenticated", False))

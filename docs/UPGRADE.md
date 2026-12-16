@@ -1,5 +1,10 @@
 # Upgrade and host integration
 
+CMS 1.2.1 is a request-local menu context performance correction over 1.2.0.
+It adds no migration, setting or routing change. Upgrade web and workers together
+using the usual host package procedure; cookie-bearing requests continue to
+bypass shared HTML caching.
+
 CMS 1.1.1 corrects the WebPage path index state: migration 0006 replaces the
 plain B-tree with PostgreSQL's `text_pattern_ops` prefix-search index. The
 model now declares the same index on every backend; SQLite ignores the

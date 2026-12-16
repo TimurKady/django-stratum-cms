@@ -90,3 +90,26 @@ exact SHA, followed by check/migration drift and private package validation. The
 actual count, SHA, artifact hashes and result are posted in issue #3 and PR #4.
 Full-suite results from the initial delivery remain historical evidence only.
 STOP before merge, package publication and deployment remains in force.
+
+## Website follow-up: 1.2.1 menu context reuse
+
+The Website #76 local probe called the Wizard CSRF endpoint before its alleged
+hot-cache measurements. The resulting cookie deliberately selects
+`no_cache_namespace_bypass`, so forbidding `rebuild_cache` alone did not prove a
+cache hit. Cookie-free requests must assert the actual `cache_hit` event and
+forbid runtime/view-driven rendering as well as rebuilds. Cookie traffic must be
+measured separately; do not weaken the cookie or ACL policy for better numbers.
+
+SQL traces of the cookie runtime path also exposed repeated config/profile
+reads in menu cache-key construction (nav/sidebar/footer and the footer context
+processor) and per-link URL construction. Version 1.2.1 reuses an immutable site
+context by actual root PK within the request, sharing the already resolved
+request context only when its root matches. Forced menu roots get their own
+context; page branding and domain boundaries remain tied to the actual site.
+Live ancestry/ACL checks, menu generations and public-v4 HTML keys are unchanged.
+No process-wide memoization or cross-request configuration cache is introduced.
+
+Permanent regression contracts protect constant config/profile read counts as
+menu size grows on cookie runtime requests, and forced-root context isolation.
+Website fixture traces and corrected timings belong to vps-1 #76; the older
+CMS demo benchmark above has a different fixture and is not a Website baseline.

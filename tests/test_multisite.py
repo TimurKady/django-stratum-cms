@@ -351,3 +351,35 @@ def test_sitemap_excludes_unpublished_ancestors_and_shadowed_paths(sites):
     WebPage.objects.create(title="REDIRECT", parent=root, slug="moved", redirect_to="https://external.test/")
     xml = get("/sitemap.xml").content.decode()
     assert all(tail not in xml for tail in ("draft", "protected", "moved"))
+
+
+def test_cookie_runtime_menu_context_queries_do_not_grow_with_menu_size(sites):
+    """Cookie bypass must keep ACL checks without config/profile N+1 per link."""
+    from django.test.utils import CaptureQueriesContext
+    client = Client()
+    client.cookies["runtime-probe"] = "1"
+    root = sites["a"][0]
+    counts = []
+    for size in (1, 8):
+        for i in range(size):
+            child = WebPage.objects.create(title=f"Menu {size}-{i}", slug=f"menu-{size}-{i}", parent=root)
+            WebPagePlacement.objects.create(page=child, area=Area.NAV)
+        with CaptureQueriesContext(connection) as queries:
+            response = get(client=client)
+        assert response.status_code == 200
+        assert "no-cache" in response["Cache-Control"]
+        sql = [query["sql"] for query in queries.captured_queries]
+        counts.append((sum('FROM "cms_siteconfiguration"' in q for q in sql),
+                       sum('FROM "cms_siteprofile"' in q for q in sql)))
+    assert counts == [(1, 1), (1, 1)]
+
+
+def test_menu_context_reuse_keeps_forced_root_identity(sites):
+    from cms.services.menu_placements import MenuPlacementBuilder
+    request = WebPageCacheBuilder().fake_request("en", page=sites["a"][1])
+    request.website_site_context = context_for_page(sites["a"][1])
+    menu = MenuPlacementBuilder(request, menu_root=sites["b"][0], current_page=sites["a"][1], lang="en")
+    assert context_for_page(sites["b"][0]).revision in menu._build_cache_key(Area.NAV)
+    assert menu._build_page_url(sites["b"][1]) == "/en/about/"
+    assert menu._site_for_root(sites["b"][0]).canonical_host == "b.test"
+    assert request.website_site_context.canonical_host == "a.test"
