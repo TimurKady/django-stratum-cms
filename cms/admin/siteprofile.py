@@ -1,51 +1,110 @@
-"""Root profiles reuse the existing administrative frontend and permissions."""
-from django.contrib import admin
+"""Sites: the one place where a site's public configuration is created and edited (#5)."""
+from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from django.urls import reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 
 from cms.admin.base import ModelAdmin
-from cms.siteprofile_form import SiteProfileForm
-from cms.models import SiteProfile
+from cms.siteprofile_form import SiteProfileForm, save_profile
+from cms.models import SiteConfiguration, SiteProfile, WebPage
+
+
+def roots_without_profile():
+    """Root pages that still render from the legacy singleton (transitional fallback)."""
+    from cms.conf import private_roots
+    roots = WebPage.objects.filter(parent__isnull=True, site_profile__isnull=True).order_by("pk")
+    return [(root, (root.slug or "").lower() in private_roots()) for root in roots]
+
+
+def initial_values(root=None):
+    """Prefill: a legacy root's current values (K2), otherwise neutral CMS defaults."""
+    from django.conf import settings
+    from cms.services.site_context import legacy_values
+    if root is not None:
+        config = SiteConfiguration.objects.filter(pk=1).first()
+        if config is not None:
+            values = legacy_values(config)
+            values["root"] = root.pk
+            return values
+    language = (getattr(settings, "LANGUAGE_CODE", "en") or "en")[:2].lower()
+    values = {"languages": language, "x_default_language": language, "light_theme": "b", "dark_theme": "darkly",
+              "site_up": False, "favicon": None, "logo": ""}
+    if root is not None:
+        values.update(root=root.pk, site_name=root.title)
+    return values
 
 
 @admin.register(SiteProfile)
 class SiteProfileAdmin(ModelAdmin):
     form = SiteProfileForm
-    list_display = ("root", "canonical_host", "light_theme", "dark_theme", "site_up")
-    readonly_fields = ("root_link", "effective_values")
+    list_display = ("site_name", "root_link", "canonical_host", "languages", "site_up")
+    list_display_links = ("site_name",)
+    readonly_fields = ("root_link", "open_root")
+    search_fields = ("site_name", "title", "canonical_host", "root__title")
+    general = ("root", "new_root_title", "new_root_slug", "open_root", "site_name", "canonical_host", "languages",
+               "x_default_language", "site_up", "confirm_availability", "maintenance_message")
     fieldsets = (
-        ("Site", {"fields": ("root", "root_link", "canonical_host", "effective_values")}),
-        ("Appearance", {"fields": ("override_site_name", "site_name", "override_title", "title", "light_theme", "dark_theme", "logo_mode", "logo_upload", "favicon_mode", "favicon_upload")}),
-        ("SEO and availability", {"fields": ("override_brand_name", "brand_name", "override_default_description", "default_description", "x_default_language", "languages", "site_up")}),
+        ("General", {"fields": general}),
+        ("Appearance", {"fields": ("title", "light_theme", "dark_theme", "logo_mode", "logo_upload", "favicon_mode", "favicon_upload")}),
+        ("SEO", {"fields": ("brand_name", "default_description")}),
+        ("Open Graph", {"fields": ("og_image_mode", "og_image_upload")}),
     )
 
+    @admin.display(description="Root page")
     def root_link(self, obj):
         if obj and obj.root_id:
-            return format_html('<a href="{}">Edit root page</a>', reverse(f"{self.admin_site.name}:cms_webpage_change", args=[obj.root_id]))
-        return "Save a root to configure its profile."
+            return format_html('<a class="text-primary-600 underline" href="{}">{} →</a>', reverse(f"{self.admin_site.name}:cms_webpage_change", args=[obj.root_id]), obj.root)
+        return "—"
 
-    def effective_values(self, obj):
-        from cms.services.site_context import context_for_page
-        site = context_for_page(root_id=obj.root_id if obj else None)
-        config = site.config
-        from cms.services.branding import branding
-        public = branding(config, "public_website")
-        title = config.site_name if public.get("use_site_name") else public.get("title", config.site_name)
-        return f"Saved effective values: title={title!r}, light={config.light_theme!r}, dark={config.dark_theme!r}, logo={public.get('logo', '')!r}, favicon={public.get('favicon', '')!r}, languages={','.join(site.languages)}, available={config.site_up}. Empty themes inherit; b selects Bootstrap."
+    @admin.display(description="Content")
+    def open_root(self, obj):
+        if obj and obj.root_id:
+            return format_html('<a class="text-primary-600 underline" href="{}">Edit the pages of this site, starting at its root page →</a>',
+                               reverse(f"{self.admin_site.name}:cms_webpage_change", args=[obj.root_id]))
+        return "—"
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        hidden = {"open_root"} if obj is None else {"new_root_title", "new_root_slug"}
+        if obj is None and not self.admin_site._registry[WebPage].has_add_permission(request):
+            hidden |= {"new_root_title", "new_root_slug"}
+        return [(name, {**options, "fields": tuple(f for f in options["fields"] if f not in hidden)}) for name, options in fieldsets]
 
     def get_form(self, request, obj=None, **kwargs):
+        kwargs["fields"] = None
         form = super().get_form(request, obj, **kwargs)
         # Domain changes require a trusted superuser as well as model permissions.
         form.base_fields["canonical_host"].disabled = not request.user.is_superuser
-        if obj and obj.canonical_host and not request.user.is_superuser:
-            form.base_fields["root"].disabled = True
+        form.base_fields["root"].disabled = bool(obj and obj.canonical_host and not request.user.is_superuser)
         return form
+
+    def get_changeform_initial_data(self, request):
+        root = None
+        if (root_id := request.GET.get("root", "")).isdecimal():
+            root = WebPage.objects.filter(pk=root_id, parent__isnull=True, site_profile__isnull=True).first()
+        values = initial_values(root)
+        return {name: value for name, value in values.items() if name not in {"logo", "favicon", "og_image"}}
+
+    def changelist_view(self, request, extra_context=None):
+        pending = roots_without_profile()
+        if pending and request.method == "GET":
+            add = reverse(f"{self.admin_site.name}:cms_siteprofile_add")
+            can_add = self.has_add_permission(request)
+            label = lambda root, private: f"{root} (application root)" if private else str(root)
+            if can_add:
+                items = format_html_join(", ", '<a href="{}?root={}">{}</a>', ((add, root.pk, label(root, private)) for root, private in pending))
+            else:
+                items = ", ".join(label(root, private) for root, private in pending)
+            messages.warning(request, format_html(
+                "Root pages without their own site profile still use transitional settings from CMS 1.2: {}. "
+                "Create a profile for each public root to complete the transition.", items))
+        return super().changelist_view(request, extra_context)
 
     def save_model(self, request, obj, form, change):
         if not request.user.is_superuser:
             original = SiteProfile.objects.filter(pk=obj.pk).first() if obj.pk else None
             if obj.canonical_host != (original.canonical_host if original else None) or (original and original.canonical_host and original.root_id != obj.root_id):
-                from django.core.exceptions import PermissionDenied
                 raise PermissionDenied
-        super().save_model(request, obj, form, change)
-
+        if getattr(obj, "_create_root", False) and not self.admin_site._registry[WebPage].has_add_permission(request):
+            raise PermissionDenied
+        save_profile(obj)

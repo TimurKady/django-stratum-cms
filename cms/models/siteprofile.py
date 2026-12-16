@@ -26,23 +26,39 @@ def normalize_hostname(value):
 
 
 class SiteProfile(models.Model):
+    """The public configuration of one site: its own values, never inherited (CMS 1.3.0).
+
+    Columns stay nullable at the database level so a code-only rollback to 1.2.1
+    keeps working; the profile editor requires complete values.
+    """
+
     root = models.OneToOneField("cms.WebPage", on_delete=models.CASCADE, related_name="site_profile",
                                limit_choices_to={"parent__isnull": True})
     canonical_host = models.CharField(max_length=253, null=True, blank=True, unique=True,
         help_text="Optional. One canonical DNS hostname; aliases belong in the reverse proxy. Configure DNS, TLS, ALLOWED_HOSTS and CSRF trusted origins in the host project.")
-    light_theme = models.CharField(max_length=30, blank=True, choices=BootswatchThemeCatalog.get_choices,
-                                  help_text="Empty: inherit. b: Bootstrap default.")
-    dark_theme = models.CharField(max_length=30, blank=True, choices=BootswatchThemeCatalog.get_choices,
-                                 help_text="Empty: inherit. b: Bootstrap default.")
-    site_name = models.CharField(max_length=100, null=True, blank=True, help_text="NULL inherits; empty suppresses.")
-    title = models.CharField(max_length=200, null=True, blank=True)
+    light_theme = models.CharField(max_length=30, blank=True, default="b", choices=BootswatchThemeCatalog.get_choices,
+                                  help_text="Public theme in light mode. b: Bootstrap default.")
+    dark_theme = models.CharField(max_length=30, blank=True, default="darkly", choices=BootswatchThemeCatalog.get_choices,
+                                 help_text="Public theme in dark mode. b: Bootstrap default.")
+    site_name = models.CharField(max_length=100, null=True, blank=True, verbose_name="Site name",
+        help_text="The official name of the site: og:site_name, the maintenance page and the initial value of the title and brand name.")
+    title = models.CharField(max_length=200, null=True, blank=True, verbose_name="Site title",
+        help_text="Shown in the site header (and as logo text) and appended to page titles in the browser tab: \"Page | Site title\".")
     logo = models.CharField(max_length=255, null=True, blank=True, editable=False)
     favicon = models.CharField(max_length=255, null=True, blank=True, editable=False)
-    brand_name = models.CharField(max_length=200, null=True, blank=True)
-    default_description = models.TextField(null=True, blank=True)
-    x_default_language = models.CharField(max_length=2, blank=True)
-    languages = models.CharField(max_length=255, blank=True, help_text="Empty inherits global languages; comma-separated two-letter codes.")
-    site_up = models.BooleanField(null=True, blank=True, help_text="Unknown inherits global availability; Yes/No override it.")
+    brand_name = models.CharField(max_length=200, null=True, blank=True, verbose_name="Brand name",
+        help_text="Organization or product name for search engines (structured data).")
+    default_description = models.TextField(null=True, blank=True, verbose_name="Default description",
+        help_text="Used when a page has no text of its own to describe it.")
+    x_default_language = models.CharField(max_length=2, blank=True, verbose_name="Default language",
+        help_text="Language of the site root and of hreflang x-default.")
+    languages = models.CharField(max_length=255, blank=True, verbose_name="Languages",
+        help_text="Comma-separated two-letter codes, for example en, ru, tr.")
+    site_up = models.BooleanField(null=True, blank=True, verbose_name="Public site available",
+        help_text="If disabled, visitors of this site see the maintenance page.")
+    maintenance_message = models.TextField(blank=True, default="", db_default="", verbose_name="Maintenance message",
+        help_text="Optional text on the maintenance page of this site.")
+    og_image = models.CharField(max_length=255, blank=True, default="", db_default="", editable=False)
     revision = models.UUIDField(default=uuid4, editable=False)
 
     class Meta:
@@ -68,21 +84,23 @@ class SiteProfile(models.Model):
         if self.canonical_host and self.canonical_host in [*reserved, legacy]:
             raise ValidationError({"canonical_host": "This host is reserved by the host project."})
         for name in ("languages", "x_default_language"):
-            value = getattr(self, name).strip().lower()
+            value = (getattr(self, name) or "").strip().lower()
             if value and any(not re.fullmatch(r"[a-z]{2}", code.strip()) for code in value.split(",")):
                 raise ValidationError({name: "Use two-letter language codes."})
             setattr(self, name, value)
-        if self.x_default_language:
-            from cms.models.config import SiteConfiguration
-            from cms.services.langs import LanguageResolver
-            langs = LanguageResolver().parse_language_csv(self.languages or SiteConfiguration.get_solo().languages)
-            if self.x_default_language not in langs:
-                raise ValidationError({"x_default_language": "Choose an enabled language."})
+        if self.x_default_language and self.languages:
+            if self.x_default_language not in self.language_codes:
+                raise ValidationError({"x_default_language": "Choose one of the site languages."})
+
+    @property
+    def language_codes(self):
+        from cms.services.legacy_site import parse_languages
+        return parse_languages(self.languages)
 
     def save(self, *args, **kwargs):
         previous = type(self).objects.filter(pk=self.pk).first() if self.pk else None
         if previous:
-            self._replaced_branding_files = [previous.logo, previous.favicon]
+            self._replaced_branding_files = [previous.logo, previous.favicon, previous.og_image]
         self.canonical_host = normalize_hostname(self.canonical_host)
         self.full_clean()
         self.revision = uuid4()

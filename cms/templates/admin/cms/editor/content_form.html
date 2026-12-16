@@ -2,7 +2,7 @@
 {% load static %}
 {% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/designer.css' %}"><script defer src="{% static 'cms/editor/content.js' %}"></script>{% endblock %}
 {% block form_top %}{{ block.super }}{% if content_snapshot %}<input type="hidden" name="content_snapshot" value="{{ content_snapshot }}">{% endif %}
-{% if original and has_change_permission %}<p class="cms-note">{% if can_pick_media %}<a href="{% url 'admin:cms_media' %}?kind={% if opts.model_name == 'webpage' %}page{% elif opts.model_name == 'pageblock' %}block{% else %}item{% endif %}&amp;id={{ original.pk }}">Select / upload image</a> · {% endif %}Move using the parent field. Delete uses Django's dependency confirmation.</p>{% endif %}{% endblock %}
+{% if original and has_change_permission %}<p class="cms-note">{% if can_pick_media and opts.model_name != 'webpage' %}<a href="{% url 'admin:cms_media' %}?kind={% if opts.model_name == 'pageblock' %}block{% else %}item{% endif %}&amp;id={{ original.pk }}">Select / upload image</a> · {% endif %}Move using the parent field. Delete uses Django's dependency confirmation.</p>{% endif %}{% endblock %}
 {% block content %}
 {% if editor_page %}
 <div class="cms-content-editor">

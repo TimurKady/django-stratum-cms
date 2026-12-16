@@ -55,10 +55,6 @@ class SiteConfigurationCacheOrchestrator:
 
     def _rewarm_cache_for_published_pages(self, config: SiteConfiguration) -> None:
         """Rebuild public cache for published pages and active languages within configured limits."""
-        active_languages = self.language_resolver.parse_language_csv(getattr(config, "languages", ""))
-        if not active_languages:
-            return
-
         published_root_pages = WebPage.objects.filter(published=True).order_by("pk")
         if self.rewarm_page_limit > 0:
             published_root_pages = published_root_pages[: self.rewarm_page_limit]

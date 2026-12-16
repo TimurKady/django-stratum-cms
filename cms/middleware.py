@@ -96,7 +96,8 @@ class ProxyHeaderClientIpMiddleware:
 class SiteMaintenanceMiddleware:
     """Serve the maintenance page for public Website routes while ``site_up`` is off.
 
-    ``SiteConfiguration.site_up`` is the public Website maintenance flag. Only the
+    The site's own ``SiteProfile.site_up`` is the public Website maintenance flag
+    (roots without a profile still use the legacy singleton value). Only the
     routes classified as the public Website are gated: the view names in
     ``CMS_MAINTENANCE_VIEW_NAMES`` and the URL namespaces in
     ``CMS_MAINTENANCE_NAMESPACES``. Every other route (admin, health, i18n, static,
@@ -145,7 +146,7 @@ class SiteMaintenanceMiddleware:
             template="website/pages/maintenance.html",
             context={
                 "site_name": site_configuration.site_name,
-                "maintenance_message": (site_configuration.metadata or {}).get("maintenance_message"),
+                "maintenance_message": site_configuration.maintenance_message,
             },
             status=503,
         )

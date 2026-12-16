@@ -157,8 +157,30 @@ class WebPageCacheBuilder:
     def build_page_html(self, page: WebPage, lang: str, request=None) -> str:
         """Build localized HTML for one page-language pair and return rendered template content."""
         normalized_lang = (lang or self.default_language)[:2].lower()
-        blocks = self._load_page_blocks_with_items(page)
+        localized_blocks = self.load_localized_blocks(page, normalized_lang)
+        resolved_template_name = self.template_resolver.resolve_template_name(page.template)
+        template_request = request or self.fake_request(normalized_lang, page=page)
+        from cms.services.site_context import context_for_page
+        from cms.services.page_meta import build_page_meta, extract_description, template_page
+        template_request.website_site_context = getattr(template_request, "website_site_context", None) or context_for_page(page)
+        template_request.website_current_page = page
+        meta = build_page_meta(page=page, site=template_request.website_site_context, lang=normalized_lang,
+                               request=template_request, description=extract_description(localized_blocks))
+        template_request.website_page_meta = meta
+        context = {
+            "page": template_page(page, meta),
+            "page_meta": meta,
+            "lang": normalized_lang,
+            "title": page.title or getattr(page, "name", None) or page.slug or "",
+            "blocks": localized_blocks,
+        }
+        context["preview_icon_font"] = getattr(template_request, "cms_preview_icon_font", None)
+        return render_to_string(resolved_template_name, context, request=template_request)
 
+    def load_localized_blocks(self, page: WebPage, lang: str) -> list:
+        """Active blocks and items of a page, localized with the default-language fallback."""
+        normalized_lang = lang
+        blocks = self._load_page_blocks_with_items(page)
         block_ids = [block.pk for block in blocks]
         item_ids = [item.pk for block in blocks for item in block.items.all()]
 
@@ -176,20 +198,7 @@ class WebPageCacheBuilder:
             fallback_block_i18n_by_key=fallback_block_i18n_by_key,
             fallback_item_i18n_by_key=fallback_item_i18n_by_key,
         )
-
-        context = {
-            "page": page,
-            "lang": normalized_lang,
-            "title": page.title or getattr(page, "name", None) or page.slug or "",
-            "blocks": localized_blocks,
-        }
-        resolved_template_name = self.template_resolver.resolve_template_name(page.template)
-        template_request = request or self.fake_request(normalized_lang, page=page)
-        from cms.services.site_context import context_for_page
-        template_request.website_site_context = getattr(template_request, "website_site_context", None) or context_for_page(page)
-        template_request.website_current_page = page
-        context["preview_icon_font"] = getattr(template_request, "cms_preview_icon_font", None)
-        return render_to_string(resolved_template_name, context, request=template_request)
+        return localized_blocks
 
     def rebuild_cache(self, page: WebPage, languages: Iterable[str], user=None) -> None:
         """Rebuild and store localized HTML cache entries for each language with a 24h TTL."""

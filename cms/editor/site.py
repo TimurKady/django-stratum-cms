@@ -89,8 +89,8 @@ class CmsAdminSite(UnfoldAdminSite):
         groups = [
             (_("Website"), [
                 {"title": _("Overview"), "icon": "dashboard", "link": self.url("index")},
-                self.model_link(request, "cms.WebPage", _("Pages"), "description"),
                 self.model_link(request, "cms.SiteProfile", _("Sites"), "language"),
+                self.model_link(request, "cms.WebPage", _("Pages"), "description"),
                 self.model_link(request, "cms.PageBlock", _("Blocks"), "view_quilt"),
                 {"title": _("Translations"), "icon": "translate", "link": self.url("cms_translations")} if request.user.has_perm("cms.view_pageblocki18n") and request.user.has_perm("cms.view_blockitemi18n") else None,
                 self.model_link(request, "cms.WebPagePlacement", _("Menus"), "menu"),
@@ -123,6 +123,10 @@ class CmsAdminSite(UnfoldAdminSite):
         context = {"workspace_links": self.navigation(request), "page_summary": None, "recent_jobs": None}
         if self.model_link(request, "cms.WebPage", ""):
             context["page_summary"] = {"total": WebPage.objects.count(), "unpublished": WebPage.objects.filter(published=False).count()}
+        if self.model_link(request, "cms.SiteProfile", ""):
+            from cms.admin.siteprofile import roots_without_profile
+            context["roots_without_profile"] = roots_without_profile()
+            context["sites_link"] = self.url("cms_siteprofile_changelist")
         if self.model_link(request, "cms.MaterializationJob", ""):
             context["recent_jobs"] = MaterializationJob.objects.order_by("-created_at")[:5]
         return super().index(request, extra_context={**context, **(extra_context or {})})
@@ -167,7 +171,7 @@ class CmsAdminSite(UnfoldAdminSite):
                 return self.save_configuration(request, form, obj, title, route)
         config_tabs = []
         if route in {"cms_settings", "cms_translator"}:
-            config_tabs = [{"title": "Website", "link": self.url("cms_settings"), "active": route == "cms_settings", "has_permission": True}]
+            config_tabs = [{"title": "General", "link": self.url("cms_settings"), "active": route == "cms_settings", "has_permission": True}]
             if request.user.is_superuser:
                 config_tabs.append({"title": "Translator", "link": self.url("cms_translator"), "active": route == "cms_translator", "has_permission": True})
         return TemplateResponse(request, "admin/cms/editor/configuration.html", {
@@ -177,6 +181,7 @@ class CmsAdminSite(UnfoldAdminSite):
             "is_translator": route == "cms_translator",
             "api_key_configured": bool((obj and obj.translator_api_key_encrypted) or getattr(settings, "OPENAI_API_KEY", "")),
             "is_appearance": route == "cms_appearance", "source_language": settings.LANGUAGE_CODE,
+            "sites_link": self.url("cms_siteprofile_changelist") if self.model_link(request, "cms.SiteProfile", "") else None,
         })
 
     def save_configuration(self, request, form, obj, title, route):

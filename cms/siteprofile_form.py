@@ -1,73 +1,169 @@
-"""Site profile form shared by Unfold and Django's standard admin."""
+"""The one Site Profile form, shared by Unfold and Django's standard admin (#5).
+
+Every value belongs to the site; nothing is inherited from the CMS singleton.
+Sites is the main entry point: adding a site either takes an existing root
+without a profile or creates a new root together with the profile.
+"""
+from pathlib import PurePath
+from uuid import uuid4
+
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.db import transaction
-from pathlib import PurePath
-from uuid import uuid4
+from django.utils.text import slugify
 
-from cms.models import SiteProfile
+from cms.models import SiteProfile, WebPage
 from cms.services.branding import remove_unused_branding
+
+IMAGES = ("logo", "favicon", "og_image")
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico"}
+MODE_CHOICES = {
+    "logo": (("none", "No logo (site title as text)"), ("custom", "Uploaded image")),
+    "favicon": (("default", "Built-in CMS icon"), ("none", "No icon"), ("custom", "Uploaded image")),
+    "og_image": (("none", "No image"), ("custom", "Uploaded image")),
+}
 
 
 class SiteProfileForm(forms.ModelForm):
-    logo_upload = forms.ImageField(required=False, help_text="Pillow-validated image, maximum 5 MB. Empty inherits global branding.")
-    favicon_upload = forms.ImageField(required=False, help_text="Pillow-validated image, maximum 5 MB.")
-    logo_mode = forms.ChoiceField(choices=(("inherit", "Inherit"), ("hide", "Hide"), ("custom", "Uploaded image")))
-    favicon_mode = forms.ChoiceField(choices=(("inherit", "Inherit"), ("hide", "Hide"), ("custom", "Uploaded image")))
-    override_site_name = forms.BooleanField(required=False, help_text="Unchecked inherits; checked uses the value, including empty.")
-    override_title = forms.BooleanField(required=False)
-    override_brand_name = forms.BooleanField(required=False)
-    override_default_description = forms.BooleanField(required=False)
+    new_root_title = forms.CharField(required=False, max_length=200, label="New root page title",
+        help_text="Leave the root empty to create a new root page with this title together with the site.")
+    new_root_slug = forms.SlugField(required=False, label="New root page slug",
+        help_text="Internal slug of the new root page; derived from the title when empty.")
+    confirm_availability = forms.BooleanField(required=False, label="Confirm changing public site availability",
+        help_text="Saving takes effect immediately. Turning the site off shows its maintenance page.")
+    logo_mode = forms.ChoiceField(choices=MODE_CHOICES["logo"], label="Logo")
+    logo_upload = forms.ImageField(required=False, label="Logo image", help_text="Pillow-validated image, maximum 5 MB.")
+    favicon_mode = forms.ChoiceField(choices=MODE_CHOICES["favicon"], label="Favicon")
+    favicon_upload = forms.ImageField(required=False, label="Favicon image", help_text="Pillow-validated image, maximum 5 MB.")
+    og_image_mode = forms.ChoiceField(choices=MODE_CHOICES["og_image"], label="Open Graph image")
+    og_image_upload = forms.ImageField(required=False, label="Open Graph image file",
+        help_text="Shown when pages of this site are shared. Recommended 1200×630, maximum 5 MB.")
 
     class Meta:
         model = SiteProfile
-        exclude = ("revision", "logo", "favicon")
+        fields = ("root", "site_name", "canonical_host", "languages", "x_default_language", "site_up",
+                  "maintenance_message", "title", "light_theme", "dark_theme", "brand_name", "default_description")
+        widgets = {"site_up": forms.CheckboxInput}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self._original_site_up = bool(self.instance.site_up) if self.instance.pk else False
+        adding = self.instance.pk is None
+        self.fields["root"].required = False
+        roots = WebPage.objects.filter(parent__isnull=True)
+        if adding:
+            roots = roots.filter(site_profile__isnull=True)
+        else:
+            roots = roots.filter(site_profile__isnull=True) | roots.filter(pk=self.instance.root_id)
+            for name in ("new_root_title", "new_root_slug"):
+                self.fields.pop(name)
+        self.fields["root"].queryset = roots.order_by("pk")
+        self.fields["root"].help_text = "The root page of the site's page tree."
+        self.fields["site_up"] = forms.BooleanField(required=False, label=SiteProfile._meta.get_field("site_up").verbose_name,
+                                                    help_text=SiteProfile._meta.get_field("site_up").help_text)
+        for name in ("site_name", "languages", "x_default_language", "light_theme", "dark_theme"):
+            self.fields[name].required = True
+        # K4: on creation the title and brand name start from the site name.
+        for name in ("title", "brand_name"):
+            self.fields[name].required = not adding
+            if adding:
+                self.fields[name].help_text += " Leave empty to use the site name."
+        for name in IMAGES:
+            path = getattr(self.instance, name)
+            if name == "favicon" and path is None:
+                mode = "default"
+            else:
+                mode = "custom" if path else "none"
+            self.fields[f"{name}_mode"].initial = mode
         if getattr(settings, "CMS_EDITOR_ENABLED", False):
-            from unfold.widgets import UnfoldAdminImageFieldWidget, UnfoldAdminSelectWidget
-            for name in ("logo", "favicon"):
+            from unfold.widgets import UnfoldAdminImageFieldWidget, UnfoldAdminSelectWidget, UnfoldAdminTextInputWidget, UnfoldBooleanSwitchWidget
+            for name in IMAGES:
                 self.fields[f"{name}_upload"].widget = UnfoldAdminImageFieldWidget()
                 self.fields[f"{name}_mode"].widget = UnfoldAdminSelectWidget(choices=self.fields[f"{name}_mode"].choices)
-        for name in ("logo", "favicon"):
-            path = getattr(self.instance, name)
-            self.fields[f"{name}_mode"].initial = "inherit" if path is None else "custom" if path else "hide"
-        for name in ("site_name", "title", "brand_name", "default_description"):
-            self.fields[f"override_{name}"].initial = getattr(self.instance, name) is not None
+            for name in ("new_root_title", "new_root_slug"):
+                if name in self.fields:
+                    self.fields[name].widget = UnfoldAdminTextInputWidget()
+            for name in ("site_up", "confirm_availability"):
+                self.fields[name].widget = UnfoldBooleanSwitchWidget()
+
+    def clean_languages(self):
+        value = (self.cleaned_data.get("languages") or "").strip().lower()
+        codes = [code.strip() for code in value.split(",") if code.strip()]
+        if not codes or any(len(code) != 2 or not code.isascii() or not code.isalpha() for code in codes):
+            raise ValidationError("Enter comma-separated two-letter language codes.")
+        return ",".join(dict.fromkeys(codes))
 
     def clean(self):
         values = super().clean()
-        for name in ("site_name", "title", "brand_name", "default_description"):
-            values[name] = (values.get(name) or "") if values.get(f"override_{name}") else None
-        for name in ("logo", "favicon"):
+        adding = self.instance.pk is None
+        if adding and not values.get("root"):
+            title = (values.get("new_root_title") or "").strip()
+            if not title:
+                self.add_error("root", "Choose a root page without a site, or enter a title for a new root page.")
+            elif WebPage.objects.filter(parent__isnull=True, slug=values.get("new_root_slug") or new_root_slug(title)).exists():
+                self.add_error("new_root_slug", "A root page with this slug already exists.")
+        elif adding and values.get("new_root_title"):
+            self.add_error("new_root_title", "Choose either an existing root or a new root page, not both.")
+        elif not adding and not values.get("root"):
+            self.add_error("root", "A site needs its root page.")
+        languages = (values.get("languages") or "").split(",")
+        x_default = (values.get("x_default_language") or "").strip().lower()
+        if values.get("languages") and x_default not in languages:
+            self.add_error("x_default_language", "Choose one of the site languages.")
+        if adding:
+            for name in ("title", "brand_name"):
+                if not (values.get(name) or "").strip():
+                    values[name] = values.get("site_name") or ""
+        original = self._original_site_up
+        if adding and values.get("root"):
+            # An existing root without a profile is currently served with the legacy value.
+            from cms.models import SiteConfiguration
+            config = SiteConfiguration.objects.filter(pk=1).first()
+            original = bool(config and config.site_up)
+        if bool(values.get("site_up")) != original and not values.get("confirm_availability"):
+            self.add_error("confirm_availability", "Confirm the availability change before saving.")
+        for name in IMAGES:
             upload = values.get(f"{name}_upload")
-            if upload and (upload.size > 5 * 1024 * 1024 or PurePath(upload.name).suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico"}):
+            if upload and (upload.size > 5 * 1024 * 1024 or PurePath(upload.name).suffix.lower() not in IMAGE_SUFFIXES):
                 self.add_error(f"{name}_upload", "Upload a supported image no larger than 5 MB.")
             if values.get(f"{name}_mode") == "custom" and not upload and not getattr(self.instance, name):
-                self.add_error(f"{name}_upload", "Choose an image or select inherit/hide.")
+                self.add_error(f"{name}_upload", "Choose an image or another option.")
         return values
+
+    def _post_clean(self):
+        # The new root does not exist yet; the model checks run once it does.
+        if self.instance.pk is None and not self.cleaned_data.get("root"):
+            from django.forms.models import construct_instance
+            opts = self._meta
+            self.instance = construct_instance(self, self.instance, opts.fields, opts.exclude)
+            return
+        super()._post_clean()
 
     def save(self, commit=True):
         instance = super().save(commit=False)
+        if instance.pk is None and not instance.root_id:
+            # K6: root and profile are created in the admin's transaction.
+            title = self.cleaned_data["new_root_title"].strip()
+            instance.root = WebPage(title=title, slug=self.cleaned_data.get("new_root_slug") or new_root_slug(title))
+            instance._create_root = True
         old_files, new_files = [], []
         try:
-            for name in ("logo", "favicon"):
+            for name in IMAGES:
                 old_files.append(getattr(instance, name))
                 mode = self.cleaned_data[f"{name}_mode"]
                 upload = self.cleaned_data.get(f"{name}_upload")
-                if mode == "inherit":
+                if mode == "default":
                     setattr(instance, name, None)
-                elif mode == "hide":
+                elif mode == "none":
                     setattr(instance, name, "")
                 elif upload:
                     path = default_storage.save(f"cms/branding/{uuid4().hex}{PurePath(upload.name).suffix.lower()}", upload)
                     new_files.append(path)
                     setattr(instance, name, path)
             if commit:
-                instance.save()
+                save_profile(instance)
                 self.save_m2m()
         except Exception:
             for path in new_files:
@@ -78,3 +174,18 @@ class SiteProfileForm(forms.ModelForm):
         if commit:
             transaction.on_commit(lambda: remove_unused_branding(old_files))
         return instance
+
+
+def save_profile(instance):
+    """Save a profile, creating its new root page first in the same transaction."""
+    with transaction.atomic():
+        if getattr(instance, "_create_root", False):
+            root = instance.root
+            root.save()
+            instance.root = root
+            instance._create_root = False
+        instance.save()
+
+
+def new_root_slug(title):
+    return slugify(title)[:50] or None

@@ -9,7 +9,9 @@ email: kadyevtr@yandex.com
 
 from __future__ import annotations
 
+from django import forms
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
@@ -19,22 +21,45 @@ from ..models import SiteConfiguration
 from .base import ModelAdmin
 
 
+DEPRECATED_COLUMNS = ("site_name", "languages", "light_theme", "dark_theme", "site_up")
+
+
+def deprecated_metadata(metadata):
+    """The CMS 1.2 public-site keys of the singleton metadata, frozen since 1.3.0 (#5)."""
+    metadata = metadata if isinstance(metadata, dict) else {}
+    branding = metadata.get("branding")
+    return {
+        "branding.public_website": branding.get("public_website") if isinstance(branding, dict) else None,
+        "seo": metadata.get("seo"),
+        "maintenance_message": metadata.get("maintenance_message"),
+    }
+
+
+class SiteConfigurationForm(forms.ModelForm):
+    class Meta:
+        model = SiteConfiguration
+        fields = ("metadata",)
+
+    def clean_metadata(self):
+        value = self.cleaned_data.get("metadata")
+        if deprecated_metadata(value) != deprecated_metadata(self.instance.metadata):
+            raise ValidationError(
+                "branding.public_website, seo and maintenance_message are legacy public site settings. "
+                "They are read-only here; edit each site's values in Sites.")
+        return value
+
+
 @admin.register(SiteConfiguration)
 class SiteConfigurationAdmin(ModelAdmin):
-    """Admin model for singleton site configuration."""
+    """Advanced, CMS-wide configuration. Legacy public site values are read-only (#5)."""
 
-    fields = (
-        "site_name",
-        "languages",
-        "light_theme",
-        "dark_theme",
-        "site_up",
-        "metadata",
-    )
+    form = SiteConfigurationForm
+    fields = ("metadata", *DEPRECATED_COLUMNS)
+    readonly_fields = DEPRECATED_COLUMNS
     editor_fieldsets = (
-        ("Website", {"fields": ("site_name", "languages", "site_up")}),
-        ("Appearance", {"fields": ("light_theme", "dark_theme")}),
         ("Advanced", {"fields": ("metadata",)}),
+        ("Legacy public values (read-only)", {"fields": DEPRECATED_COLUMNS,
+            "description": "Values used by CMS 1.2 and by root pages that have no site profile yet. Configure sites in Sites."}),
     )
 
     def get_fieldsets(self, request, obj=None):

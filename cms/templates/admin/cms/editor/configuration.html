@@ -3,14 +3,16 @@
 {% block workspace %}
 {% include "unfold/helpers/tab_list.html" with tabs_list=config_tabs %}
 {% if is_translator %}<p class="cms-intro">Translator settings apply to new operations without restarting services. Server configuration supplies initial values.</p><p class="cms-note">API key configured: {{ api_key_configured|yesno:"Yes,No" }}. Connection check verifies authentication and model access, without text generation.</p>{% else %}
-<p class="cms-intro">{% if is_appearance %}{% translate 'Public website themes. The admin theme is independent and can be switched in the user menu.' %}{% else %}{% translate 'Website identity, languages, SEO and public availability.' %}{% endif %}</p>
-{% if not is_appearance %}<p class="cms-note">{% translate 'Source language (host configuration):' %} {{ source_language }}. {% translate 'Canonical host and crawl policy are configured by the host project. Provider settings are reserved for the system administrator.' %}</p>{% endif %}
+<p class="cms-intro">{% if is_appearance %}{% translate 'Appearance of this administration interface only. Public site themes, logo and favicon are configured per site in Sites.' %}{% else %}{% translate 'CMS-wide system settings. Each site’s name, languages, availability, appearance, SEO and Open Graph are configured in Sites.' %}{% endif %}{% if sites_link %} <a href="{{ sites_link }}">{% translate 'Open Sites' %}</a>{% endif %}</p>
+{% if not is_appearance %}<p class="cms-note">{% translate 'Source language of the CMS (host configuration):' %} {{ source_language }}. {% translate 'DNS, TLS, domain aliases, allowed hosts and crawl policy are configured by the host project. Provider settings are reserved for the system administrator.' %}</p>{% endif %}
 {% endif %}
+{% if form.fields %}
 <form method="post" enctype="multipart/form-data" class="cms-config" x-data="{activeTab: 'general'}">{% csrf_token %}
 {{ form.non_field_errors }}
 {% include "unfold/helpers/fieldsets_tabs.html" %}
 {% if can_change %}<button class="cms-save" type="submit">{% translate 'Save changes' %}</button>{% else %}<p>{% translate 'You have read-only access.' %}</p>{% endif %}
 {% if is_translator and can_change %}<button class="cms-save" type="submit" name="action" value="test">Check provider connection</button>{% endif %}
 </form>
+{% endif %}
 {% if not is_translator %}<p class="cms-note">{% translate 'Appearance and settings use the same Django Site Configuration permissions. These are not separate security roles.' %}</p>{% endif %}
 {% endblock %}

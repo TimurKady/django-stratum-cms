@@ -8,34 +8,27 @@
   <meta name="theme-color" content="#ffffff">
   <title>
   {% block title %}
-    {% if page %}
-      {% if page.seo_title %}
-        {{ page.seo_title }}
-      {% elif page.title %}
-        {{ page.title }}{% if site_title %} | {{ site_title }}{% endif %}
-      {% else %}
-        {{ site_title|default:"Site" }}
-      {% endif %}
-    {% else %}
-      {{ site_title|default:"Site" }}
-    {% endif %}
+    {% if page_meta %}{{ page_meta.title|default:"Site" }}{% else %}{{ site_title|default:"Site" }}{% endif %}
   {% endblock %}
 </title>
   {% block meta %}
-  {% firstof page.meta_description seo.default_description "" as resolved_description %}
-  {% if page %}
-  <meta name="description" content="{{ resolved_description }}">
-  <meta property="og:title" content="{% firstof page.og_title page.seo_title page.title site_title 'Site' %}">
-  <meta property="og:description" content="{% firstof page.og_description page.meta_description seo.default_description '' %}">
-  <meta property="og:type" content="{{ page.og_type|default:'website' }}">
+  {% if page_meta %}
+  <meta name="description" content="{{ page_meta.description }}">
+  <meta property="og:title" content="{{ page_meta.og_title|default:'Site' }}">
+  <meta property="og:description" content="{{ page_meta.og_description }}">
+  <meta property="og:type" content="{{ page_meta.og_type }}">
+  <meta property="og:url" content="{{ page_meta.og_url }}">
+  {% if page_meta.og_site_name %}<meta property="og:site_name" content="{{ page_meta.og_site_name }}">{% endif %}
+  <meta property="og:locale" content="{{ page_meta.og_locale }}">
+  {% if page_meta.og_image %}<meta property="og:image" content="{{ page_meta.og_image }}">{% endif %}
   {% else %}
   <meta name="description" content="{{ seo.default_description|default:'' }}">
   <meta property="og:title" content="{{ site_title|default:'Site' }}">
   <meta property="og:description" content="{{ seo.default_description|default:'' }}">
   <meta property="og:type" content="website">
-  {% endif %}
   {% if seo.current_absolute_url %}
   <meta property="og:url" content="{{ seo.current_absolute_url }}">
+  {% endif %}
   {% endif %}
   {% endblock %}
 

@@ -1,7 +1,7 @@
 """Explicit, repeatable creation of neutral sample content in an empty project."""
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
-from cms.models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, SiteConfiguration, WebPage, WebPagePlacement
+from cms.models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, SiteConfiguration, SiteProfile, WebPage, WebPagePlacement
 from cms.models.blockitem import render_block_item_markdown
 
 
@@ -19,6 +19,10 @@ class Command(BaseCommand):
             config.site_name, config.languages, config.site_up = "Fieldnotes", "en, ru, tr", True
             config.save()
             home = WebPage.objects.create(title="Fieldnotes", slug="", published=True)
+            # CMS 1.3: the site's public values live in its own profile (no domain binding).
+            SiteProfile.objects.create(root=home, site_name="Fieldnotes", title="Fieldnotes", brand_name="Fieldnotes",
+                                       languages="en,ru,tr", x_default_language="en", site_up=True,
+                                       default_description="A small demonstration of a website managed with CMS.")
             about = WebPage.objects.create(title="About", slug="about", parent=home, published=True)
             contact = WebPage.objects.create(title="Contact", slug="contact", parent=home, published=True)
             for index, page in enumerate((home, about, contact)):

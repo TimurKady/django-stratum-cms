@@ -17,10 +17,10 @@ from django.core.cache import cache
 
 from cms.models import Area, WebPage, WebPagePlacement
 from cms.services.config import SiteConfigurationService
-from cms.services.branding import branding, image_url
+from cms.services.branding import image_url
 from cms.services.menu_placements import MenuPlacementBuilder
 from cms.services.menu_items import MenuItem
-from cms.conf import default_site_title, private_roots
+from cms.conf import private_roots
 from cms.services.switcher import LanguageSwitcherService
 from cms.services.request_context import RequestContextResolver
 from cms.services.langs import LanguageResolver
@@ -62,7 +62,7 @@ class SiteGlobalsBuilder:
         menu_nav = self.menu_builder.get_menu_items(area=Area.NAV)
         context = {
             "site_title": self._get_site_title(),
-            "public_branding": {**{key: image_url(value) for key, value in branding(self._get_site_config(), "public_website").items() if key in {"logo", "favicon"}}, "favicon_hidden": "favicon" in self.site.config.overrides and not branding(self.site.config, "public_website").get("favicon")},
+            "public_branding": self._get_public_branding(),
             "menu_nav": menu_nav,
             "menu_sidebar": self.menu_builder.get_menu_items(area=Area.SIDEBAR),
             "menu_footer": self.menu_builder.get_menu_items(area=Area.FOOTER),
@@ -72,12 +72,31 @@ class SiteGlobalsBuilder:
             "menu_root_id": self.menu_root_id,
             "site_config": self._get_site_config(),
             "seo": self._get_seo_context(),
+            "page_meta": self._get_page_meta(),
             "bootswatch_css_urls": self._get_bootswatch_css_urls(),
             "language_switcher": self._get_language_switcher_payload(),
             "language_switcher_disabled": self._is_language_switcher_disabled(),
             "navbar_auth_state_visible": self._is_private_space_request(),
         }
         return self._apply_overrides(context)
+
+    def _get_public_branding(self) -> dict[str, object]:
+        config = self.site.config
+        values = {key: image_url(path) for key, path in (("logo", config.logo), ("favicon", config.favicon)) if path}
+        values["favicon_hidden"] = config.favicon == ""
+        return values
+
+    def _get_page_meta(self) -> dict[str, object] | None:
+        """Automatic metadata of the current page; the renderer supplies the content description."""
+        if self.current_page is None:
+            return None
+        meta = getattr(self.request, "website_page_meta", None)
+        if meta is not None and meta.get("page_id") == self.current_page.pk and meta.get("lang") == self.lang:
+            return meta
+        from cms.services.page_meta import build_page_meta
+        meta = build_page_meta(page=self.current_page, site=self.site, lang=self.lang, request=self.request)
+        self.request.website_page_meta = meta
+        return meta
 
     def _path_starts_with(self, segment: str) -> bool:
         """Return True when the request path first non-lang segment matches segment."""
@@ -222,39 +241,7 @@ class SiteGlobalsBuilder:
         return f"/{self.lang}/{page_path}/"
 
     def _get_site_title(self) -> str:
-        cached_title = cache.get(self.cache_key)
-        if cached_title is not None:
-            return cached_title
-        site_title = self._fetch_site_title()
-        cache.set(self.cache_key, site_title, timeout=self.cache_timeout)
-        return site_title
-
-    def _fetch_site_title(self) -> str:
-        config = self._get_site_config()
-        if "title" in config.overrides:
-            return branding(config, "public_website").get("title", "")
-        if "site_name" in config.overrides:
-            return config.site_name
-        if branding(config, "public_website").get("use_site_name"):
-            return config.site_name or default_site_title()
-        if title := branding(config, "public_website").get("title"):
-            return title
-        try:
-            from admin_interface.models import Theme
-        except ImportError:
-            return default_site_title()
-        try:
-            theme = Theme.objects.filter(active=True).first()
-        except Exception as exc:
-            logger.warning("Unable to resolve site title from admin interface theme: %s", exc)
-            return default_site_title()
-        if not theme:
-            return default_site_title()
-        theme_title = (theme.title or "").strip()
-        if theme_title:
-            return theme_title
-        theme_name = (theme.name or "").strip()
-        return theme_name or default_site_title()
+        return self.site.config.title
 
     def _get_site_config(self):
         return self.site.config
@@ -267,13 +254,11 @@ class SiteGlobalsBuilder:
         """Return template-ready SEO context, including normalized absolute URLs."""
         config = self._get_site_config()
         seo_config = self.config_service.get_seo_config(config)
-        current_absolute_url = self._build_absolute_url(getattr(self.request, "path", "/") or "/")
+        page_meta = self._get_page_meta()
+        current_absolute_url = page_meta["canonical_url"] if page_meta else self._build_absolute_url(getattr(self.request, "path", "/") or "/")
         canonical_url = current_absolute_url
         alternate_links = self._build_alternate_links(seo_config["x_default_language"])
-        current_page_description = ""
-        if self.current_page:
-            current_page_description = (self.current_page.meta_description or "").strip()
-        resolved_description = current_page_description or seo_config["default_description"]
+        resolved_description = page_meta["description"] if page_meta else seo_config["default_description"]
 
         structured_data = {
             "@context": "https://schema.org",

@@ -57,7 +57,8 @@ def media_view(site, request):
         return HttpResponseNotAllowed(["GET", "POST"])
     if not request.user.has_perm("cms.view_mediafile"):
         raise PermissionDenied
-    models = {"page": WebPage, "block": PageBlock, "item": BlockItem}
+    # Pages have no image of their own since 1.3.0 (#5): Open Graph images belong to the site profile.
+    models = {"block": PageBlock, "item": BlockItem}
     target = None
     if request.GET.get("kind") in models and request.GET.get("id"):
         if not request.GET["id"].isdecimal():
