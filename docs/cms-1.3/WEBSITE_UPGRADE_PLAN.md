@@ -1,101 +1,152 @@
-# Website upgrade to CMS 1.3.0
+# Website 1.0.2 with CMS 1.3.0 — upgrade plan
 
-Status: plan only, 2026-12-17. The Website repository (`vps-1`), TR-1, DNS, proxy and
-production data have not been changed. Every stage below needs its own OWNER GO.
-Evidence: [QUALIFICATION.md](QUALIFICATION.md) (real Website data, TR-1 backup
-`website-20261216T171020Z-06a2b533`).
+Status: plan only. Production state verified read-only on TR-1 on 2026-12-16 22:46Z
+(nothing changed there). Every stage below needs its own OWNER GO; build, GitHub Actions
+and deployment are STOP.
 
-## Starting point
+Target: **Website 1.0.2** (package `cortex-website` 1.0.2) with supplier **CMS 1.3.0**
+([release v1.3.0](https://github.com/TimurKady/cms/releases/tag/v1.3.0), wheel SHA-256
+`442fe0dbbfce5a7e558617e766437d00eecc99a60460a4cfd240a91468141c67`).
 
-* **Production (TR-1):** Website with CMS 1.1.5, database at `cms` 0006, `site_up` off.
-* **Website `main`** (`vps-1` 4cc31ee): Website 1.0.1 with CMS 1.2.1 (`node.json`,
-  `pyproject.toml` `cms==1.2.1`). It passed the isolated lifecycle qualification under
-  vps-1 #76; it has not been deployed.
-* **CMS 1.3.0:** private release `v1.3.0`. Verify the wheel against `SHA256SUMS` and
-  `SOURCE.txt` of the release before recording it in `node.json`.
+## Production state (TR-1, read-only, 2026-12-16 22:46Z)
 
-Two routes, an OWNER choice:
+| Item | Fact |
+|---|---|
+| Active release | `website-1.0.1-7c0369ac68bf`: Website 1.0.1, CMS 1.2.1, Django 5.2.9; activated 2026-12-16 ~17:20Z (vps-1 #76) |
+| Previous release | `website-1.0.0-b499115c8c37` (CMS 1.1.5) |
+| Runtime | `cortex-node-website-runtime:9ec9b9e5bbee205a`; web healthy, worker running |
+| Migrations | `cms` 0001–0007, `translator` 0001 |
+| Content | 22 pages, 129 blocks, 54 media rows; roots #11 `cortex-suite`, #48 `operanda` |
+| Site profiles | **2, both with a domain**, created in the editor on 2026-12-16 17:34–17:47Z (after the activation) |
+| Availability | global `site_up` off; profile #1 off; profile #2 inherits (off) |
+| Hosts | `cortexsuite.app` → root #11, `operanda.cortexsuite.app` → root #48, both answer 503 (maintenance) with canonical `https://<host>/en/`; `localhost` public paths 404 (admin via tunnel); `www.cortexsuite.app` 400 (separate task) |
+| Settings | `ALLOWED_HOSTS` localhost, 127.0.0.1, both domains, `website`; `CMS_LEGACY_HOST`, `CMS_RESERVED_HOSTS`, `CMS_PRIVATE_ROOTS` unset |
+| Backups | newest Website generation `website-20261216T171020Z-06a2b533` (pre-upgrade, schema 0006, no profiles); newest media archive 2026-12-10. **No backup contains the profiles.** |
 
-* **A (recommended): one window, 1.1.5 → 1.3.0.** The next Website release carries CMS
-  1.3.0 directly. Qualified: 0006 → 0009 gives the same result as the step path, and
-  1.1.5 renders byte-identical anonymous pages after the 1.3.0 migration, so the
-  existing rollback to the 1.1.5 release stays valid.
-* **B: Website 1.0.1 (CMS 1.2.1) first**, as already planned in
-  `docs/website/WEBSITE_1_0_1_PRODUCTION_PLAN.md`, then 1.3.0 in a second window. Two
-  windows, the same end state.
+Profiles as stored (1.2.1 `None` = inherited):
 
-## Stage 1 — consumer change (Website task, separate GO)
+| Field | #1 Cortex Suite | #2 Operanda |
+|---|---|---|
+| root / domain | #11 / `cortexsuite.app` | #48 / `operanda.cortexsuite.app` |
+| site name / title | inherited / `Cortex Suite` | `Operanda` / `Operanda` |
+| brand name | `Cortex Suıte` (dotless ı) | inherited |
+| default description | `""` | inherited |
+| languages / x-default | de, en, es, fr, ru, tr / en | inherited / inherited |
+| themes | b / b | minty / darkly |
+| logo / favicon | own / own | own / inherited (built-in Website icon is rendered) |
+| availability | off | inherited |
 
-In `vps-1`, on a branch, under its AGENTS rules:
+## What this changes against the CMS qualification
 
-* **W6** Pin `cms==1.3.0`: supplier wheel in `deployment/nodes/website/suppliers/`,
-  `node.json` (version, filename, hash, size, source SHA, provenance), `pyproject.toml`
-  and `requirements.lock` together.
-* **W1** `source/website/website/cortex_site/templates/website/base.html`: emit `og:site_name`, `og:locale` and
-  `og:image` from `page_meta`. Without it, the profile's Open Graph image and site name
-  never reach Website pages.
+The CMS qualification ([QUALIFICATION.md](QUALIFICATION.md)) used the backup taken
+12 minutes before the 1.0.1 activation: schema 0006, no profiles. The production path is
+different and is **not yet qualified on real data**:
+
+* migration path **0007 → 0008 → 0009**, not 0006 → 0009;
+* 0009 materializes the **two existing domain profiles** (the "exactly one public root"
+  rule does not apply);
+* rollback target is **Website 1.0.1 / CMS 1.2.1**, not 1.1.5.
+
+Expected 0009 result, computed with the 1.3.0 `legacy_site.materialize` on the values
+read from production (no `problems`; domains and availability untouched):
+
+| Field | #1 Cortex Suite | #2 Operanda |
+|---|---|---|
+| site name | `Cortex Suite` (was inherited) | `Operanda` |
+| title | `Cortex Suite` | `Operanda` |
+| brand name | `Cortex Suıte` | `Cortex Suite` (was inherited) |
+| default description | root #11 description (was `""`) | root #48 description (was inherited) |
+| languages / x-default | de,en,es,fr,ru,tr / en | de,en,es,fr,ru,tr / en (were inherited) |
+| availability | off | off (was inherited) |
+| favicon | own | built-in (same as rendered today) |
+| maintenance message | `""` | `""` |
+
+Consequences for the earlier open items:
+
+* **C1 Operanda:** resolved by data. The profile exists with its own name, title, logo,
+  themes and domain; after 0009 its default description is the root #48 description.
+* **C2:** the typo is now in the **brand name** of profile #1 (structured data), not in
+  the title. OWNER corrects it in Sites.
+* **P1:** already resolved in production by `canonical_host` on both profiles.
+* **Stage "domain profiles" of the previous plan:** already done in production by OWNER.
+
+Rollback after the upgrade: `node-release rollback website` returns to
+`website-1.0.1-7c0369ac68bf` (CMS 1.2.1), which supports domain profiles; materialized
+values are valid 1.2.1 overrides, no reverse migration. **Never roll back further to
+`b499…` (CMS 1.1.5)** while domains are bound: 1.1.5 cannot enforce site boundaries.
+
+## Stage 0 — fresh protected backup (TR-1 write, separate GO)
+
+`node-release backup website --protect pre-cms-1.3` and a current media archive. Verify
+checksums and decryptability off-host as for #76. This backup is the qualification input
+and the restore point; it is the first one that contains the two profiles.
+
+## Stage 1 — Website 1.0.2 consumer change (vps-1, separate GO)
+
+On a branch in `vps-1`, under its AGENTS rules:
+
+* **W6** Version `cortex-website` 1.0.2; pin `cms==1.3.0`: supplier wheel in
+  `deployment/nodes/website/suppliers/`, `node.json` (version, filename, hash, size,
+  source SHA `1747038d605dbf69e27fd32e36a6e3e1975cad28`, provenance), `pyproject.toml`
+  and `requirements.lock` together. Verify the wheel against the release `SHA256SUMS`
+  and `SOURCE.txt`.
+* **W1** `source/website/website/cortex_site/templates/website/base.html`: emit
+  `og:site_name`, `og:locale` and `og:image` from `page_meta`. Without it, the profile's
+  Open Graph image and site name never reach Website pages.
 * **W2** `base.html`: read `page_meta.title`, `.description`, `.og_title`,
   `.og_description` instead of `page.seo_title` and siblings. Optional; the
   compatibility path works and is covered by a CMS test.
-* **W3** Documentation: `docs/DEPLOYMENT.md` ("`SiteConfiguration.site_up` is the
-  maintenance flag") and `docs/WEBSITE.md` (launch). Availability, the
-  maintenance message and the domain of a site with a profile are set in **Sites**; the
-  global flag applies only to roots without a profile.
+* **W3** `docs/DEPLOYMENT.md` ("`SiteConfiguration.site_up` is the maintenance flag") and
+  `docs/WEBSITE.md`: both roots have profiles, so availability, the maintenance message
+  and the domain are per site in **Sites**; the global flag no longer opens either site.
 * **W4** `tools/website/import_cms_to_website.py`: its smoke toggles the global `site_up`
-  and writes `branding.public_website.title` (read-only in 1.3.0). For sites with a
-  profile it must use the profile.
-* **W5** `tools/website/qualification_fixture.py`: passes unchanged on 1.3.0; extend it
-  with a site profile and `page_meta` assertions (title, description, canonical, og).
+  and writes `branding.public_website.title` (read-only in 1.3.0); it must use the
+  profiles.
+* **W5** `tools/website/qualification_fixture.py`: add two domain profiles and assert
+  per-host `page_meta` (title, description, canonical, og) and per-site maintenance.
 
-No data change in this stage: no profiles, no domains, `site_up` unchanged.
+## Stage 2 — build (STOP now; separate GO)
 
-## Stage 2 — isolated Website package qualification (separate GO)
+Trusted builder (VPS-2), `trusted_build.sh --nodes website`, runtime input unchanged
+unless the lock changes it. No GitHub Actions without their own authorization.
 
-Existing trusted builder and qualification guard; no paid GitHub Actions without its
-own authorization. On a copy of the current production backup with the real
-PostgreSQL/Redis/worker stack:
+## Stage 3 — isolated qualification on the Stage 0 backup (separate GO)
 
-1. `migrate` 0006 → 0009 (route A) or 0007 → 0009 (route B); `migrate --check`,
-   `makemigrations --check`. Run `cms_site_profiles_report` before and after; expect
-   no profile (two public roots) and both roots transitional.
-2. Compare page IDs, tree, blocks, translations, media, menus, ACL and `site_up` before
-   and after (expected identical, as in the CMS qualification).
-3. Smoke: all languages, menus, ACL, editor and preview, maintenance (503 on every
-   public page while `site_up` is off), robots/sitemap/llms, wizard, CP fragments;
-   Website fixture phases seed, smoke, menu; hot-cache SQL ≤ the 1.0.1 baseline (11).
-4. Page metadata: the 8 pages with hand-written SEO get automatic titles; descriptions
-   become the first visible text in each language (accepted by K1).
-5. Rollback rehearsal to the previous Website release without reverse migration;
-   verify the same pages and admin.
+Disposable stand with the real PostgreSQL/Redis/worker stack and the Website settings
+(both domains in `ALLOWED_HOSTS`):
 
-## Stage 3 — production window on TR-1 (separate GO)
+1. Baseline with 1.0.1: renders for both hosts (all pages × 6 languages, maintenance
+   on and, on a copy, sites opened), admin; record the profile rows and the page SEO
+   columns directly (`cms_site_profiles_report` does not exist in 1.2.1).
+2. Install 1.0.2, `migrate` 0007 → 0009, `migrate --check`; run
+   `cms_site_profiles_report` and compare the profiles with the expected table above.
+3. Integrity: page IDs, tree, blocks, translations, media, menus, ACL, profiles'
+   domains and availability unchanged except the materialized fields.
+4. Per host: status codes and bodies identical to the baseline; metadata changes only
+   as accepted by K1 (automatic titles, localized descriptions); canonical stays
+   `https://<host>/…`; maintenance 503 on both hosts with no page metadata.
+5. Website fixture (seed, smoke, menu), hot-cache SQL ≤ 1.0.1 (11), worker/beat task.
+6. Rollback to 1.0.1 on the same database without reverse migration: same renders as
+   the baseline, admin works, profiles keep working.
 
-As in the 1.0.1 production plan: protected database, configuration and media backups;
-`node-release` stage and preflight; `activate website <release> --migrate`; replace web
-and worker together; acceptance checks; rollback with `node-release rollback website`
-(no reverse migration). Nothing in Sites is changed in this window.
+## Stage 4 — production window on TR-1 (separate GO)
 
-## Stage 4 — site profiles before launch (editorial, separate GO)
+Per the 1.0.1 production plan: re-verify the active pointer, Stage 0 backup and service
+state; transfer and verify the archive; `stage`, `preflight` (expects 0008, 0009);
+`activate website <1.0.2 release> --migrate`; replace web and worker together.
+Acceptance: both hosts, maintenance, admin via tunnel (Sites, both profiles, page
+editor), worker. Compare profile rows with the expected table. Rollback:
+`node-release rollback website` to 1.0.1 only.
 
-Done in the CMS editor (Sites), not in code:
+## Stage 5 — after the upgrade (editorial, OWNER)
 
-* **Cortex Suite** (#11): create the profile from the prefill (legacy values and the
-  root's description); OWNER corrects the title `Cortex Suıte` (C2); set the Open Graph
-  image (C4).
-* **Operanda** (#48, C1): its own profile: name, title
-  `Operanda — Work Management, BPM & Kanban for SMEs`, default description (its root has
-  no blocks, so pages would otherwise get an empty description).
-* Availability stays off until OWNER opens the site.
+In Sites: correct the brand name of profile #1 (C2), set the Open Graph images, review
+the default descriptions; open each site by its own availability switch when OWNER
+decides.
 
-## Stage 5 — domain profiles (separate GO)
+## Observations, outside this plan
 
-`canonical_host` per profile fixes the pre-existing canonical `http://localhost/…` on
-cached pages (P1). Prerequisites: decide the Operanda alias
-(`operanda.cortexsuite.app` currently redirects `/` only), `ALLOWED_HOSTS`,
-`CMS_LEGACY_HOST`/reserved hosts, DNS/TLS and proxy. Validate both hosts, unknown hosts,
-workers, SEO, preview and cache isolation. Before any rollback below 1.3.0 with bound
-domains, remove the bindings first (old code cannot enforce site boundaries).
-
-## Out of scope
-
-JSON-LD (K7), Profpark, Control Plane.
+* `www.cortexsuite.app` answers 400 (not in `ALLOWED_HOSTS`): separate task.
+* `CSRF_TRUSTED_ORIGINS` lists `https://operanda.cortexsuite.app` but not
+  `https://cortexsuite.app`; check forms (Wizard, contact) on the apex before launch.
+* JSON-LD (K7), Profpark, Control Plane: out of scope.

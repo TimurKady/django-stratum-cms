@@ -11,21 +11,23 @@ gates 2–4: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 * **Data:** the Website database from the TR-1 backup generation
   `website-20261216T171020Z-06a2b533` (2026-12-16 17:10Z), already restored locally;
-  a copy of that cluster on loopback (PostgreSQL 17.4, trust). Production schema: `cms`
-  0006 (Website package with CMS 1.1.5). 22 pages, 2 roots (`cortex-suite` #11,
+  a copy of that cluster on loopback (PostgreSQL 17.4, trust). Schema `cms` 0006: the
+  backup was taken before the Website 1.0.1 / CMS 1.2.1 activation on 2026-12-16 ~17:20Z.
+  Production state after it (0007, two domain profiles) and the resulting plan:
+  [WEBSITE_UPGRADE_PLAN.md](WEBSITE_UPGRADE_PLAN.md). 22 pages, 2 roots (`cortex-suite` #11,
   `operanda` #48), 129 blocks, 302 items, 725 + 1806 translations, 54 media, 9 menu
   placements, 3577 translator entries. Global `site_up` is **off** (prelaunch).
   Media files are not in the database backup.
-* **Code:** Website `main` (`vps-1` 4cc31ee, templates and settings unchanged) with
-  CMS 1.1.5 and 1.2.1 (supplier wheels) and 1.3.0 (wheel of this branch). Its dependency
-  pins come from `requirements.lock`. A settings overlay adds dummy secrets and local
+* **Code:** Website `main` (`vps-1` 4cc31ee = Website 1.0.1, templates and settings
+  unchanged) with CMS 1.1.5 and 1.2.1 (supplier wheels) and 1.3.0 (wheel of this
+  branch). Its dependency pins come from `requirements.lock`. A settings overlay adds dummy secrets and local
   cache, and blocks outbound connections (CP fragments, OpenAI).
 * **Chains** (every step on its own database copy):
   * `qc`: the real data;
   * `qo`: the same, but with the legacy `site_up` switched on in the copy, so that pages
     can be compared (the real site answers 503 everywhere).
 * **Steps:**
-  * A0: 1.1.5 on 0006, as production runs today;
+  * A0: 1.1.5 on 0006, as production ran when the backup was taken;
   * A1: 1.2.1 on 0007, Website `main`;
   * migration 0006 → 0007 (1.2.1) → 0008 → 0009 (1.3.0);
   * B: 1.3.0 render;
