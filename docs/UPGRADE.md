@@ -1,5 +1,24 @@
 # Upgrade and host integration
 
+## Crawling & discovery (issue #8, unreleased)
+
+Migration `cms.0010_siteprofile_discovery` adds two empty text fields to site profiles
+(`robots_txt`, `llms_txt`); existing sites keep the automatic robots.txt and have no
+llms.txt. Run `migrate`, then restart web and workers.
+
+* Register `path("llms.txt", LlmsView.as_view(), name="llms_txt")` next to robots.txt
+  and sitemap.xml, before the CMS catch-all. A host with its own llms.txt route removes
+  it and enters that text in Sites → SEO.
+* Behaviour changes on closed sites: robots.txt answers 200 block-all during maintenance
+  (it is no longer in `CMS_MAINTENANCE_VIEW_NAMES`), and sitemap.xml answers 404 in
+  prelaunch and on non-canonical hosts (it used to list pages). A host that overrides
+  `CMS_MAINTENANCE_VIEW_NAMES` should replace `robots_txt` by `llms_txt`; robots.txt is
+  not gated even if listed.
+* `WEBSITE_CRAWL_POLICY`, DNS, TLS and the proxy are unchanged; nothing opens indexing.
+
+Rollback: migrate `cms` back to `0009` (drops the two texts) and reinstall the previous
+package.
+
 ## Upgrading to 1.3.1
 
 Editor and Media changes only: no migration, no settings change, no change to public

@@ -1,0 +1,15 @@
+{% comment %}Site Profile → SEO → Crawling & discovery (read-only parts). Server-side state, recomputed on every open.{% endcomment %}{% if not discovery %}<span>Available after the site is saved.</span>{% elif part == "status" %}
+<div data-discovery-status="{{ discovery.state }}" style="max-width:48rem">
+  <p style="margin:0 0 .25rem">robots.txt, llms.txt and sitemap.xml are served by the CMS at the root of the site's domain, from the values below. Changes apply on save, without a web server reload.</p>
+  <p style="margin:0"><strong>{{ discovery.message }}</strong></p>
+</div>{% elif part == "robots" %}
+<div style="max-width:48rem">
+  <p style="margin:0 0 .25rem">{% if discovery.custom_robots %}Your text, with the lines the CMS adds or removes highlighted.{% else %}The field is empty: the automatic robots.txt is used.{% endif %} Required restrictions of the host project always apply and cannot be reopened by this site; robots.txt is advice to crawlers, not access control.</p>
+  <pre data-robots-effective style="margin:0;padding:.5rem .75rem;border:1px solid rgba(127,127,127,.35);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5">{% for line in discovery.robots %}<span data-origin="{{ line.origin }}"{% if line.origin == "system" %} style="background:rgba(56,189,248,.16)" title="Added by the CMS"{% elif line.origin == "removed" %} style="background:rgba(248,113,113,.18);text-decoration:line-through" title="Removed by the CMS"{% endif %}>{{ line.text }}</span>
+{% endfor %}</pre>
+  <small>Legend: <span style="background:rgba(56,189,248,.16)">added by the CMS</span> · <span style="background:rgba(248,113,113,.18)">removed by the CMS</span> · plain: saved for this site.{% if discovery.has_host %} <a href="{{ discovery.origin }}/robots.txt" target="_blank" rel="noopener" style="text-decoration:underline">Open robots.txt</a>{% endif %}{% if discovery.has_llms and discovery.has_host %} · <a href="{{ discovery.origin }}/llms.txt" target="_blank" rel="noopener" style="text-decoration:underline">Open llms.txt</a>{% endif %}</small>
+</div>{% else %}
+<div data-sitemap-info>
+  {% if discovery.has_host %}<a href="{{ discovery.origin }}/sitemap.xml" target="_blank" rel="noopener" style="text-decoration:underline">{{ discovery.origin }}/sitemap.xml</a> · <span data-sitemap-count>{{ discovery.count }}</span> URL{{ discovery.count|pluralize }}<br>{% endif %}
+  <small>Automatic: published public pages of this site in all its languages, without redirects, restricted, shadowed or disallowed pages. Updated on every request; there is nothing to edit.</small>
+</div>{% endif %}

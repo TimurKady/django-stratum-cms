@@ -1,8 +1,9 @@
 """``site_up`` gates only the public CMS routes named by the host project.
 
 With ``SiteConfiguration.site_up=False`` the CMS root redirect, the catch-all page view,
-robots.txt and sitemap.xml (``CMS_MAINTENANCE_VIEW_NAMES`` default) answer the maintenance
-503 + ``Retry-After: 300``; admin and unresolved URLs keep their own pipeline. The host
+sitemap.xml and llms.txt (``CMS_MAINTENANCE_VIEW_NAMES`` default) answer the maintenance
+503 + ``Retry-After: 300``; robots.txt stays reachable with block-all (discovery, issue #8);
+admin and unresolved URLs keep their own pipeline. The host
 project widens the gate with ``CMS_MAINTENANCE_VIEW_NAMES`` / ``CMS_MAINTENANCE_NAMESPACES``.
 """
 
@@ -25,7 +26,7 @@ from django.test import Client, override_settings  # noqa: E402
 
 from cms.models import SiteConfiguration, WebPage  # noqa: E402
 
-PUBLIC = ["/", "/en/", "/de/", "/en/about/", "/en/missing/deep/", "/robots.txt", "/sitemap.xml", "/en/?next=/x/"]
+PUBLIC = ["/", "/en/", "/de/", "/en/about/", "/en/missing/deep/", "/sitemap.xml", "/llms.txt", "/en/?next=/x/"]
 NOT_GATED = ["/admin/", "/admin/login/", "/static/x.css", "/nolang/"]
 
 
@@ -57,6 +58,15 @@ def test_public_routes_answer_maintenance_while_site_is_down(path):
     assert response.status_code == 503, path
     assert response["Retry-After"] == "300"
     assert b"temporarily unavailable" in response.content
+
+
+@override_settings(WEBSITE_CRAWL_POLICY="launch")
+def test_robots_stays_reachable_and_blocks_all_while_site_is_down():
+    configure(site_up=False)
+    response = Client().get("/robots.txt", HTTP_HOST="example.test")
+    assert response.status_code == 200 and response.content == b"User-agent: *\nDisallow: /\n"
+    with override_settings(CMS_MAINTENANCE_VIEW_NAMES=("robots_txt", "sitemap")):
+        assert Client().get("/robots.txt", HTTP_HOST="example.test").status_code == 200
 
 
 @pytest.mark.parametrize("path", NOT_GATED)

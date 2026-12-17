@@ -36,7 +36,7 @@ enter a title for a new root page; the root and its profile are created together
 Title and brand name start from the site name when left empty and are independent
 afterwards. Tabs: **General** (root, site name, canonical host, languages, default
 language, availability with confirmation, maintenance message), **Appearance** (site
-title, light/dark themes, logo, favicon), **SEO** (brand name, default description),
+title, light/dark themes, logo, favicon), **SEO** (brand name, default description, crawling & discovery),
 **Open Graph** (image used when pages are shared). Every value belongs to this site.
 For the logo, favicon and Open Graph image the editor shows the **current image**
 (thumbnail, file name and a link to open it) separately from the **New … image** file
@@ -45,6 +45,27 @@ replaces it (and selects “Uploaded image”); choosing “No logo”, “No ic
 removes it. Logo and favicon accept PNG, JPEG, WebP, GIF, ICO or SVG (cleaned as in
 Media, kept vector); the Open Graph image must be PNG, JPEG, WebP or GIF because
 social networks do not show SVG.
+**Crawling & discovery** (SEO tab) controls what search engines and AI agents find on
+this site's domain:
+
+* **robots.txt** — rules for crawlers. Leave it empty for the automatic file. Below
+  the field, **Effective robots.txt** shows what the domain serves after launch: your
+  lines, the lines the CMS adds (required restrictions such as `/admin/`, the Sitemap
+  line) and, struck through, an `Allow` the CMS removed because it would reopen a
+  required restriction. These cannot be overridden here. robots.txt only asks crawlers
+  to stay away; it does not protect pages — use page access for that.
+* **llms.txt** — a short Markdown or plain-text description of the site for AI agents
+  (what it is, key pages). It is published exactly as written, in one language; empty
+  means the domain has no llms.txt.
+* **Sitemap** — generated automatically from the public, published pages of this site
+  in all its languages; the link opens it and the number shows its URLs. Draft,
+  restricted and redirect pages and pages disallowed in robots.txt are left out.
+  There is nothing to edit; a newly published page appears on the next request.
+
+The status line says whether the files are served now. Before launch, during
+maintenance or without a canonical host, robots.txt blocks all crawlers and llms.txt
+and the sitemap are not published; your texts take effect when the site opens.
+
 A profile with incomplete or invalid values (shown by the upgrade report) cannot be
 saved until it is corrected. Theme `b` selects Bootstrap.
 

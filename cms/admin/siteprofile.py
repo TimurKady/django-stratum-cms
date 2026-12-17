@@ -60,12 +60,40 @@ def current_image(obj, name):
     return render_to_string("admin/cms/current_image.html", context)
 
 
+def discovery(obj):
+    """What the three discovery files of this site serve now, and the robots.txt at launch."""
+    from django.conf import settings
+    from cms.services.site_context import context_for_page
+    from cms.views.seo import SitemapView, canonical_origin, effective_robots
+    if getattr(obj, "_cms_discovery", None) is not None:  # three read-only fields, one computation
+        return obj._cms_discovery
+    site = context_for_page(root_id=obj.root_id, profile=obj)
+    origin = canonical_origin(site)
+    if not obj.canonical_host:
+        state = ("none", "This site has no canonical host: it has no robots.txt, llms.txt or sitemap.xml of its own. "
+                         "Set the canonical host (General) to serve them on its domain.")
+    elif settings.WEBSITE_CRAWL_POLICY != "launch":
+        state = ("closed", "Prelaunch (WEBSITE_CRAWL_POLICY): robots.txt blocks all crawlers on every host; "
+                           "sitemap.xml and llms.txt answer 404. The rules below apply after launch.")
+    elif not obj.site_up:
+        state = ("closed", "The site is unavailable (maintenance): robots.txt blocks all crawlers; "
+                           "sitemap.xml and llms.txt answer 503. The rules below apply when it is available.")
+    else:
+        state = ("open", f"Served now on {origin}.")
+    count = len(SitemapView().entries(site=site)) if obj.canonical_host else None
+    obj._cms_discovery = {"state": state[0], "message": state[1], "origin": origin, "robots": effective_robots(site, obj).lines,
+                          "custom_robots": bool((obj.robots_txt or "").strip()), "has_llms": bool((obj.llms_txt or "").strip()),
+                          "count": count, "has_host": bool(obj.canonical_host)}
+    return obj._cms_discovery
+
+
 @admin.register(SiteProfile)
 class SiteProfileAdmin(ModelAdmin):
     form = SiteProfileForm
     list_display = ("site_name", "root_link", "canonical_host", "languages", "site_up")
     list_display_links = ("site_name",)
-    readonly_fields = ("root_link", "open_root", "logo_current", "favicon_current", "og_image_current")
+    readonly_fields = ("root_link", "open_root", "logo_current", "favicon_current", "og_image_current",
+                       "crawling_discovery", "robots_effective", "sitemap_info")
     search_fields = ("site_name", "title", "canonical_host", "root__title")
     general = ("root", "new_root_title", "new_root_slug", "open_root", "site_name", "canonical_host", "languages",
                "x_default_language", "site_up", "confirm_availability", "maintenance_message")
@@ -73,9 +101,25 @@ class SiteProfileAdmin(ModelAdmin):
         ("General", {"fields": general}),
         ("Appearance", {"fields": ("title", "light_theme", "dark_theme", "logo_mode", "logo_current", "logo_upload",
                                    "favicon_mode", "favicon_current", "favicon_upload")}),
-        ("SEO", {"fields": ("brand_name", "default_description")}),
+        ("SEO", {"fields": ("brand_name", "default_description", "crawling_discovery", "robots_txt", "robots_effective",
+                            "llms_txt", "sitemap_info")}),
         ("Open Graph", {"fields": ("og_image_mode", "og_image_current", "og_image_upload")}),
     )
+
+    @admin.display(description="Crawling & discovery")
+    def crawling_discovery(self, obj):
+        context = discovery(obj) if obj and obj.pk else None
+        return render_to_string("admin/cms/discovery.html", {"part": "status", "discovery": context})
+
+    @admin.display(description="Effective robots.txt")
+    def robots_effective(self, obj):
+        context = discovery(obj) if obj and obj.pk else None
+        return render_to_string("admin/cms/discovery.html", {"part": "robots", "discovery": context})
+
+    @admin.display(description="Sitemap")
+    def sitemap_info(self, obj):
+        context = discovery(obj) if obj and obj.pk else None
+        return render_to_string("admin/cms/discovery.html", {"part": "sitemap", "discovery": context})
 
     @admin.display(description="Current logo")
     def logo_current(self, obj):

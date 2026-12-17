@@ -10,7 +10,7 @@ wheel pinned by SHA-256; never published to PyPI. No dependency on Cortex or any
 
 | Package | App label | Content |
 |---|---|---|
-| `cms` | `cms` | `WebPage` (django-fast-treenode), `WebPagePlacement`, `PageBlock`, `BlockItem`, `PageBlockI18n`, `BlockItemI18n`, `MaterializationJob`, `SiteConfiguration`; rendering, HTML cache, menus, language switcher, i18n materialization, page ACL (#52), maintenance middleware, robots.txt/sitemap.xml, admin, Celery tasks |
+| `cms` | `cms` | `WebPage` (django-fast-treenode), `WebPagePlacement`, `PageBlock`, `BlockItem`, `PageBlockI18n`, `BlockItemI18n`, `MaterializationJob`, `SiteConfiguration`; rendering, HTML cache, menus, language switcher, i18n materialization, page ACL (#52), maintenance middleware, robots.txt/sitemap.xml/llms.txt, admin, Celery tasks |
 | `cms.translator` | `translator` | `TranslationEntry`, `TranslationBatchItem`, `translate()` / `{% load translator_filters %}{{ s\|translate:lang }}`, OpenAI interactive and batch backends, approval command |
 | `cms.widgets` | `cms_widgets` | `FlatJsonWidget` with its template and static files |
 
@@ -53,6 +53,7 @@ TEMPLATES[0]["OPTIONS"]["context_processors"] += [
 urlpatterns += [
     path("robots.txt", RobotsView.as_view(), name="robots_txt"),   # cms.views.seo
     path("sitemap.xml", SitemapView.as_view(), name="sitemap"),
+    path("llms.txt", LlmsView.as_view(), name="llms_txt"),
     path("treenode/", include(("treenode.urls", "treenode"), namespace="treenode")),
     path("", include("cms.urls")),                                  # namespace "cms"
 ]
@@ -66,14 +67,14 @@ Celery: `cms.tasks.rebuild_page_i18n`, `cms.tasks.process_page_content_change`,
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `WEBSITE_CANONICAL_HOST` | required | public host for robots.txt/sitemap.xml absolute URLs |
-| `WEBSITE_CRAWL_POLICY` | required | `launch` opens robots.txt on the canonical host; anything else blocks all |
+| `WEBSITE_CANONICAL_HOST` | required | public host for robots.txt/sitemap.xml absolute URLs of trees without a site profile |
+| `WEBSITE_CRAWL_POLICY` | required | `launch` opens robots.txt, sitemap.xml and llms.txt on each site's canonical host; anything else: robots.txt blocks all, sitemap.xml and llms.txt 404 |
 | `CMS_PRIVATE_ROOTS` | `()` | root slugs of application shells: no HTML cache, view-driven render, signed-in navbar, locked language switcher, excluded from the sitemap |
 | `CMS_MEDIA_ADOPT_PREFIXES` | `("cms/content/", "cms/media/")` | public media folders whose images "Add earlier CMS uploads" registers in the Media Library in place (no copy, move or URL change); CMS-referenced images outside them are skipped |
 | `WEBSITE_NON_CACHEABLE_ROOTS`, `WEBSITE_VIEW_DRIVEN_ROOTS` | `CMS_PRIVATE_ROOTS` | the two uses above, separately |
-| `CMS_ROBOTS_DISALLOW_PREFIXES` | `("/admin/", "/i18n/", "/treenode/")` | root-level `Disallow` lines of the launch robots.txt |
+| `CMS_ROBOTS_DISALLOW_PREFIXES` | `("/admin/", "/i18n/", "/treenode/")` | root-level `Disallow` lines every launch robots.txt keeps (a site profile cannot reopen them) |
 | `CMS_ROBOTS_DISALLOW_LOCALE_SEGMENTS` | `()` | `/<lang>/<segment>/` families that are not CMS content |
-| `CMS_MAINTENANCE_VIEW_NAMES` | `("cms:root_redirect", "cms:page-view", "robots_txt", "sitemap")` | routes answered with the maintenance 503 while `site_up` is off |
+| `CMS_MAINTENANCE_VIEW_NAMES` | `("cms:root_redirect", "cms:page-view", "sitemap", "llms_txt")` | routes answered with the maintenance 503 while `site_up` is off; `RobotsView` is never gated (block-all 200) |
 | `CMS_MAINTENANCE_NAMESPACES` | `()` | URL namespaces gated the same way |
 | `CMS_DEFAULT_SITE_TITLE` / `CMS_DEFAULT_BRAND_NAME` | `"Site"` | fallbacks when no admin theme title / SEO brand name is set |
 | `TRANSLATOR_SYSTEM_INSTRUCTION` | none | system text of the OpenAI translator; `{language}` is replaced by the target language name. Missing = no translation (interactive path returns the source text, a batch fails) |

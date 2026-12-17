@@ -6,7 +6,7 @@ Where things are configured (1.3.0):
 
 | Scope | Where | What |
 |---|---|---|
-| A site | **Sites** (one `SiteProfile` per root page) | root page, site name, canonical host, languages and default language, public availability and maintenance message, site title, light/dark themes, logo, favicon, brand name, default description, Open Graph image |
+| A site | **Sites** (one `SiteProfile` per root page) | root page, site name, canonical host, languages and default language, public availability and maintenance message, site title, light/dark themes, logo, favicon, brand name, default description, robots.txt and llms.txt texts, Open Graph image |
 | Page content | **Pages** | structure, title, slug, template, access, redirects and assets. Page SEO and Open Graph are generated automatically |
 | The CMS | **Appearance** | the administration interface only: title, logo, favicon, palette |
 | The CMS | **Settings** | system settings; **Translator** for the superuser |
@@ -18,6 +18,37 @@ CMS-wide configuration. Settings → Translator is restricted to a superuser and
 For asynchronous processing configure the existing Celery broker and workers. Batch mode additionally needs periodic `cms.tasks.poll_waiting_translation_batches`; dictionary cleanup can use `cms.translator.tasks.cleanup_expired_cache`. The demo's eager execution is a local convenience: the translation workspace deliberately requires a background worker to start a job.
 
 Permissions are ordinary Django Groups and Permissions. Grant content, media and template editing only as required. Translation corrections are restricted to a superuser because one dictionary entry can affect every page. Review actual uses before applying a correction.
+## Crawling & discovery
+
+Each site serves three files at the root of its canonical domain, from the database,
+per request (no physical files, no web server reload, no language prefix, UTF-8):
+
+| File | Content | Closed site |
+|---|---|---|
+| `/robots.txt` | the profile text (Sites → SEO), or the automatic file when empty, plus the required restrictions and `Sitemap: https://<canonical host>/sitemap.xml` (once) | 200 `User-agent: *` / `Disallow: /` |
+| `/llms.txt` | the profile text as written (Markdown or plain text; never generated or translated); empty = 404 | 404; 503 + Retry-After in maintenance |
+| `/sitemap.xml` | generated: published, public pages of this site's tree (page and every ancestor), served by the CMS page view (not shadowed by a Django route), no redirects or private roots, not disallowed by the effective robots.txt; every site language, canonical HTTPS URLs, real `lastmod` | 404; 503 + Retry-After in maintenance |
+
+A site is **open** only with `WEBSITE_CRAWL_POLICY=launch`, the site available and the
+request on its canonical host. Priority of robots.txt rules, from highest:
+
+1. the global gate above (prelaunch, maintenance, another host): block-all — a
+   profile never opens crawling;
+2. required restrictions (`CMS_ROBOTS_DISALLOW_PREFIXES`, and
+   `/<lang>/<segment>/` for `CMS_ROBOTS_DISALLOW_LOCALE_SEGMENTS`): inserted at the start
+   of every `User-agent` group (first-match crawlers) and a `User-agent: *` group is
+   added when the text has none; an `Allow` that could reopen one of them (longest-match
+   crawlers, where `Allow` wins a tie) is replaced by a `# Removed by the CMS` comment;
+3. the profile's own rules;
+4. the automatic `Sitemap:` line.
+
+The profile text is validated on save (known directives, rules after `User-agent`,
+paths starting with `/` or `*`, absolute Sitemap URLs, 64 KB; llms.txt 100 KB).
+robots.txt is advice to crawlers, not access control: private content stays protected
+by page access. Host projects register the three routes before the CMS catch-all
+(see the root README); a host that served its own `llms.txt` replaces that route by
+`cms.views.seo.LlmsView` and copies the text into the site profile.
+
 ## SVG images (1.3.1)
 
 Media, site logos/favicons and the administration logo/favicon accept SVG. The CMS
@@ -117,7 +148,8 @@ proxy headers in the host; database bindings never change Django trust settings.
 The global `WEBSITE_CRAWL_POLICY=prelaunch` remains a block-all robots gate.
 Launch robots and sitemaps advertise only their own canonical HTTPS tree, allowed
 languages and published/public/unshadowed routes. No production crawl gate changes
-are made by creating profiles.
+are made by creating profiles or by their robots.txt/llms.txt texts (see Crawling &
+discovery).
 
 HTML keys use public-v4 + root + effective configuration digest + menu generation + page revision.
 Global fallback changes affect all dependent trees. Profile changes invalidate all

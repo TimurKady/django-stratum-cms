@@ -47,6 +47,12 @@ def migrate(targets):
     return executor.loader.project_state(targets).apps
 
 
+def latest():
+    """Leaf of the cms migrations: later tests use the current models."""
+    executor = MigrationExecutor(connection)
+    return executor.loader.graph.leaf_nodes("cms")
+
+
 def legacy_global(apps, **changes):
     values = dict(site_name="Legacy", languages="en,ru", light_theme=None, dark_theme="cyborg", site_up=False,
                   metadata={"branding": {"public_website": {"title": "Legacy title", "logo": "cms/branding/l.png"}},
@@ -67,7 +73,7 @@ def test_migration_adopts_single_public_legacy_root_without_opening_or_routing()
         with override_settings(CMS_PRIVATE_ROOTS=["console"]):
             migrate(AFTER)
     finally:
-        migrate(AFTER)
+        migrate(latest())
     profile = SiteProfile.objects.get()
     assert profile.root_id == root.pk and profile.canonical_host is None
     assert (profile.site_name, profile.title, profile.brand_name) == ("Legacy", "Legacy title", "Legacy brand")
@@ -90,7 +96,7 @@ def test_migration_materializes_existing_overrides_and_skips_ambiguous_roots():
             light_theme="", dark_theme="slate", languages="", site_up=None, favicon="", logo=None, x_default_language="")
         migrate(AFTER)
     finally:
-        migrate(AFTER)
+        migrate(latest())
     assert SiteProfile.objects.count() == 1, "no automatic profile when the public root is ambiguous"
     profile = SiteProfile.objects.get()
     # 1.2.1: explicit empty site name won the title; favicon hidden; others inherited.
@@ -109,7 +115,7 @@ def test_migration_never_adopts_application_roots():
         with override_settings(CMS_PRIVATE_ROOTS=["console"]):
             migrate(AFTER)
     finally:
-        migrate(AFTER)
+        migrate(latest())
     assert not SiteProfile.objects.exists()
 
 

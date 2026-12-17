@@ -59,6 +59,12 @@ class SiteProfile(models.Model):
     maintenance_message = models.TextField(blank=True, default="", db_default="", verbose_name="Maintenance message",
         help_text="Optional text on the maintenance page of this site.")
     og_image = models.CharField(max_length=255, blank=True, default="", db_default="", editable=False)
+    robots_txt = models.TextField(blank=True, default="", db_default="", verbose_name="robots.txt",
+        help_text="Rules for search engine crawlers on this site. Empty: the automatic robots.txt. "
+                  "Required CMS restrictions and the Sitemap line are always added.")
+    llms_txt = models.TextField(blank=True, default="", db_default="", verbose_name="llms.txt",
+        help_text="Markdown or plain text for AI agents: what the site is, guidance and links. Empty: no llms.txt (404). "
+                  "Not a replacement for robots.txt or access control.")
     revision = models.UUIDField(default=uuid4, editable=False)
 
     class Meta:

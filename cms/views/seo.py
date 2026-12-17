@@ -1,10 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-Public website discovery files: robots.txt and sitemap.xml.
+Public website discovery files: robots.txt, sitemap.xml and llms.txt.
 
-Both are served by Django at the site root (the web server owns
-no copy of them). Absolute URLs are always built from ``WEBSITE_CANONICAL_HOST`` over
-HTTPS, never from the request Host, so a staging/dev hostname is never advertised.
+All three are served by Django at the site root, per domain, from the database (the web
+server owns no copy of them; profile changes apply without a reload). Absolute URLs are
+built from the site's canonical host over HTTPS, never from the request Host.
+
+Gate (``discovery_open``): ``WEBSITE_CRAWL_POLICY=launch``, the site available and the
+request on its canonical host. Otherwise robots.txt is block-all (always 200), and
+sitemap.xml and llms.txt disclose nothing: 503 + Retry-After while the site is in
+maintenance, 404 in prelaunch or on another host.
 """
 
 from __future__ import annotations
@@ -13,7 +18,7 @@ from xml.sax.saxutils import escape
 
 from django.conf import settings
 from django.core.exceptions import DisallowedHost
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.http.request import split_domain_port
 from django.urls import Resolver404, resolve
 from django.views import View
@@ -56,35 +61,84 @@ def _request_host(request) -> str:
     return domain
 
 
+def site_profile(site):
+    """The profile whose texts a domain serves; unbound (legacy-host) trees have none."""
+    if not site or not site.canonical_host or site.root_id is None:
+        return None
+    from cms.models import SiteProfile
+    return SiteProfile.objects.filter(root_id=site.root_id).first()
+
+
+def discovery_open(request, site) -> bool:
+    """Launch policy, site available, request on the site's canonical host."""
+    return (
+        settings.WEBSITE_CRAWL_POLICY == "launch"
+        and bool(site.config.site_up)
+        and _request_host(request).rstrip(".").lower() == (site.canonical_host or settings.WEBSITE_CANONICAL_HOST)
+    )
+
+
+def unavailable():
+    """Maintenance contract for discovery files that would disclose the site."""
+    response = HttpResponse("Temporarily unavailable.\n", status=503, content_type=TEXT_CONTENT_TYPE)
+    response["Retry-After"] = "300"
+    return response
+
+
+def effective_robots(site, profile=None):
+    """The launch robots.txt of ``site`` (``cms.services.robots.Effective``)."""
+    from cms.services import robots
+    profile = site_profile(site) if profile is None else profile
+    return robots.effective(profile.robots_txt if profile else "", languages=list(site.languages),
+                            sitemap_url=f"{canonical_origin(site)}/sitemap.xml")
+
+
 class RobotsPolicy:
     """Build robots.txt for the configured crawl policy and the requesting host."""
 
     def build(self, *, request) -> str:
-        """Return block-all unless policy is ``launch`` and the host is canonical."""
+        """Block-all unless launch, site available and canonical host; then the site's rules."""
         from cms.services.site_context import request_binding
-        site = request_binding(request)
-        if settings.WEBSITE_CRAWL_POLICY != "launch":
+        try:
+            site = request_binding(request)
+        except Http404:  # unknown host: still a valid, closed robots.txt
             return PRELAUNCH_ROBOTS
-        if _request_host(request).rstrip(".").lower() != (site.canonical_host or settings.WEBSITE_CANONICAL_HOST):
+        if not discovery_open(request, site):
             return PRELAUNCH_ROBOTS
         return self.build_launch(languages=list(site.languages), site=site)
 
     def build_launch(self, *, languages: list[str], site=None) -> str:
-        """Return launch rules: public content allowed, private route families excluded."""
-        lines = ["User-agent: *"]
-        lines += [f"Disallow: {prefix}" for prefix in private_root_prefixes()]
-        for lang in languages:
-            lines += [f"Disallow: /{lang}/{segment}/" for segment in private_locale_segments()]
-        lines += ["Allow: /", "", f"Sitemap: {canonical_origin(site)}/sitemap.xml"]
-        return "\n".join(lines) + "\n"
+        """The profile's robots.txt (or the automatic one) with the required restrictions."""
+        if site is None:
+            from cms.services import robots
+            return robots.default_robots(languages, f"{canonical_origin(site)}/sitemap.xml")
+        return effective_robots(site).text
 
 
 class RobotsView(View):
-    """Serve robots.txt; prelaunch (block-all) unless the OWNER-approved launch policy is set."""
+    """Serve robots.txt; always 200, block-all unless the site is open for crawling."""
 
     def get(self, request):
         """Return robots.txt content."""
         return HttpResponse(RobotsPolicy().build(request=request), content_type=TEXT_CONTENT_TYPE)
+
+
+class LlmsView(View):
+    """Serve the site's own llms.txt (profile text); 404 when empty or not open."""
+
+    def get(self, request):
+        from cms.services.robots import normalize_text
+        from cms.services.site_context import request_binding
+        site = request_binding(request)
+        if not site.config.site_up:
+            return unavailable()
+        if not discovery_open(request, site):
+            raise Http404("llms.txt is not published")
+        profile = site_profile(site)
+        text = normalize_text(profile.llms_txt if profile else "")
+        if not text:
+            raise Http404("This site has no llms.txt")
+        return HttpResponse(text, content_type=TEXT_CONTENT_TYPE)
 
 
 class SitemapView(View):
@@ -94,10 +148,12 @@ class SitemapView(View):
         """Return XML sitemap with canonical HTTPS URLs for every active language."""
         from cms.services.site_context import request_binding
         site = request_binding(request)
+        if not site.config.site_up:
+            return unavailable()
+        if not discovery_open(request, site):
+            raise Http404("The sitemap is not published")
         origin = canonical_origin(site)
-        entries: dict[str, str] = {}
-        for path, lastmod in self.iter_entries(languages=list(site.languages), site=site, urlconf=getattr(request, "urlconf", None)):
-            entries.setdefault(path, lastmod)
+        entries = self.entries(site=site, urlconf=getattr(request, "urlconf", None))
 
         urls = [
             "  <url>\n"
@@ -113,6 +169,16 @@ class SitemapView(View):
             + "</urlset>\n"
         )
         return HttpResponse(xml, content_type="application/xml; charset=utf-8")
+
+    def entries(self, *, site, urlconf=None) -> dict[str, str]:
+        """``{path: lastmod}`` of the site, without paths its effective robots.txt disallows."""
+        from cms.services.robots import allowed, rules_for
+        rules = rules_for(effective_robots(site).text)
+        entries: dict[str, str] = {}
+        for path, lastmod in self.iter_entries(languages=list(site.languages), site=site, urlconf=urlconf):
+            if allowed(rules, path):
+                entries.setdefault(path, lastmod)
+        return entries
 
     def iter_entries(self, *, languages: list[str], site=None, urlconf=None):
         """Yield ``(path, lastmod)`` for each page URL that really serves that page."""

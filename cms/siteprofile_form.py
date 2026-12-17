@@ -46,7 +46,8 @@ class SiteProfileForm(forms.ModelForm):
     class Meta:
         model = SiteProfile
         fields = ("root", "site_name", "canonical_host", "languages", "x_default_language", "site_up",
-                  "maintenance_message", "title", "light_theme", "dark_theme", "brand_name", "default_description")
+                  "maintenance_message", "title", "light_theme", "dark_theme", "brand_name", "default_description",
+                  "robots_txt", "llms_txt")
         widgets = {"site_up": forms.CheckboxInput}
 
     def __init__(self, *args, **kwargs):
@@ -89,6 +90,13 @@ class SiteProfileForm(forms.ModelForm):
                     self.fields[name].widget = UnfoldAdminTextInputWidget()
             for name in ("site_up", "confirm_availability"):
                 self.fields[name].widget = UnfoldBooleanSwitchWidget()
+        for name, placeholder in (("robots_txt", "User-agent: *\nDisallow: /drafts/\nAllow: /"),
+                                  ("llms_txt", "# Site name\n\n> One-line description of the site.\n\n## Key pages\n- [Page](https://example.com/en/page/): what it covers")):
+            if getattr(settings, "CMS_EDITOR_ENABLED", False):
+                from unfold.widgets import UnfoldAdminTextareaWidget
+                self.fields[name].widget = UnfoldAdminTextareaWidget()
+            self.fields[name].widget.attrs.update(rows=10, spellcheck="false", placeholder=placeholder,
+                                                  style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace")
         for name in IMAGES:
             self.fields[f"{name}_upload"].widget.attrs["accept"] = VECTOR_ACCEPT if name in VECTOR_IMAGES else RASTER_ACCEPT
         self._images = {}
@@ -99,6 +107,19 @@ class SiteProfileForm(forms.ModelForm):
         if not codes or any(len(code) != 2 or not code.isascii() or not code.isalpha() for code in codes):
             raise ValidationError("Enter comma-separated two-letter language codes.")
         return ",".join(dict.fromkeys(codes))
+
+    def clean_robots_txt(self):
+        from cms.services.robots import validate
+        return validate(self.cleaned_data.get("robots_txt") or "")
+
+    def clean_llms_txt(self):
+        from cms.services.robots import normalize_text
+        text = normalize_text(self.cleaned_data.get("llms_txt") or "")
+        if len(text.encode("utf-8")) > 100 * 1024:
+            raise ValidationError("llms.txt must not exceed 100 KB.")
+        if any(ord(char) < 32 and char not in "\n\t" for char in text):
+            raise ValidationError("llms.txt must not contain control characters.")
+        return text
 
     def clean(self):
         values = super().clean()

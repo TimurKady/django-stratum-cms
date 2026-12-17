@@ -106,7 +106,8 @@ class SiteMaintenanceMiddleware:
     header or query bypass exists.
     """
 
-    DEFAULT_VIEW_NAMES = ("cms:root_redirect", "cms:page-view", "robots_txt", "sitemap")
+    # robots.txt is not gated: during maintenance its view answers 200 with block-all.
+    DEFAULT_VIEW_NAMES = ("cms:root_redirect", "cms:page-view", "sitemap", "llms_txt")
 
     @property
     def PUBLIC_WEBSITE_VIEW_NAMES(self) -> frozenset[str]:
@@ -161,6 +162,9 @@ class SiteMaintenanceMiddleware:
             match = resolve(request.path_info, urlconf=getattr(request, "urlconf", None))
         except Resolver404:
             return False
+        from cms.views.seo import RobotsView
+        if getattr(match.func, "view_class", None) is RobotsView:
+            return False  # must stay reachable (block-all) whatever the host lists
         return (
             match.view_name in self.PUBLIC_WEBSITE_VIEW_NAMES
             or match.namespace in self.PUBLIC_WEBSITE_NAMESPACES

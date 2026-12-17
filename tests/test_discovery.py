@@ -1,4 +1,4 @@
-"""Public website discovery contract: robots.txt and sitemap.xml.
+"""Public website discovery contract: robots.txt and sitemap.xml (llms.txt: test_site_discovery).
 
 robots.txt is the production crawler policy: prelaunch block-all must stay the unchanged
 default, and launch may open only public content on the canonical host. The sitemap must
@@ -106,8 +106,18 @@ def test_launch_robots_opens_only_public_content_on_canonical_host():
         assert get("/robots.txt", host=other).content == PRELAUNCH, other
 
 
+def test_sitemap_is_not_published_in_prelaunch_or_on_other_hosts():
+    # Discovery (issue #8): a closed site does not disclose its tree.
+    for host in (CANONICAL, "staging.internal:8000"):
+        assert get("/sitemap.xml", host=host).status_code == 404
+        assert get("/llms.txt", host=host).status_code == 404
+    with override_settings(WEBSITE_CRAWL_POLICY="launch"):
+        assert get("/sitemap.xml", host="staging.internal:8000").status_code == 404
+
+
+@override_settings(WEBSITE_CRAWL_POLICY="launch")
 def test_sitemap_lists_only_public_published_served_pages_on_canonical_https():
-    response = get("/sitemap.xml", host="staging.internal:8000", HTTP_X_FORWARDED_PROTO="http")
+    response = get("/sitemap.xml", HTTP_X_FORWARDED_PROTO="http")
     assert response.status_code == 200 and response["Content-Type"] == "application/xml; charset=utf-8"
     root = ET.fromstring(response.content)
     entries = {
