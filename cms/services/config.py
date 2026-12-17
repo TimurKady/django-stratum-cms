@@ -45,10 +45,12 @@ class SiteConfigurationService:
         light_theme = self._resolve_theme_slug(
             candidate_slug=config.light_theme,
             fallback_slug=self.default_light_theme,
+            mode="light",
         )
         dark_theme = self._resolve_theme_slug(
             candidate_slug=config.dark_theme,
             fallback_slug=self.default_dark_theme,
+            mode="dark",
         )
         return {
             "light": self._build_theme_css_path(light_theme),
@@ -95,21 +97,22 @@ class SiteConfigurationService:
             .replace("&", "\\u0026")
         )
 
-    def _resolve_theme_slug(self, *, candidate_slug: str | None, fallback_slug: str) -> str:
+    def _resolve_theme_slug(self, *, candidate_slug: str | None, fallback_slug: str, mode: str) -> str:
+        self._allowed_themes = set(BootswatchThemeCatalog.get_theme_slugs(mode))
         normalized_candidate = (candidate_slug or "").strip().lower()
-        if not normalized_candidate:
-            return fallback_slug
         if normalized_candidate == BOOTSTRAP_DEFAULT_THEME:
             return BOOTSTRAP_DEFAULT_THEME
         if normalized_candidate in self._allowed_themes:
             return normalized_candidate
         if fallback_slug == BOOTSTRAP_DEFAULT_THEME or fallback_slug in self._allowed_themes:
             return fallback_slug
-        return self.default_light_theme
+        return BOOTSTRAP_DEFAULT_THEME
 
     def _build_theme_css_path(self, theme_slug: str) -> str | None:
         if theme_slug == BOOTSTRAP_DEFAULT_THEME:
             return None
+        if theme_slug in BootswatchThemeCatalog._registered_themes():
+            return BootswatchThemeCatalog.css_path(theme_slug)
         return f"{self.bootswatch_base_path}/{theme_slug}/bootstrap.min.css"
 
     def _normalize_string(self, value, *, default: str) -> str:
