@@ -1,8 +1,9 @@
 # Website 1.0.2 with CMS 1.3.0 — upgrade plan
 
-Status: plan only. Production state verified read-only on TR-1 on 2026-12-16 22:46Z
-(nothing changed there). Every stage below needs its own OWNER GO; build, GitHub Actions
-and deployment are STOP.
+Status (2026-12-17): **stages 0 and 1 done** (OWNER GO), LOCAL evidence in vps-1
+`docs/website/CMS_1_3_0.md`; awaiting the build GO. Production state verified read-only on
+TR-1 on 2026-12-16 22:46Z. Every further stage needs its own OWNER GO; build, GitHub Actions,
+deployment, DNS/TLS and changes to the live profiles are STOP.
 
 Target: **Website 1.0.2** (package `cortex-website` 1.0.2) with supplier **CMS 1.3.0**
 ([release v1.3.0](https://github.com/TimurKady/cms/releases/tag/v1.3.0), wheel SHA-256
@@ -75,15 +76,20 @@ Rollback after the upgrade: `node-release rollback website` returns to
 values are valid 1.2.1 overrides, no reverse migration. **Never roll back further to
 `b499…` (CMS 1.1.5)** while domains are bound: 1.1.5 cannot enforce site boundaries.
 
-## Stage 0 — fresh protected backup (TR-1 write, separate GO)
+## Stage 0 — fresh protected backup (TR-1 write) — DONE 2026-12-17
+
+Generation `website-20261217T082907Z-f8a34386` (`--protect pre-cms-1.3-website-1.0.2`) and
+media archive `website-media-20261217T082914Z.tar.age`; restored locally (both profiles present).
+
 
 `node-release backup website --protect pre-cms-1.3` and a current media archive. Verify
 checksums and decryptability off-host as for #76. This backup is the qualification input
 and the restore point; it is the first one that contains the two profiles.
 
-## Stage 1 — Website 1.0.2 consumer change (vps-1, separate GO)
+## Stage 1 — Website 1.0.2 consumer change (vps-1) — DONE 2026-12-17
 
-On a branch in `vps-1`, under its AGENTS rules:
+Directly on `main` of `vps-1` (its AGENTS rule for Cortex 1.x: no branches). Real-data
+0007 → 0009, rollback to 1.0.1, fixture lifecycle and CSRF on both domains PASS locally.
 
 * **W6** Version `cortex-website` 1.0.2; pin `cms==1.3.0`: supplier wheel in
   `deployment/nodes/website/suppliers/`, `node.json` (version, filename, hash, size,
@@ -147,6 +153,9 @@ decides.
 ## Observations, outside this plan
 
 * `www.cortexsuite.app` answers 400 (not in `ALLOWED_HOSTS`): separate task.
-* `CSRF_TRUSTED_ORIGINS` lists `https://operanda.cortexsuite.app` but not
-  `https://cortexsuite.app`; check forms (Wizard, contact) on the apex before launch.
+* `CSRF_TRUSTED_ORIGINS` without `https://cortexsuite.app`: checked, not needed. The only
+  public POST (Wizard) is same-origin on both domains; the Operanda entry only permits
+  Operanda → apex POSTs, which no page makes.
+* `operanda.cortexsuite.app/` on the public ingress redirects to `/operanda` (404 since the
+  domain profile): legacy alias rule in `deployment/cp-host/nginx.conf`; domain routing task.
 * JSON-LD (K7), Profpark, Control Plane: out of scope.
