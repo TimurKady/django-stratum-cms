@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -40,6 +41,9 @@ class SiteProfile(models.Model):
                                   help_text="Public theme in light mode. b: Bootstrap default.")
     dark_theme = models.CharField(max_length=30, blank=True, default="darkly", choices=BootswatchThemeCatalog.get_choices,
                                  help_text="Public theme in dark mode. b: Bootstrap default.")
+    base_font_size = models.PositiveSmallIntegerField(default=16, db_default=16,
+        validators=[MinValueValidator(12), MaxValueValidator(24)], verbose_name="Base font size (px)",
+        help_text="Root font size for this site, from 12 to 24 pixels. Default: 16 pixels.")
     site_name = models.CharField(max_length=100, null=True, blank=True, verbose_name="Site name",
         help_text="The official name of the site: og:site_name, the maintenance page and the initial value of the title and brand name.")
     title = models.CharField(max_length=200, null=True, blank=True, verbose_name="Site title",

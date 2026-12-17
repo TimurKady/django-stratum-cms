@@ -100,6 +100,19 @@ def test_worker_and_http_effective_context(sites):
             context_for_page(child).config.metadata["seo"]["brand_name"] = "changed"
 
 
+def test_site_font_size_is_isolated_and_invalidates_cached_page(sites):
+    profile = sites["a"][2]
+    assert b"font-size: 16px" in get().content
+    assert b"font-size: 16px" in get(host="b.test").content
+    profile.base_font_size = 18
+    profile.save()
+    assert b"font-size: 18px" in get().content
+    assert b"font-size: 16px" in get(host="b.test").content
+    profile.base_font_size = 25
+    with pytest.raises(ValidationError):
+        profile.full_clean()
+
+
 def test_config_revisions_rollback_and_stale_render(sites):
     builder = WebPageCacheBuilder()
     child, profile = sites["a"][1:]
@@ -340,7 +353,7 @@ def profile_data(profile, **changes):
     data = {"root": profile.root_id, "canonical_host": profile.canonical_host or "", "site_name": profile.site_name,
             "title": profile.title, "brand_name": profile.brand_name, "languages": profile.languages,
             "x_default_language": profile.x_default_language, "light_theme": profile.light_theme,
-            "dark_theme": profile.dark_theme, "logo_mode": "custom" if profile.logo else "none",
+            "dark_theme": profile.dark_theme, "base_font_size": profile.base_font_size, "logo_mode": "custom" if profile.logo else "none",
             "favicon_mode": "default" if profile.favicon is None else "custom" if profile.favicon else "none",
             "og_image_mode": "custom" if profile.og_image else "none", "default_description": profile.default_description or ""}
     if profile.site_up:

@@ -1,6 +1,6 @@
 <!doctype html>
 {% firstof request.lang request.LANGUAGE_CODE lang "en" as html_lang %}
-<html lang="{{ html_lang|slice:':2' }}" style="font-size: smaller;">
+<html lang="{{ html_lang|slice:':2' }}"{% if site_config.base_font_size %} style="font-size: {{ site_config.base_font_size }}px;"{% endif %}>
 <head>
   {% load static %}
   <meta charset="utf-8">

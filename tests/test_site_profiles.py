@@ -211,7 +211,7 @@ def test_profile_form_requires_complete_values_and_confirmation():
     SiteProfile.objects.filter(pk=profile.pk).update(site_name="", x_default_language="de")
     profile.refresh_from_db()
     data = {"root": profile.root_id, "canonical_host": "a.test", "site_name": "", "title": "T", "brand_name": "B",
-            "languages": "en", "x_default_language": "de", "light_theme": "b", "dark_theme": "darkly",
+            "languages": "en", "x_default_language": "de", "light_theme": "b", "dark_theme": "darkly", "base_font_size": 16,
             "logo_mode": "none", "favicon_mode": "default", "og_image_mode": "none", "site_up": "on"}
     form = SiteProfileForm(data=data, instance=profile)
     assert not form.is_valid() and {"site_name", "x_default_language"} <= set(form.errors)
@@ -224,7 +224,7 @@ def test_profile_form_requires_complete_values_and_confirmation():
 def test_sites_creates_root_and_profile_atomically_with_names_from_site_name():
     from cms.siteprofile_form import SiteProfileForm
     data = {"new_root_title": "Shop", "site_name": "Shop Inc", "languages": "en, de", "x_default_language": "de",
-            "light_theme": "b", "dark_theme": "darkly", "logo_mode": "none", "favicon_mode": "default", "og_image_mode": "none"}
+            "light_theme": "b", "dark_theme": "darkly", "base_font_size": 16, "logo_mode": "none", "favicon_mode": "default", "og_image_mode": "none"}
     form = SiteProfileForm(data=data)
     assert form.is_valid(), form.errors
     profile = form.save()

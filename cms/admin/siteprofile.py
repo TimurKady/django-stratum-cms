@@ -99,7 +99,7 @@ class SiteProfileAdmin(ModelAdmin):
                "x_default_language", "site_up", "confirm_availability", "maintenance_message")
     fieldsets = (
         ("General", {"fields": general}),
-        ("Appearance", {"fields": ("title", "light_theme", "dark_theme", "logo_mode", "logo_current", "logo_upload",
+        ("Appearance", {"fields": ("title", "light_theme", "dark_theme", "base_font_size", "logo_mode", "logo_current", "logo_upload",
                                    "favicon_mode", "favicon_current", "favicon_upload")}),
         ("SEO", {"fields": ("brand_name", "default_description", "crawling_discovery", "robots_txt", "robots_effective",
                             "llms_txt", "sitemap_info")}),

@@ -32,6 +32,7 @@ class EffectiveConfig:
     site_up: bool
     languages: str
     metadata: object
+    base_font_size: int = 16
     overrides: frozenset[str] = frozenset()
     title: str = ""
     brand_name: str = ""
@@ -100,6 +101,7 @@ def profile_config(profile):
         "brand_name": profile.brand_name or "", "default_description": profile.default_description or "",
         "languages": ",".join(languages), "x_default_language": x_default if x_default in languages else languages[0],
         "light_theme": profile.light_theme or "b", "dark_theme": profile.dark_theme or "darkly",
+        "base_font_size": profile.base_font_size,
         "site_up": bool(profile.site_up), "logo": profile.logo or "", "favicon": profile.favicon,
         "maintenance_message": profile.maintenance_message or "", "og_image": profile.og_image or "",
     }

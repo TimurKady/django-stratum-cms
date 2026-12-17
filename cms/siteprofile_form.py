@@ -47,7 +47,7 @@ class SiteProfileForm(forms.ModelForm):
     class Meta:
         model = SiteProfile
         fields = ("root", "site_name", "canonical_host", "languages", "x_default_language", "site_up",
-                  "maintenance_message", "title", "light_theme", "dark_theme", "brand_name", "default_description",
+                  "maintenance_message", "title", "light_theme", "dark_theme", "base_font_size", "brand_name", "default_description",
                   "robots_txt", "llms_txt")
         widgets = {"site_up": forms.CheckboxInput}
 

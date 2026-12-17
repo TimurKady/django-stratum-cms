@@ -156,7 +156,7 @@ def test_media_page_uploads_several_svg_files_and_block_picker_assigns_one():
 def profile_data(profile, **changes):
     data = {"root": profile.root_id, "canonical_host": profile.canonical_host or "", "site_name": profile.site_name,
             "title": profile.title, "brand_name": profile.brand_name, "languages": profile.languages,
-            "x_default_language": profile.x_default_language, "light_theme": "b", "dark_theme": "darkly",
+            "x_default_language": profile.x_default_language, "light_theme": "b", "dark_theme": "darkly", "base_font_size": 16,
             "default_description": "", "maintenance_message": "", "site_up": "on" if profile.site_up else "",
             "logo_mode": "none", "favicon_mode": "default", "og_image_mode": "none"}
     data.update(changes)

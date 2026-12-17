@@ -16,6 +16,8 @@ CMS_PUBLIC_THEMES = {
 
 Identifiers are lowercase ASCII slugs of at most 30 characters. `b` and built-in Bootswatch names are reserved; invalid or conflicting definitions raise `ImproperlyConfigured`. Each theme must declare `light` or `dark`. The Site Profile selector filters registered themes by mode and shows only stylesheets found by Django staticfiles. If a selected stylesheet is unavailable or no longer valid for the mode, rendering uses that mode's configured fallback, then Bootstrap default. Built-in themes remain available in both selectors. Theme styles and fonts must be loaded by the theme stylesheet itself so switching themes removes them. Deploy the static assets along with the host application and run collectstatic as part of the normal delivery process.
 
+The Site Profile Appearance section also sets the site's base font size in pixels (12–24, default 16). The value applies to the HTML root in both public and preview rendering and is independent of the selected light or dark theme. Existing profiles receive 16 when migration `0011` runs; host projects overriding `website/base.html` must render `site_config.base_font_size` as the root font size too. Updating a profile changes its cache revision.
+
 Use [Fieldnotes](../demo/README.md) for a local first run and the root README for embedding the reusable Django app. Install the `editor` extra and configure `unfold.apps.BasicAppConfig`, `unfold.contrib.import_export` and `cms.editor.apps.CmsAdminConfig` before the CMS applications to use the editor. Do not activate django-admin-interface on the same admin site as Unfold.
 
 Where things are configured (1.3.0):
