@@ -17,7 +17,7 @@ from django.core.cache import cache
 
 from cms.models import Area, WebPage, WebPagePlacement
 from cms.services.config import SiteConfigurationService
-from cms.services.branding import image_url
+from cms.services.branding import image_type, image_url
 from cms.services.menu_placements import MenuPlacementBuilder
 from cms.services.menu_items import MenuItem
 from cms.conf import private_roots
@@ -84,6 +84,7 @@ class SiteGlobalsBuilder:
         config = self.site.config
         values = {key: image_url(path) for key, path in (("logo", config.logo), ("favicon", config.favicon)) if path}
         values["favicon_hidden"] = config.favicon == ""
+        values["favicon_type"] = image_type(config.favicon)
         return values
 
     def _get_page_meta(self) -> dict[str, object] | None:

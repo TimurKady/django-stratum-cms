@@ -4,9 +4,6 @@ Every value belongs to the site; nothing is inherited from the CMS singleton.
 Sites is the main entry point: adding a site either takes an existing root
 without a profile or creates a new root together with the profile.
 """
-from pathlib import PurePath
-from uuid import uuid4
-
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -15,10 +12,12 @@ from django.db import transaction
 from django.utils.text import slugify
 
 from cms.models import SiteProfile, WebPage
-from cms.services.branding import remove_unused_branding
+from cms.services.branding import RASTER_ACCEPT, VECTOR_ACCEPT, check_image, remove_unused_branding, store_image
 
 IMAGES = ("logo", "favicon", "og_image")
-IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico"}
+# Open Graph consumers do not render SVG: that image stays raster.
+VECTOR_IMAGES = {"logo", "favicon"}
+KEEP = " Leave empty to keep the current image."
 MODE_CHOICES = {
     "logo": (("none", "No logo (site title as text)"), ("custom", "Uploaded image")),
     "favicon": (("default", "Built-in CMS icon"), ("none", "No icon"), ("custom", "Uploaded image")),
@@ -34,12 +33,15 @@ class SiteProfileForm(forms.ModelForm):
     confirm_availability = forms.BooleanField(required=False, label="Confirm changing public site availability",
         help_text="Saving takes effect immediately. Turning the site off shows its maintenance page.")
     logo_mode = forms.ChoiceField(choices=MODE_CHOICES["logo"], label="Logo")
-    logo_upload = forms.ImageField(required=False, label="Logo image", help_text="Pillow-validated image, maximum 5 MB.")
+    logo_upload = forms.FileField(required=False, label="New logo image",
+        help_text="Replaces the current logo when saved. PNG, JPEG, WebP, GIF, ICO or SVG, maximum 5 MB." + KEEP)
     favicon_mode = forms.ChoiceField(choices=MODE_CHOICES["favicon"], label="Favicon")
-    favicon_upload = forms.ImageField(required=False, label="Favicon image", help_text="Pillow-validated image, maximum 5 MB.")
+    favicon_upload = forms.FileField(required=False, label="New favicon image",
+        help_text="Replaces the current favicon when saved. SVG, PNG or ICO recommended, maximum 5 MB." + KEEP)
     og_image_mode = forms.ChoiceField(choices=MODE_CHOICES["og_image"], label="Open Graph image")
-    og_image_upload = forms.ImageField(required=False, label="Open Graph image file",
-        help_text="Shown when pages of this site are shared. Recommended 1200×630, maximum 5 MB.")
+    og_image_upload = forms.FileField(required=False, label="New Open Graph image",
+        help_text="Shown when pages of this site are shared. PNG, JPEG, WebP or GIF (no SVG: social networks do not show it); "
+                  "recommended 1200×630, maximum 5 MB." + KEEP)
 
     class Meta:
         model = SiteProfile
@@ -87,6 +89,9 @@ class SiteProfileForm(forms.ModelForm):
                     self.fields[name].widget = UnfoldAdminTextInputWidget()
             for name in ("site_up", "confirm_availability"):
                 self.fields[name].widget = UnfoldBooleanSwitchWidget()
+        for name in IMAGES:
+            self.fields[f"{name}_upload"].widget.attrs["accept"] = VECTOR_ACCEPT if name in VECTOR_IMAGES else RASTER_ACCEPT
+        self._images = {}
 
     def clean_languages(self):
         value = (self.cleaned_data.get("languages") or "").strip().lower()
@@ -126,9 +131,15 @@ class SiteProfileForm(forms.ModelForm):
             self.add_error("confirm_availability", "Confirm the availability change before saving.")
         for name in IMAGES:
             upload = values.get(f"{name}_upload")
-            if upload and (upload.size > 5 * 1024 * 1024 or PurePath(upload.name).suffix.lower() not in IMAGE_SUFFIXES):
-                self.add_error(f"{name}_upload", "Upload a supported image no larger than 5 MB.")
-            if values.get(f"{name}_mode") == "custom" and not upload and not getattr(self.instance, name):
+            if upload:
+                try:
+                    self._images[name] = check_image(upload, vector=name in VECTOR_IMAGES)
+                except ValidationError as exc:
+                    self.add_error(f"{name}_upload", exc)
+                else:
+                    # Choosing a new file means using it, whatever the option above says.
+                    values[f"{name}_mode"] = "custom"
+            elif values.get(f"{name}_mode") == "custom" and not getattr(self.instance, name):
                 self.add_error(f"{name}_upload", "Choose an image or another option.")
         return values
 
@@ -159,9 +170,10 @@ class SiteProfileForm(forms.ModelForm):
                 elif mode == "none":
                     setattr(instance, name, "")
                 elif upload:
-                    path = default_storage.save(f"cms/branding/{uuid4().hex}{PurePath(upload.name).suffix.lower()}", upload)
+                    path = store_image(upload, self._images[name])
                     new_files.append(path)
                     setattr(instance, name, path)
+                # "custom" without a new file keeps the stored image unchanged.
             if commit:
                 save_profile(instance)
                 self.save_m2m()

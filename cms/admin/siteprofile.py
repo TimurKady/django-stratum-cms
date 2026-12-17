@@ -1,6 +1,7 @@
 """Sites: the one place where a site's public configuration is created and edited (#5)."""
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 
@@ -37,21 +38,56 @@ def initial_values(root=None):
     return values
 
 
+IMAGE_LABELS = {
+    "logo": ("logo", "No logo (site title as text)"),
+    "favicon": ("favicon", "No icon"),
+    "og_image": ("Open Graph image", "No image"),
+}
+
+
+def current_image(obj, name):
+    """The stored image of a profile field: one presentation for logo, favicon and Open Graph."""
+    from pathlib import PurePosixPath
+    from django.core.files.storage import default_storage
+    path = getattr(obj, name, "") if obj else ""
+    label, empty = IMAGE_LABELS[name]
+    context = {"label": label, "path": path, "empty": empty, "field": name}
+    if name == "favicon" and obj is not None and path is None:
+        context["empty"] = "Built-in CMS icon"
+    if path:
+        context.update(url=default_storage.url(path), filename=PurePosixPath(path).name,
+                       missing=not default_storage.exists(path), vector=path.lower().endswith(".svg"))
+    return render_to_string("admin/cms/current_image.html", context)
+
+
 @admin.register(SiteProfile)
 class SiteProfileAdmin(ModelAdmin):
     form = SiteProfileForm
     list_display = ("site_name", "root_link", "canonical_host", "languages", "site_up")
     list_display_links = ("site_name",)
-    readonly_fields = ("root_link", "open_root")
+    readonly_fields = ("root_link", "open_root", "logo_current", "favicon_current", "og_image_current")
     search_fields = ("site_name", "title", "canonical_host", "root__title")
     general = ("root", "new_root_title", "new_root_slug", "open_root", "site_name", "canonical_host", "languages",
                "x_default_language", "site_up", "confirm_availability", "maintenance_message")
     fieldsets = (
         ("General", {"fields": general}),
-        ("Appearance", {"fields": ("title", "light_theme", "dark_theme", "logo_mode", "logo_upload", "favicon_mode", "favicon_upload")}),
+        ("Appearance", {"fields": ("title", "light_theme", "dark_theme", "logo_mode", "logo_current", "logo_upload",
+                                   "favicon_mode", "favicon_current", "favicon_upload")}),
         ("SEO", {"fields": ("brand_name", "default_description")}),
-        ("Open Graph", {"fields": ("og_image_mode", "og_image_upload")}),
+        ("Open Graph", {"fields": ("og_image_mode", "og_image_current", "og_image_upload")}),
     )
+
+    @admin.display(description="Current logo")
+    def logo_current(self, obj):
+        return current_image(obj, "logo")
+
+    @admin.display(description="Current favicon")
+    def favicon_current(self, obj):
+        return current_image(obj, "favicon")
+
+    @admin.display(description="Current Open Graph image")
+    def og_image_current(self, obj):
+        return current_image(obj, "og_image")
 
     @admin.display(description="Root page")
     def root_link(self, obj):
@@ -68,7 +104,7 @@ class SiteProfileAdmin(ModelAdmin):
 
     def get_fieldsets(self, request, obj=None):
         fieldsets = super().get_fieldsets(request, obj)
-        hidden = {"open_root"} if obj is None else {"new_root_title", "new_root_slug"}
+        hidden = {"open_root", "logo_current", "favicon_current", "og_image_current"} if obj is None else {"new_root_title", "new_root_slug"}
         if obj is None and not self.admin_site._registry[WebPage].has_add_permission(request):
             hidden |= {"new_root_title", "new_root_slug"}
         return [(name, {**options, "fields": tuple(f for f in options["fields"] if f not in hidden)}) for name, options in fieldsets]

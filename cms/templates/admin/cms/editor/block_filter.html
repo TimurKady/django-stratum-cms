@@ -1,0 +1,7 @@
+<label class="cms-block-filter flex flex-col gap-1 font-medium text-sm">
+  <span>{{ title|capfirst }}</span>
+  <select name="{{ spec.parameter_name }}" data-cms-block-filter="{{ spec.parameter_name }}" aria-label="Filter blocks by {{ title }}" class="{{ spec.select_classes }}">
+    <option value="">{{ spec.all_label }}</option>
+    {% for value, label in spec.lookup_choices %}<option value="{{ value }}"{% if value == spec.value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+</label>

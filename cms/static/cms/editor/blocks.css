@@ -1,0 +1,4 @@
+/* Blocks list (CMS 1.3.1): filters above the list and in-place refresh. */
+.cms-block-filter{min-width:260px}
+.cms-block-filter select{max-width:28rem}
+#changelist-form[aria-busy="true"]{opacity:.55;transition:opacity .15s}

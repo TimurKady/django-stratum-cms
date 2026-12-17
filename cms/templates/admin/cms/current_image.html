@@ -1,0 +1,12 @@
+{% comment %}The stored value of one Site Profile image (logo, favicon, Open Graph), separate from the "New … image" upload.{% endcomment %}{% if path %}
+<figure class="cms-current-image" data-current-image="{{ field }}" style="display:flex;gap:1rem;align-items:center;margin:0">
+  <a href="{{ url }}" target="_blank" rel="noopener" title="Open the current {{ label }} in a new tab" style="flex:none;display:flex;align-items:center;justify-content:center;width:120px;height:80px;border:1px solid rgba(127,127,127,.35);border-radius:6px;background:repeating-conic-gradient(rgba(127,127,127,.18) 0 25%,transparent 0 50%) 0 0/16px 16px">
+    <img src="{{ url }}" alt="Current {{ label }}" style="max-width:112px;max-height:72px;object-fit:contain">
+  </a>
+  <figcaption style="min-width:0">
+    <strong style="overflow-wrap:anywhere" data-current-image-name>{{ filename }}</strong>{% if vector %} <small>(SVG)</small>{% endif %}<br>
+    {% if missing %}<span role="alert">The file is missing from storage. Upload the image again.</span><br>{% endif %}
+    <a href="{{ url }}" target="_blank" rel="noopener" style="text-decoration:underline">Open image</a><br>
+    <small>To replace it, choose a new file below. To remove it, choose “{{ empty }}” above. Saving without a new file keeps this image.</small>
+  </figcaption>
+</figure>{% else %}<span data-current-image="{{ field }}">{{ empty }}</span>{% endif %}

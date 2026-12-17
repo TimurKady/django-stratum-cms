@@ -48,7 +48,7 @@
   {% endblock %}
 
   {% if public_branding.favicon %}
-  <link rel="icon" href="{{ public_branding.favicon }}">
+  <link rel="icon"{% if public_branding.favicon_type %} type="{{ public_branding.favicon_type }}"{% endif %} href="{{ public_branding.favicon }}">
   {% elif not public_branding.favicon_hidden %}
   <link rel="icon" type="image/x-icon" href="{% static 'website/images/favicon.ico' %}">
   <link rel="shortcut icon" type="image/x-icon" href="{% static 'website/images/favicon.ico' %}">

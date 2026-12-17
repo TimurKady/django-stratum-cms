@@ -2,8 +2,6 @@
 
 Public site properties are edited only in Sites (SiteProfile). Unknown metadata is preserved."""
 from copy import deepcopy
-from pathlib import PurePath
-from uuid import uuid4
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -13,7 +11,7 @@ from django.db.models.fields.files import FieldFile
 from unfold.widgets import UnfoldAdminTextInputWidget, UnfoldAdminTextareaWidget, UnfoldAdminImageFieldWidget, UnfoldAdminSelectWidget
 
 from cms.models import SiteConfiguration
-from cms.services.branding import PALETTE_CHOICES, branding
+from cms.services.branding import PALETTE_CHOICES, VECTOR_ACCEPT, branding, check_image, store_image
 
 
 class SettingsForm(forms.ModelForm):
@@ -29,8 +27,10 @@ class SettingsForm(forms.ModelForm):
 class AppearanceForm(forms.ModelForm):
     administration_title = forms.CharField(label="Administration title", required=False, widget=UnfoldAdminTextInputWidget)
     palette = forms.ChoiceField(choices=PALETTE_CHOICES, widget=UnfoldAdminSelectWidget, required=False)
-    administration_logo = forms.ImageField(label="Administration logo", required=False, widget=UnfoldAdminImageFieldWidget(attrs={"accept": "image/*"}))
-    administration_favicon = forms.ImageField(label="Administration favicon", required=False, widget=UnfoldAdminImageFieldWidget(attrs={"accept": "image/*"}))
+    administration_logo = forms.FileField(label="Administration logo", required=False, help_text="PNG, JPEG, WebP, GIF, ICO or SVG, maximum 5 MB.",
+                                          widget=UnfoldAdminImageFieldWidget(attrs={"accept": VECTOR_ACCEPT}))
+    administration_favicon = forms.FileField(label="Administration favicon", required=False, help_text="SVG, PNG or ICO recommended, maximum 5 MB.",
+                                             widget=UnfoldAdminImageFieldWidget(attrs={"accept": VECTOR_ACCEPT}))
     fieldsets = (
         ("Administration", {"classes": ("tab",), "fields": ("administration_title", "administration_logo", "administration_favicon", "palette")}),
     )
@@ -58,10 +58,14 @@ class AppearanceForm(forms.ModelForm):
         values = (metadata or {}).get("branding", {})
         if not isinstance(values, dict) or not isinstance(values.get("administration", {}), dict):
             raise ValidationError("Branding must contain JSON objects; correct it in advanced configuration.")
+        self._images = {}
         for name in self.images:
             value = cleaned.get(name)
-            if value and getattr(value, "size", 0) > 5 * 1024 * 1024:
-                self.add_error(name, "Upload an image no larger than 5 MB.")
+            if value and name in self.files:
+                try:
+                    self._images[name] = check_image(value)
+                except ValidationError as exc:
+                    self.add_error(name, exc)
         return cleaned
 
     def save(self, commit=True):
@@ -79,7 +83,7 @@ class AppearanceForm(forms.ModelForm):
                 if value is False:
                     values.pop(key, None)
                 else:
-                    path = default_storage.save(f"cms/branding/{uuid4().hex}{PurePath(value.name).suffix.lower()}", value)
+                    path = store_image(value, self._images[name])
                     new_files.append(path)
                     values[key] = path
         admin = sections.setdefault("administration", {})

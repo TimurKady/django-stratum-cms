@@ -197,8 +197,12 @@ def test_library_keeps_unused_uploads_and_protects_source_translation_and_templa
         delete_unused(media.pk)
         assert not MediaFile.objects.filter(pk=media.pk).exists()
         assert not media.file.storage.exists(path) and not media.file.storage.exists(thumb)
+        # 1.3.1: SVG is accepted only after cleaning; HTML stays refused.
+        cleaned = upload_file(SimpleUploadedFile("attack.svg", b'<svg onload="alert(1)"/>'))
+        with cleaned.file.open("rb") as stored:
+            assert b"onload" not in stored.read() and cleaned.removed_parts == 1
         with pytest.raises(ValidationError):
-            upload_file(SimpleUploadedFile("attack.svg", b'<svg onload="alert(1)"/>'))
+            upload_file(SimpleUploadedFile("attack.html", b"<script>alert(1)</script>"))
 
 
 def test_adopt_registers_only_public_cms_images_without_changing_paths_and_is_idempotent(tmp_path):

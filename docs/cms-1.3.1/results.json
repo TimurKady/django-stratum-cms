@@ -1,0 +1,252 @@
+[
+ {
+  "check": "profile A: saved with three new images",
+  "pass": true,
+  "detail": "http://127.0.0.1:18131/admin/cms/siteprofile/2/change/"
+ },
+ {
+  "check": "profile A: logo shows thumbnail and file name after reopen",
+  "pass": true,
+  "detail": "logo-a.svg width=300"
+ },
+ {
+  "check": "profile A: logo opens with image/svg+xml",
+  "pass": true,
+  "detail": "image/svg+xml"
+ },
+ {
+  "check": "profile A: favicon shows thumbnail and file name after reopen",
+  "pass": true,
+  "detail": "favicon-a.svg width=150"
+ },
+ {
+  "check": "profile A: favicon opens with image/svg+xml",
+  "pass": true,
+  "detail": "image/svg+xml"
+ },
+ {
+  "check": "profile A: og_image shows thumbnail and file name after reopen",
+  "pass": true,
+  "detail": "share-a.png width=1200"
+ },
+ {
+  "check": "profile A: og_image opens with image/png",
+  "pass": true,
+  "detail": "image/png"
+ },
+ {
+  "check": "profile A: save without new files keeps all images",
+  "pass": true,
+  "detail": "{'logo': '/media/cms/branding/7394115757524a97aa4fbc6def9ed054/logo-a.svg', 'favicon': '/media/cms/branding/96ae7376fe844190ab32d421de19c816/favicon-a.svg', 'og_image': '/media/cms/branding/a1e7565ff83141b9b550ee7ae02cd9a0/share-a.png'}"
+ },
+ {
+  "check": "profile A: SVG refused for Open Graph",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "check": "public A: logo image rendered",
+  "pass": true,
+  "detail": "http://a.cms.test:18131/media/cms/branding/7394115757524a97aa4fbc6def9ed054/logo-a.svg"
+ },
+ {
+  "check": "public A: favicon link",
+  "pass": true,
+  "detail": "/media/cms/branding/96ae7376fe844190ab32d421de19c816/favicon-a.svg image/svg+xml"
+ },
+ {
+  "check": "profile B: saved with three new images",
+  "pass": true,
+  "detail": "http://127.0.0.1:18131/admin/cms/siteprofile/3/change/"
+ },
+ {
+  "check": "profile B: logo shows thumbnail and file name after reopen",
+  "pass": true,
+  "detail": "logo-b.svg width=300"
+ },
+ {
+  "check": "profile B: logo opens with image/svg+xml",
+  "pass": true,
+  "detail": "image/svg+xml"
+ },
+ {
+  "check": "profile B: favicon shows thumbnail and file name after reopen",
+  "pass": true,
+  "detail": "favicon-b.png width=32"
+ },
+ {
+  "check": "profile B: favicon opens with image/png",
+  "pass": true,
+  "detail": "image/png"
+ },
+ {
+  "check": "profile B: og_image shows thumbnail and file name after reopen",
+  "pass": true,
+  "detail": "share-b.png width=1200"
+ },
+ {
+  "check": "profile B: og_image opens with image/png",
+  "pass": true,
+  "detail": "image/png"
+ },
+ {
+  "check": "profile B: save without new files keeps all images",
+  "pass": true,
+  "detail": "{'logo': '/media/cms/branding/24cf84a703e14deb8737a0c1d4889efe/logo-b.svg', 'favicon': '/media/cms/branding/81af50d4d8ee4e91aeb889ac0316119e/favicon-b.png', 'og_image': '/media/cms/branding/4f077f703aff4e3ba84378bdd2a4eaa5/share-b.png'}"
+ },
+ {
+  "check": "profile B: SVG refused for Open Graph",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "check": "public B: logo image rendered",
+  "pass": true,
+  "detail": "http://b.cms.test:18131/media/cms/branding/24cf84a703e14deb8737a0c1d4889efe/logo-b.svg"
+ },
+ {
+  "check": "public B: favicon link",
+  "pass": true,
+  "detail": "/media/cms/branding/81af50d4d8ee4e91aeb889ac0316119e/favicon-b.png None"
+ },
+ {
+  "check": "blocks: column header Block title",
+  "pass": true,
+  "detail": "\t | Block title | \t | Page | arrow_circle_down | cancel | 1 | \t | Template | \t | Position | arrow_circle_down | cancel | 2 | \t | Is active | \t | Materialization |  | "
+ },
+ {
+  "check": "blocks: Site filter lists the sites",
+  "pass": true,
+  "detail": "['All sites', 'Fieldnotes', 'Fieldnotes A', 'Fieldnotes B']"
+ },
+ {
+  "check": "blocks: Page list limited to site A tree with its root",
+  "pass": true,
+  "detail": "['All pages', 'Site A', '\u2014 Capabilities', '\u2014 \u2014 Capability details', '\u2014 About A']"
+ },
+ {
+  "check": "blocks: site A filter (server side, same document)",
+  "pass": true,
+  "detail": "[('AI Worker Platform', 'Site A'), ('Why now', 'Site A'), ('Independent site A', 'About A'), ('Capabilities', 'Capabilities'), ('Details grid', 'Capability details')]"
+ },
+ {
+  "check": "blocks: root page selectable, only its blocks",
+  "pass": true,
+  "detail": "[('AI Worker Platform', 'Site A'), ('Why now', 'Site A')]"
+ },
+ {
+  "check": "blocks: site B filter resets page and paginates",
+  "pass": true,
+  "detail": "100"
+ },
+ {
+  "check": "blocks: result count reflects the filter",
+  "pass": true,
+  "detail": "1 2 - 133 page blocks Show all"
+ },
+ {
+  "check": "blocks: sorting keeps the site filter",
+  "pass": true,
+  "detail": "http://127.0.0.1:18131/admin/cms/pageblock/?o=1.2.4&page=&q=&site=6"
+ },
+ {
+  "check": "blocks: pagination keeps site and sorting",
+  "pass": true,
+  "detail": "http://127.0.0.1:18131/admin/cms/pageblock/?o=1.2.4&p=2&page=&q=&site=6"
+ },
+ {
+  "check": "blocks: live search updates the list in place",
+  "pass": true,
+  "detail": "['Price row 012', 'Price row 112', 'Price row 120', 'Price row 121', 'Price row 122', 'Price row 123', 'Price row 124', 'Price row 125', 'Price row 126', 'Price row 127', 'Price row 128', 'Price row 129']"
+ },
+ {
+  "check": "blocks: search waits for the pause (debounced requests)",
+  "pass": true,
+  "detail": "['http://127.0.0.1:18131/admin/cms/pageblock/?o=1.2.4&page=&q=row+12&site=6']"
+ },
+ {
+  "check": "blocks: live search drops the page number and keeps site",
+  "pass": true,
+  "detail": "http://127.0.0.1:18131/admin/cms/pageblock/?o=1.2.4&page=&q=row+12&site=6"
+ },
+ {
+  "check": "blocks: header counter follows the live search",
+  "pass": true,
+  "detail": "Web Site Pages\nchevron_right\nPage blocks\n12 results (142 total)"
+ },
+ {
+  "check": "blocks: search kept when the site changes",
+  "pass": true,
+  "detail": "[]"
+ },
+ {
+  "check": "blocks: search 'cards' in site A (title/subtitle/text/template)",
+  "pass": true,
+  "detail": "[('Capabilities', 'Capabilities'), ('Details grid', 'Capability details')]"
+ },
+ {
+  "check": "blocks: search 'Agents at work' in site A (title/subtitle/text/template)",
+  "pass": true,
+  "detail": "[('AI Worker Platform', 'Site A')]"
+ },
+ {
+  "check": "blocks: search 'needle' in site A (title/subtitle/text/template)",
+  "pass": true,
+  "detail": "[('Capabilities', 'Capabilities')]"
+ },
+ {
+  "check": "blocks: Save in the block editor returns to the filtered list",
+  "pass": true,
+  "detail": "http://127.0.0.1:18131/admin/cms/pageblock/?o=1.2.4&q=cards&site=4"
+ },
+ {
+  "check": "blocks: Blocks in the navigation restores the last filters",
+  "pass": true,
+  "detail": "http://127.0.0.1:18131/admin/cms/pageblock/?o=1.2.4&q=cards&site=4"
+ },
+ {
+  "check": "blocks: 'total' link shows every block",
+  "pass": true,
+  "detail": "http://127.0.0.1:18131/admin/cms/pageblock/?site=&page=&q="
+ },
+ {
+  "check": "media: two SVG files uploaded at once",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "check": "media: hostile-mark.svg thumbnail shown, vector kept",
+  "pass": true,
+  "detail": "width=96"
+ },
+ {
+  "check": "media: hostile-mark.svg served as image/svg+xml without active content",
+  "pass": true,
+  "detail": "image/svg+xml"
+ },
+ {
+  "check": "media: triangle.svg thumbnail shown, vector kept",
+  "pass": true,
+  "detail": "width=225"
+ },
+ {
+  "check": "media: triangle.svg served as image/svg+xml without active content",
+  "pass": true,
+  "detail": "image/svg+xml"
+ },
+ {
+  "check": "media: SVG chosen for a block in the editor",
+  "pass": true,
+  "detail": "http://127.0.0.1:18131/admin/cms/pageblock/8/change/"
+ },
+ {
+  "check": "public A: block renders the SVG image",
+  "pass": true,
+  "detail": "/media/cms/media/1babce29a2a24343b3a54cb373c43f3b/triangle.svg"
+ },
+ {
+  "check": "no page errors",
+  "pass": true,
+  "detail": "[]"
+ }
+]

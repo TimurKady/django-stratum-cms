@@ -98,7 +98,10 @@ def media_view(site, request):
             for upload in uploads if len(uploads) <= 20 else []:
                 try:
                     media = upload_file(upload)
-                    messages.success(request, f"Uploaded {media.name}.")
+                    if media.removed_parts:
+                        messages.warning(request, f"Uploaded {media.name}. Removed {media.removed_parts} unsafe or unsupported SVG part(s): scripts, event handlers, external links or metadata.")
+                    else:
+                        messages.success(request, f"Uploaded {media.name}.")
                 except ValidationError as exc:
                     upload_errors.append(f"{upload.name}: {'; '.join(exc.messages)}")
         elif action in {"delete", "confirm_delete"}:
@@ -151,7 +154,8 @@ def media_view(site, request):
     records = reference_records()
     for media in page_of_files:
         usages = file_usages(media, records)
-        rows.append({"file": media, "uses": [usage_link(site, request, obj) for obj in usages], "used": bool(usages)})
+        rows.append({"file": media, "uses": [usage_link(site, request, obj) for obj in usages], "used": bool(usages),
+                     "svg": media.file.name.lower().endswith(".svg")})
     return TemplateResponse(request, "admin/cms/editor/media.html", {
         **site.each_context(request), "title": "Media", "media_rows": rows,
         "target": target, "form": form, "snapshot": snapshot, "query": query,

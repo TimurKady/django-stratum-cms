@@ -18,6 +18,20 @@ CMS-wide configuration. Settings → Translator is restricted to a superuser and
 For asynchronous processing configure the existing Celery broker and workers. Batch mode additionally needs periodic `cms.tasks.poll_waiting_translation_batches`; dictionary cleanup can use `cms.translator.tasks.cleanup_expired_cache`. The demo's eager execution is a local convenience: the translation workspace deliberately requires a background worker to start a job.
 
 Permissions are ordinary Django Groups and Permissions. Grant content, media and template editing only as required. Translation corrections are restricted to a superuser because one dictionary entry can affect every page. Review actual uses before applying a correction.
+## SVG images (1.3.1)
+
+Media, site logos/favicons and the administration logo/favicon accept SVG. The CMS
+stores a cleaned copy (no scripts, event handlers, foreign content or references
+outside the file) and keeps it vector. The CMS registers `image/svg+xml` for `.svg`
+with Python's `mimetypes`, which Django's static/media serving and most storage
+backends use. A reverse proxy or object store that serves media directly must send
+`Content-Type: image/svg+xml` for `.svg` (nginx: `mime.types` has it by default).
+As defence in depth, serving the media location with
+`Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox`
+and `X-Content-Type-Options: nosniff` keeps any file opened directly inert. SVG files
+already in storage before 1.3.1 were never cleaned: "Add earlier CMS uploads" does not
+adopt them; upload them again through Media.
+
 ## Sites (1.3)
 
 A `SiteProfile` holds the public configuration of one site. It belongs to one root

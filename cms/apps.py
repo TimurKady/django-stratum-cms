@@ -19,3 +19,7 @@ class CmsConfig(AppConfig):
             if not isinstance(apps.get_app_config("admin"), CmsAdminConfig):
                 raise ImproperlyConfigured("CMS_EDITOR_ENABLED requires cms.editor.apps.CmsAdminConfig instead of django.contrib.admin.")
         from . import signals  # noqa: F401
+        # Storage backends and static/media serving guess Content-Type from the name; some
+        # platforms (the Windows registry, minimal containers) lack or misreport SVG.
+        import mimetypes
+        mimetypes.add_type("image/svg+xml", ".svg")

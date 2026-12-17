@@ -1,5 +1,26 @@
 # Upgrade and host integration
 
+## Upgrading to 1.3.1
+
+Editor and Media changes only: no migration, no settings change, no change to public
+URLs or rendering except the `type="image/svg+xml"` attribute on an SVG favicon link.
+Install the package and restart web and workers.
+
+* **Sites:** the logo, favicon and Open Graph image show the current image (thumbnail,
+  file name, open link) apart from the new-file field; saving without a new file keeps
+  it. New uploads are stored as `cms/branding/<id>/<original name>`; existing paths
+  are unchanged.
+* **Blocks:** Site and Page filters above the list, search as you type (title,
+  subtitle, text, template), the last filters restored when returning to Blocks; the
+  title column is named “Block title”. Host projects that override
+  `admin/change_list.html` keep working; the Blocks list uses
+  `admin/cms/editor/block_change_list.html` (editor only).
+* **SVG:** accepted in Media and for logos/favicons after cleaning (see Configuration →
+  SVG images). Check that the media server sends `image/svg+xml` for `.svg`.
+
+Rollback: reinstall 1.3.0. Nothing to reverse; SVG files uploaded with 1.3.1 stay in
+storage and keep rendering where they are referenced, but 1.3.0 cannot upload new ones.
+
 ## Upgrading to 1.3.0
 
 1.3.0 separates the CMS-wide configuration from each site's own profile

@@ -15,21 +15,32 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from cms.conf import media_adopt_prefixes
 from cms.models import BlockItem, BlockItemI18n, MediaFile, PageBlock, PageBlockI18n, SiteConfiguration, SiteProfile, WebPage
 
-IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"}
+RASTER_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"}
+VECTOR_EXTENSIONS = {".svg"}
+IMAGE_EXTENSIONS = RASTER_EXTENSIONS | VECTOR_EXTENSIONS
 FILE_EXTENSIONS = IMAGE_EXTENSIONS | {".pdf", ".txt", ".csv", ".docx", ".xlsx", ".pptx", ".zip"}
 MAX_FILE_SIZE = 20 * 1024 * 1024
+MAX_SVG_SIZE = 5 * 1024 * 1024
 
 
 def upload_file(upload):
+    """Store one library file. SVG is cleaned and kept as SVG; it is its own preview."""
     name = PurePosixPath(upload.name.replace("\\", "/")).name
     suffix = PurePosixPath(name).suffix.lower()
     if suffix not in FILE_EXTENSIONS:
-        raise ValidationError(f"Unsupported file type: {suffix or '(none)'}. HTML, SVG and executable files are not accepted.")
+        raise ValidationError(f"Unsupported file type: {suffix or '(none)'}. HTML and executable files are not accepted.")
     if not upload.size or upload.size > MAX_FILE_SIZE:
         raise ValidationError("File must be between 1 byte and 20 MB.")
     image = None
     width = height = None
-    if suffix in IMAGE_EXTENSIONS:
+    content, size, removed = upload, upload.size, 0
+    if suffix in VECTOR_EXTENSIONS:
+        if upload.size > MAX_SVG_SIZE:
+            raise ValidationError("SVG files must not exceed 5 MB.")
+        from cms.services.svg import clean_svg
+        data, width, height, removed = clean_svg(upload.read())
+        content, size = ContentFile(data), len(data)
+    elif suffix in RASTER_EXTENSIONS:
         try:
             image = Image.open(upload)
             image.verify()
@@ -48,13 +59,15 @@ def upload_file(upload):
     directory = f"cms/media/{uuid4().hex}"
     stored = thumb = None
     try:
-        stored = default_storage.save(f"{directory}/{get_valid_filename(name)}", upload)
+        stored = default_storage.save(f"{directory}/{get_valid_filename(name)}", content)
         if image:
             image.thumbnail((360, 240))
             output = BytesIO()
             image.convert("RGBA").save(output, "WEBP", quality=80)
             thumb = default_storage.save(f"{directory}/thumbnail.webp", ContentFile(output.getvalue()))
-        return MediaFile.objects.create(name=name[:255], file=stored, thumbnail=thumb or "", size=upload.size, width=width, height=height)
+        media = MediaFile.objects.create(name=name[:255], file=stored, thumbnail=thumb or "", size=size, width=width, height=height)
+        media.removed_parts = removed
+        return media
     except Exception:
         for path in (stored, thumb):
             if path:
@@ -101,7 +114,7 @@ def adopt_earlier_uploads():
         directories, files = default_storage.listdir(prefix.rstrip("/"))
         for name in files:
             path = f"{prefix}{name}"
-            if PurePosixPath(name).suffix.lower() in IMAGE_EXTENSIONS and name != "thumbnail.webp":
+            if PurePosixPath(name).suffix.lower() in RASTER_EXTENSIONS and name != "thumbnail.webp":
                 paths.add(path)
         for name in directories:
             collect(f"{prefix}{name}/")
@@ -112,7 +125,8 @@ def adopt_earlier_uploads():
     count = 0
     for path in paths:
         parts = PurePosixPath(path).parts
-        if "\\" in path or ".." in parts or not path.startswith(prefixes) or PurePosixPath(path).suffix.lower() not in IMAGE_EXTENSIONS:
+        # Earlier SVG files were never cleaned: they are uploaded again, not adopted in place.
+        if "\\" in path or ".." in parts or not path.startswith(prefixes) or PurePosixPath(path).suffix.lower() not in RASTER_EXTENSIONS:
             continue
         if MediaFile.objects.filter(file=path).exists():
             continue

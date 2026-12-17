@@ -4,7 +4,15 @@ The admin home links to Sites, Pages, Blocks, Translations, Menus, Media, Block 
 
 ## Media
 
-Open Media to upload one or several files, including by dropping them onto the upload area. Search by filename, open a file, copy its URL, and expand its usage list. Images can be chosen from the same library when editing a block. An unused library file can be deleted after confirmation. CMS checks known literal references in its own content and configuration; it cannot discover arbitrary external or dynamically constructed links. Do not delete a file that an external application uses.
+## Blocks
+
+Above the list, **Site** and **Page** narrow the blocks to one site (its root page and every page below it) and, optionally, to one page; root pages can be chosen as pages. The Page list follows the selected site. The search box updates the list while you type (after a short pause, without pressing Enter): it looks in the block title, subtitle, text and template (file name or Block Designer name) within the selected site and page. Filters, search, sorting and pages are applied by the server and work together. Saving or leaving a block returns to the list with the same filters; **Blocks** in the navigation also reopens the last filters. Choose **All sites** to see every block again.
+
+## Media
+
+Open Media to upload one or several files, including by dropping them onto the upload area. Search by filename, open a file, copy its URL, and expand its usage list. Images can be chosen from the same library when editing a block.
+
+SVG images (1.3.1) are uploaded like JPEG, PNG, GIF, WebP and AVIF, one or several at a time, up to 5 MB each. They stay vector: the file is the thumbnail and can be chosen for blocks and items. On upload the CMS removes everything that can run code or load another resource (scripts, event handler attributes, embedded HTML, links and `url()` references outside the file, CSS `@import`) and reports how many parts it removed; check the image afterwards. Files with a DOCTYPE or entity declarations, or that are not well-formed SVG, are refused. An unused library file can be deleted after confirmation. CMS checks known literal references in its own content and configuration; it cannot discover arbitrary external or dynamically constructed links. Do not delete a file that an external application uses.
 
 ## Block Designer
 
@@ -30,6 +38,13 @@ afterwards. Tabs: **General** (root, site name, canonical host, languages, defau
 language, availability with confirmation, maintenance message), **Appearance** (site
 title, light/dark themes, logo, favicon), **SEO** (brand name, default description),
 **Open Graph** (image used when pages are shared). Every value belongs to this site.
+For the logo, favicon and Open Graph image the editor shows the **current image**
+(thumbnail, file name and a link to open it) separately from the **New … image** file
+field. Saving without choosing a new file keeps the current image; choosing a file
+replaces it (and selects “Uploaded image”); choosing “No logo”, “No icon” or “No image”
+removes it. Logo and favicon accept PNG, JPEG, WebP, GIF, ICO or SVG (cleaned as in
+Media, kept vector); the Open Graph image must be PNG, JPEG, WebP or GIF because
+social networks do not show SVG.
 A profile with incomplete or invalid values (shown by the upgrade report) cannot be
 saved until it is corrected. Theme `b` selects Bootstrap.
 
