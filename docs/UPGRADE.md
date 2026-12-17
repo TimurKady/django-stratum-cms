@@ -1,29 +1,12 @@
 # Upgrade and host integration
 
-## Crawling & discovery (issue #8, unreleased)
-
-Migration `cms.0010_siteprofile_discovery` adds two empty text fields to site profiles
-(`robots_txt`, `llms_txt`); existing sites keep the automatic robots.txt and have no
-llms.txt. Run `migrate`, then restart web and workers.
-
-* Register `path("llms.txt", LlmsView.as_view(), name="llms_txt")` next to robots.txt
-  and sitemap.xml, before the CMS catch-all. A host with its own llms.txt route removes
-  it and enters that text in Sites → SEO.
-* Behaviour changes on closed sites: robots.txt answers 200 block-all during maintenance
-  (it is no longer in `CMS_MAINTENANCE_VIEW_NAMES`), and sitemap.xml answers 404 in
-  prelaunch and on non-canonical hosts (it used to list pages). A host that overrides
-  `CMS_MAINTENANCE_VIEW_NAMES` should replace `robots_txt` by `llms_txt`; robots.txt is
-  not gated even if listed.
-* `WEBSITE_CRAWL_POLICY`, DNS, TLS and the proxy are unchanged; nothing opens indexing.
-
-Rollback: migrate `cms` back to `0009` (drops the two texts) and reinstall the previous
-package.
-
 ## Upgrading to 1.3.1
 
-Editor and Media changes only: no migration, no settings change, no change to public
-URLs or rendering except the `type="image/svg+xml"` attribute on an SVG favicon link.
-Install the package and restart web and workers.
+Editor, Media and site discovery changes. One additive migration,
+`cms.0010_siteprofile_discovery`: two empty text fields on site profiles (`robots_txt`,
+`llms_txt`); existing sites keep the automatic robots.txt and have no llms.txt. No
+settings change; public pages change only by the `type="image/svg+xml"` attribute on
+an SVG favicon link. Install the package, run `migrate`, restart web and workers.
 
 * **Sites:** the logo, favicon and Open Graph image show the current image (thumbnail,
   file name, open link) apart from the new-file field; saving without a new file keeps
@@ -36,9 +19,23 @@ Install the package and restart web and workers.
   `admin/cms/editor/block_change_list.html` (editor only).
 * **SVG:** accepted in Media and for logos/favicons after cleaning (see Configuration →
   SVG images). Check that the media server sends `image/svg+xml` for `.svg`.
+* **Crawling & discovery** (Sites → SEO; see Configuration → Crawling & discovery):
+  per-site robots.txt and llms.txt texts, the effective robots.txt and the sitemap.
+  Register `path("llms.txt", LlmsView.as_view(), name="llms_txt")` next to robots.txt
+  and sitemap.xml, before the CMS catch-all; a host with its own llms.txt route removes
+  it and enters that text in the site profile.
+* **Closed sites** (prelaunch, maintenance, another host): robots.txt answers 200
+  block-all also during maintenance (it is no longer in the default
+  `CMS_MAINTENANCE_VIEW_NAMES`); sitemap.xml answers 404 in prelaunch and on
+  non-canonical hosts (it used to list pages) and 503 + Retry-After in maintenance, like
+  llms.txt. A host that overrides `CMS_MAINTENANCE_VIEW_NAMES` should replace
+  `robots_txt` by `llms_txt`; robots.txt is never gated. `WEBSITE_CRAWL_POLICY`, DNS,
+  TLS and the proxy are unchanged; nothing opens indexing.
 
-Rollback: reinstall 1.3.0. Nothing to reverse; SVG files uploaded with 1.3.1 stay in
-storage and keep rendering where they are referenced, but 1.3.0 cannot upload new ones.
+Rollback: `migrate cms 0009_materialize_site_profiles` (drops the robots.txt and
+llms.txt texts; copy them first if needed), then reinstall 1.3.0. SVG files uploaded
+with 1.3.1 stay in storage and keep rendering where they are referenced, but 1.3.0
+cannot upload new ones.
 
 ## Upgrading to 1.3.0
 

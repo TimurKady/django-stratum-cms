@@ -1,0 +1,47 @@
+PASS Cortex Suite: SEO tab shows Crawling & discovery 
+PASS Cortex Suite: empty robots shows the automatic file 
+PASS Cortex Suite: invalid robots.txt refused 
+PASS Cortex Suite: saved http://127.0.0.1:18132/admin/cms/siteprofile/2/change/
+PASS Cortex Suite: robots.txt shown after reopen User-agent: *
+PASS Cortex Suite: llms.txt shown after reopen 
+PASS Cortex Suite: effective robots marks CMS lines User-agent: *
+PASS Cortex Suite: reopening Allow is struck out User-agent: *
+PASS Cortex Suite: sitemap link and count https://cortexsuite.cms.test/sitemap.xml 5
+PASS Cortex Suite: /robots.txt 200 text/plain = preview User-agent: *
+PASS Cortex Suite: /llms.txt 200 own text # Cortex Suite
+PASS Cortex Suite: /sitemap.xml lists 5 own canonical URLs ['https://cortexsuite.cms.test/en/', 'https://cortexsuite.cms.test/en/about/', 'https://cortexsuite.cms.test/ru/', 'https://cortexsuite.cms.test/ru/about/', 'https://cortexsuite.cms.test/ru/guide/']
+PASS Cortex Suite: sitemap skips draft, members, moved and /en/guide/, keeps /ru/guide/ ['https://cortexsuite.cms.test/en/', 'https://cortexsuite.cms.test/en/about/', 'https://cortexsuite.cms.test/ru/', 'https://cortexsuite.cms.test/ru/about/', 'https://cortexsuite.cms.test/ru/guide/']
+PASS Operanda: SEO tab shows Crawling & discovery 
+PASS Operanda: empty robots shows the automatic file 
+PASS Operanda: invalid robots.txt refused 
+PASS Operanda: saved http://127.0.0.1:18132/admin/cms/siteprofile/3/change/
+PASS Operanda: robots.txt shown after reopen User-agent: *
+PASS Operanda: llms.txt shown after reopen 
+PASS Operanda: effective robots marks CMS lines User-agent: *
+PASS Operanda: sitemap link and count https://operanda.cms.test/sitemap.xml 5
+PASS Operanda: /robots.txt 200 text/plain = preview User-agent: *
+PASS Operanda: /llms.txt 200 own text # Operanda
+PASS Operanda: /sitemap.xml lists 5 own canonical URLs ['https://operanda.cms.test/en/', 'https://operanda.cms.test/en/about/', 'https://operanda.cms.test/en/guide/', 'https://operanda.cms.test/tr/', 'https://operanda.cms.test/tr/about/']
+PASS Operanda: sitemap skips draft, members, moved and /tr/guide/, keeps /en/guide/ ['https://operanda.cms.test/en/', 'https://operanda.cms.test/en/about/', 'https://operanda.cms.test/en/guide/', 'https://operanda.cms.test/tr/', 'https://operanda.cms.test/tr/about/']
+PASS no page errors []
+TOTAL 26 / 26
+== HTTP smoke
+PASS new published page appears (en, ru) on Cortex Suite
+PASS and not on Operanda
+PASS unpublished page disappears
+PASS sitemap on a non-canonical host
+PASS robots block-all on a non-canonical host
+PASS Operanda llms before maintenance
+PASS maintenance: robots block-all
+PASS maintenance: robots 200
+PASS maintenance: sitemap 503
+PASS maintenance: Retry-After 300
+PASS maintenance: llms 503
+PASS maintenance: llms text not disclosed
+PASS Cortex Suite unaffected by Operanda maintenance
+PASS prelaunch: robots block-all on cortexsuite.cms.test
+PASS prelaunch: sitemap 404 on cortexsuite.cms.test
+PASS prelaunch: llms 404 on cortexsuite.cms.test
+PASS prelaunch: robots block-all on operanda.cms.test
+PASS prelaunch: sitemap 404 on operanda.cms.test
+PASS prelaunch: llms 404 on operanda.cms.test
