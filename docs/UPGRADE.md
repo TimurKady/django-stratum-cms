@@ -1,5 +1,14 @@
 # Upgrade and host integration
 
+## Upgrading to 1.3.2
+
+CMS 1.3.2 adds host-registered public themes and migration `0011_siteprofile_base_font_size`.
+Apply migrations before starting this version. Existing site profiles receive a 16 px base font
+size; the value can be changed in Sites → Appearance. Hosts overriding `website/base.html` must
+render `site_config.base_font_size` on the HTML root. See [CONFIGURATION.md](CONFIGURATION.md)
+for the `CMS_PUBLIC_THEMES` contract. Deliver a qualified 1.3.2 supplier before a Website release
+that uses it; do not replace the published 1.3.1 artifacts.
+
 ## Upgrading to 1.3.1
 
 Editor, Media and site discovery changes. One additive migration,
