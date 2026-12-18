@@ -27,6 +27,9 @@ class MediaForm(forms.Form):
         return values
 
 
+MAX_FILES_PER_UPLOAD = 20
+
+
 class MultipleFileInput(UnfoldAdminFileFieldWidget):
     allow_multiple_selected = True
 
@@ -93,9 +96,13 @@ def media_view(site, request):
             if not request.user.has_perm("cms.add_mediafile"):
                 raise PermissionDenied
             uploads = request.FILES.getlist("files")
-            if not uploads or len(uploads) > 20:
-                upload_errors.append("Choose between 1 and 20 files per upload.")
-            for upload in uploads if len(uploads) <= 20 else []:
+            if not uploads:
+                upload_errors.append("No files were received. Choose or drop the files again.")
+            elif len(uploads) > MAX_FILES_PER_UPLOAD:
+                # Without JavaScript the whole selection arrives at once; the page script sends batches.
+                upload_errors.append(f"{len(uploads)} files were selected; nothing was uploaded. Upload at most "
+                                     f"{MAX_FILES_PER_UPLOAD} files at a time.")
+            for upload in uploads if len(uploads) <= MAX_FILES_PER_UPLOAD else []:
                 try:
                     media = upload_file(upload)
                     if media.removed_parts:

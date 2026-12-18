@@ -10,7 +10,7 @@ Above the list, **Site** and **Page** narrow the blocks to one site (its root pa
 
 ## Media
 
-Open Media to upload one or several files, including by dropping them onto the upload area. Search by filename, open a file, copy its URL, and expand its usage list. Images can be chosen from the same library when editing a block.
+Open Media to upload one or several files, including by dropping them onto the upload area. Any number of files can be chosen or dropped at once: the page sends them 20 at a time and then shows how many were uploaded and which files were refused (without JavaScript, choose at most 20 per upload). Search by filename, open a file, copy its URL, and expand its usage list. Images can be chosen from the same library when editing a block.
 
 SVG images (1.3.1) are uploaded like JPEG, PNG, GIF, WebP and AVIF, one or several at a time, up to 5 MB each. They stay vector: the file is the thumbnail and can be chosen for blocks and items. On upload the CMS removes everything that can run code or load another resource (scripts, event handler attributes, embedded HTML, links and `url()` references outside the file, CSS `@import`) and reports how many parts it removed; check the image afterwards. Files with a DOCTYPE or entity declarations, or that are not well-formed SVG, are refused. An unused library file can be deleted after confirmation. CMS checks known literal references in its own content and configuration; it cannot discover arbitrary external or dynamically constructed links. Do not delete a file that an external application uses.
 
