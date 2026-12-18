@@ -20,6 +20,24 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 
+def _transient_errors() -> tuple[type[BaseException], ...]:
+    """Errors a later attempt can cure: database, network, broker/cache connection."""
+    from django.db import InterfaceError, OperationalError
+    errors: list[type[BaseException]] = [OperationalError, InterfaceError, OSError]
+    try:
+        from redis.exceptions import ConnectionError as RedisConnectionError, TimeoutError as RedisTimeoutError
+    except ImportError:
+        pass
+    else:
+        errors += [RedisConnectionError, RedisTimeoutError]
+    return tuple(errors)
+
+
+# Page rendering fails the same way on every attempt for configuration errors (for example a
+# missing static manifest): retrying those only multiplies the log, so only transient errors retry.
+TRANSIENT_ERRORS = _transient_errors()
+
+
 @dataclass(frozen=True)
 class WebsiteTaskDispatchContext:
     """Store runtime flags that drive task dispatch strategy selection."""
@@ -106,7 +124,7 @@ class WebsiteTaskDispatcher:
         return bool(value)
 
 
-@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=5)
+@shared_task(bind=True, autoretry_for=TRANSIENT_ERRORS, retry_backoff=True, max_retries=5)
 def rewarm_public_page(self, page_id: int) -> None:
     """Refresh public HTML only; configuration changes never translate content."""
     from cms.models import WebPage
@@ -117,7 +135,7 @@ def rewarm_public_page(self, page_id: int) -> None:
         WebPageCacheBuilder().rebuild_cache(page, LanguageResolver().get_active_languages(page))
 
 
-@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=5)
+@shared_task(bind=True, autoretry_for=TRANSIENT_ERRORS, retry_backoff=True, max_retries=5)
 def rebuild_page_i18n(self, page_id: int, languages: list[str]) -> None:
     """Perform i18n materialization for a page in a background worker."""
     from cms.services.render import PageRenderService

@@ -208,7 +208,7 @@ def test_profile_editor_saves_and_reopens_discovery_texts_with_the_effective_rob
     url = f"/admin/cms/siteprofile/{profile.pk}/change/"
     data = {"root": profile.root_id, "canonical_host": "suite.test", "site_name": "Suite", "title": "Suite",
             "brand_name": "Suite", "languages": "en,ru", "x_default_language": "en", "light_theme": "b",
-            "dark_theme": "darkly", "default_description": "", "maintenance_message": "", "site_up": "on",
+            "dark_theme": "darkly", "base_font_size": 16, "default_description": "", "maintenance_message": "", "site_up": "on",
             "confirm_availability": "on", "logo_mode": "none", "favicon_mode": "default", "og_image_mode": "none",
             "robots_txt": "User-agent: *\r\nAllow: /admin/x/\r\nDisallow: /en/hidden/\r\n",
             "llms_txt": "# Suite\r\n\r\nAI-GUIDE"}

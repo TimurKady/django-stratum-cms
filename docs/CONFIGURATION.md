@@ -33,7 +33,9 @@ Where things are configured (1.3.0):
 Each property has exactly one owner: a site never inherits public values from the
 CMS-wide configuration. Settings → Translator is restricted to a superuser and controls the existing engine and sync/batch mode, automatic translation, model, prompt and provider parameters. API keys are stored encrypted and are not displayed after entry. Server settings remain initial defaults until explicitly overridden. Saving changes takes effect for subsequent operations without restarting.
 
-For asynchronous processing configure the existing Celery broker and workers. Batch mode additionally needs periodic `cms.tasks.poll_waiting_translation_batches`; dictionary cleanup can use `cms.translator.tasks.cleanup_expired_cache`. The demo's eager execution is a local convenience: the translation workspace deliberately requires a background worker to start a job.
+For asynchronous processing configure the existing Celery broker and workers. Batch mode additionally needs periodic `cms.tasks.poll_waiting_translation_batches`; dictionary cleanup can use `cms.translator.tasks.cleanup_expired_cache`. The demo's eager execution is a local convenience: the translation workspace deliberately requires a background worker to start a job. Workers render pages, so they need the same collected static files (`STATIC_ROOT` with its manifest) as the web processes. Render tasks retry only transient errors (database, network, Redis connection); a configuration error fails once with one traceback.
+
+With more than one process (several Gunicorn workers, Celery), `CACHES["default"]` must be a cache shared by all of them (Redis, Memcached or database): django-fast-treenode ≥ 3.2.12 keeps the page tree cache of every process current through it (`TREENODE_SHARED_CACHE`, default `"default"`).
 
 Permissions are ordinary Django Groups and Permissions. Grant content, media and template editing only as required. Translation corrections are restricted to a superuser because one dictionary entry can affect every page. Review actual uses before applying a correction.
 ## Crawling & discovery
