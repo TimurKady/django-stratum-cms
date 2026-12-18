@@ -22,15 +22,17 @@
           <div class="card h-100 border rounded-1">
             <div class="card-body p-4">
 
-              {% if item.image|media_url or item.icon or item.title %}
+              {% with src=item.image|media_url %}
+              {% if src or item.icon or item.title %}
               <div class="d-flex gap-3 pb-4">
-                {% if item.image|media_url %}
-                  <div class="card-media d-flex flex-shrink-0 align-items-center justify-content-center">
-                    <img src="{{ item.image|media_url }}" alt="" class="card-media-image" loading="lazy">
-                  </div>
-                {% elif item.icon %}
-                  <div class="align-items-center bg-body-secondary d-flex flex-shrink-0 fs-4 justify-content-center rounded-circle" style="width:44px;height:44px;">
-                    <i class="{{ item.icon }}"></i>
+                {% if src or item.icon %}
+                  {# One themed 44x44 circle for an image or an icon; the image wins. #}
+                  <div class="card-media d-flex align-items-center justify-content-center flex-shrink-0 bg-body-secondary rounded-circle fs-4">
+                    {% if src %}
+                      <img src="{{ src }}" alt="" class="card-media-image" loading="lazy">
+                    {% else %}
+                      <i class="{{ item.icon }}"></i>
+                    {% endif %}
                   </div>
                 {% endif %}
 
@@ -41,6 +43,7 @@
                 {% endif %}
               </div>
               {% endif %}
+              {% endwith %}
 
               {% if item.subtitle %}
                   <div class="fw-medium mb-2">

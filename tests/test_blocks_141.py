@@ -65,6 +65,8 @@ def test_card_media_prefers_image_then_icon_and_leaves_no_empty_circle(template)
     cards = html.split('class="card h-100')[1:]
     assert 'src="/media/cms/media/a/diagram.svg"' in cards[0] and "bi-star" not in cards[0]
     assert 'class="bi bi-check"' in cards[1] and "<img" not in cards[1]
+    circle = re.compile(r'<div class="card-media [^"]*bg-body-secondary rounded-circle[^"]*">')
+    assert circle.search(cards[0]) and circle.search(cards[1])  # Same themed circle for image and icon (#12).
     assert "rounded-circle" not in cards[2] and "<img" not in cards[2]
 
 
@@ -83,6 +85,11 @@ def test_image_block_is_full_width_alone_and_half_width_with_items():
     assert "ratio-16x9" not in alone and "u-cover" not in alone
     paired = render("image.html", data={"image": "images/wide.png"}, title="Paired", items=[{"title": "Point"}])
     assert paired.count("col-lg-6") == 2
+    # #12: symmetric p-3 columns in a gutterless row; the wrapper stays rounded with any content_style.
+    assert paired.count(" p-3") == 2 and 'class="row g-0 mx-0 align-items-center"' in paired
+    assert "p-0" not in paired and "px-4" not in paired and "align-self-start" not in paired
+    styled = render("image.html", data={"image": "images/wide.png", "content_style": "bg-primary text-light"})
+    assert "image-block bg-primary text-light rounded-2 overflow-hidden" in styled and " mt-4" not in styled
     inactive = render("image.html", data={"image": "images/wide.png"}, title="Inactive",
                       items=[{"title": "Hidden", "is_active": False}])
     assert "col-lg-6" not in inactive

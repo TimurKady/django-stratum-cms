@@ -688,18 +688,25 @@ button .bi,
   }
 }
 
-/* CMS 1.4.1 (#11): media in natural proportions, never cropped or stretched. */
+/* CMS 1.4.1 (#11): media in natural proportions, never cropped or stretched.
+   CMS 1.4.3 (#12): images and icons share the same 44x44 themed circle; graphics fit 26px inside. */
 .card-media {
-  width: 3rem;
-  height: 3rem;
+  width: 44px;
+  height: 44px;
 }
 
 .card-media-image {
-  max-width: 100%;
-  max-height: 100%;
+  display: block;
+  max-width: 26px;
+  max-height: 26px;
   width: auto;
   height: auto;
   object-fit: contain;
+}
+
+/* CMS 1.4.3 (#12): the last paragraph of an Image item adds no extra space below the p-3 column. */
+.image-block-text > :last-child {
+  margin-bottom: 0;
 }
 
 .image-block-image,
@@ -763,4 +770,10 @@ button .bi,
 
 .cms-banner-surface .cms-banner-text {
   color: var(--cms-banner-text, rgba(255, 255, 255, .85));
+}
+
+/* CMS 1.4.3 (#12): saved section styles may use the non-Bootstrap "bg-tertiary"; it means the
+   theme's tertiary surface (same as bg-body-tertiary) and follows the active light/dark theme. */
+.bg-tertiary {
+  background-color: var(--bs-tertiary-bg) !important;
 }

@@ -1,5 +1,14 @@
 # Upgrade and host integration
 
+## Upgrading to 1.4.3
+
+No migration; run `collectstatic`. Feature Cards and Advantages put an image or an icon in the same
+44 px circle on the theme's `bg-body-secondary` surface. Text with Image: a rounded (`rounded-2`)
+wrapper that carries `content_style` (default `bg-body`), a gutterless row and symmetric `p-3`
+columns; the top margin appears only after an intro. `theme.css` maps the non-Bootstrap class
+`bg-tertiary` to the theme's tertiary surface. Hosts overriding `cards.html`, `why.html` or
+`image.html` should compare.
+
 ## Upgrading to 1.4.2
 
 No migration. Image references saved as `<id>/name` (without `cms/media/`) are read as the library

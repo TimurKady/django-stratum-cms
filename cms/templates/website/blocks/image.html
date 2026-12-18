@@ -1,10 +1,12 @@
 {% load website_extras %}
-{# Image with items beside it (50/50, stacked on mobile), or the image alone across the content width. #}
+{# Image with items beside it (50/50, stacked on mobile), or the image alone / the items alone across the content width. #}
+{# The rounded wrapper carries content_style; the row inside only lays out the columns (no gutters, no negative margins). #}
 <section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.title|default:block.subtitle|default:'Image'|striptags }}" id="pb-{{ block.pk }}">
-  <div class="container py-4">
+  <div class="container">
 
+    {% with src=block.data.image|media_url items=block.items.all|visible_items %}
     {% if block.title or block.subtitle or block.text %}
-    <div class="col-12 text-center">
+    <div class="text-center">
       {% if block.title %}
         <h2 class="h2 fs-2 fw-medium mb-3">
           {{ block.title|safe }}
@@ -12,56 +14,55 @@
       {% endif %}
 
       {% if block.subtitle %}
-        <p class="lead col-12 fs-4 p-0 mb-4">
+        <p class="lead fs-4 mb-3">
           {{ block.subtitle|safe }}
         </p>
       {% endif %}
 
       {% if block.text %}
-        <p class="col-12 col-lg-10 py-2 mb-4">
+        <p class="col-lg-10 mx-auto mb-0">
           {{ block.text|safe }}
         </p>
       {% endif %}
     </div>
     {% endif %}
 
-    {% with items=block.items.all|visible_items %}
-    {% if items or block.data.image|media_url %}
-    <div class="image-block {{ block.data.content_style|default:'bg-body rounded-end rounded-start' }} align-items-center mt-5 overflow-hidden row">
+    {% if items or src %}
+    <div class="image-block {{ block.data.content_style|default:'bg-body' }} rounded-2 overflow-hidden{% if block.title or block.subtitle or block.text %} mt-4{% endif %}">
+      <div class="row g-0 mx-0 align-items-center">
 
-      {% if block.data.image|media_url %}
-      <div class="col-12 {% if items %}col-lg-6{% endif %} p-0">
-        <div class="image-block-media">
+        {% if src %}
+        <div class="col-12 {% if items %}col-lg-6{% endif %} p-3">
           <img
-            src="{{ block.data.image|media_url }}"
+            src="{{ src }}"
             class="image-block-image"
             alt="{{ block.title|default:block.subtitle|default:''|striptags }}"
             loading="lazy"
           />
         </div>
+        {% endif %}
+
+        {% if items %}
+        <div class="col-12 {% if src %}col-lg-6{% endif %} p-3">
+          {% for item in items %}
+            {% if item.title %}
+              <div class="display-6 fw-medium mb-2">{{ item.title }}</div>
+            {% endif %}
+
+            {% if item.subtitle %}
+              <div class="lead mb-3">{{ item.subtitle }}</div>
+            {% endif %}
+
+            {% if item.text_html %}
+              <div class="image-block-text">
+                {{ item.text_html|safe }}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+
       </div>
-      {% endif %}
-
-      {% if items %}
-      <div class="align-self-start col-12 {% if block.data.image|media_url %}col-lg-6{% endif %} px-4 py-3">
-        {% for item in items %}
-          {% if item.title %}
-            <div class="display-6 fw-medium mb-2">{{ item.title }}</div>
-          {% endif %}
-
-          {% if item.subtitle %}
-            <div class="lead mb-3">{{ item.subtitle }}</div>
-          {% endif %}
-
-          {% if item.text_html %}
-            <div class="mb-0">
-              {{ item.text_html|safe }}
-            </div>
-          {% endif %}
-        {% endfor %}
-      </div>
-      {% endif %}
-
     </div>
     {% endif %}
     {% endwith %}
