@@ -57,6 +57,10 @@ class WebsiteTaskDispatchBackend:
         """Dispatch heavy page-content materialization workflow using backend-specific strategy."""
         raise NotImplementedError
 
+    def dispatch_page_rewarm(self, page_id: int) -> None:
+        """Dispatch a public HTML refresh that never materializes or translates content."""
+        raise NotImplementedError
+
 
 class CeleryWebsiteTaskDispatchBackend(WebsiteTaskDispatchBackend):
     """Dispatch website workflows through Celery tasks."""
@@ -69,6 +73,10 @@ class CeleryWebsiteTaskDispatchBackend(WebsiteTaskDispatchBackend):
         """Queue heavy content-change processing with Celery delay API."""
         process_page_content_change.delay(payload=payload, job_id=job_id)
 
+    def dispatch_page_rewarm(self, page_id: int) -> None:
+        """Queue public HTML refresh with Celery delay API."""
+        rewarm_public_page.delay(page_id=page_id)
+
 
 class InlineWebsiteTaskDispatchBackend(WebsiteTaskDispatchBackend):
     """Execute website workflows synchronously in-process for tests/eager mode."""
@@ -80,6 +88,10 @@ class InlineWebsiteTaskDispatchBackend(WebsiteTaskDispatchBackend):
     def dispatch_page_content_change(self, payload: dict, job_id: int | None = None) -> None:
         """Run heavy content-change processing immediately without broker dependency."""
         process_page_content_change(payload=payload, job_id=job_id)
+
+    def dispatch_page_rewarm(self, page_id: int) -> None:
+        """Refresh public HTML immediately without broker dependency."""
+        rewarm_public_page(page_id=page_id)
 
 
 class WebsiteTaskDispatcher:
@@ -98,6 +110,10 @@ class WebsiteTaskDispatcher:
     def enqueue_page_content_change(self, payload: dict, job_id: int | None = None) -> None:
         """Queue asynchronous heavy content-change processing in worker context."""
         self.backend.dispatch_page_content_change(payload=payload, job_id=job_id)
+
+    def enqueue_page_rewarm(self, page_id: int) -> None:
+        """Queue a public HTML refresh of one page (no materialization, no translation)."""
+        self.backend.dispatch_page_rewarm(page_id=page_id)
 
     def _build_backend(self) -> WebsiteTaskDispatchBackend:
         """Resolve default dispatch backend from runtime settings and environment."""

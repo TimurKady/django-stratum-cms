@@ -14,11 +14,12 @@ from uuid import uuid4
 
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models.signals import m2m_changed, post_delete, post_save
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_save
 
 from .cache import MenuCacheKeyManager, PageCacheKeyManager
 from .models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, SiteConfiguration, SiteProfile, WebPage, WebPagePlacement
 from .services.config_cache_orchestrator import SiteConfigurationCacheOrchestrator
+from .services.i18n_writes import current_scope
 from .services.page_content_change_orchestrator import PageContentChangeOrchestrator
 from .services.render import PageRenderService
 from .services.site_globals import SiteGlobalsBuilder
@@ -66,6 +67,8 @@ class WebsiteSignalOrchestrator:
             dispatch_uid="website.webpage.allowed_groups.m2m_changed",
         )
 
+        pre_save.connect(self.remember_source_fingerprint, sender=PageBlock, dispatch_uid="website.pageblock.pre_save")
+        pre_save.connect(self.remember_source_fingerprint, sender=BlockItem, dispatch_uid="website.blockitem.pre_save")
         post_save.connect(self.handle_pageblock_save, sender=PageBlock, dispatch_uid="website.pageblock.post_save")
         post_delete.connect(self.handle_pageblock_delete, sender=PageBlock, dispatch_uid="website.pageblock.post_delete")
         post_save.connect(self.handle_blockitem_save, sender=BlockItem, dispatch_uid="website.blockitem.post_save")
@@ -135,8 +138,34 @@ class WebsiteSignalOrchestrator:
         if action in {"post_add", "post_remove", "post_clear"}:
             transaction.on_commit(MenuCacheKeyManager.bump_revision)
 
+    def remember_source_fingerprint(self, sender, instance, raw=False, **kwargs) -> None:
+        """Keep the translatable-source fingerprint of the stored row before an edit (#10)."""
+        instance._cms_previous_source_fingerprint = None
+        if raw or not instance.pk:
+            return
+        from .services.translation_freshness import fingerprint, nodes_for
+        stored = sender.objects.filter(pk=instance.pk).first()
+        if stored is not None:
+            instance._cms_previous_source_fingerprint = fingerprint(nodes_for(stored, ""))
+
+    def mark_unverified_translations_stale(self, instance) -> None:
+        """Localized rows of unknown freshness belong to the previous source once its text changes.
+
+        Rows with a fingerprint already compare against the current source; a row without one
+        (manual edit, unverified fallback) is trusted only while the source text is unchanged.
+        """
+        previous = getattr(instance, "_cms_previous_source_fingerprint", None)
+        if not previous:
+            return
+        from .services.translation_freshness import fingerprint, nodes_for
+        if fingerprint(nodes_for(instance, "")) == previous:
+            return
+        model, parent = (PageBlockI18n, "block") if isinstance(instance, PageBlock) else (BlockItemI18n, "item")
+        model.objects.filter(**{parent: instance, "source_fingerprint__isnull": True}).update(source_fingerprint=previous)
+
     def handle_pageblock_save(self, sender, instance: PageBlock, **kwargs) -> None:
         """Schedule content orchestration for a page block save."""
+        self.mark_unverified_translations_stale(instance)
         instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_page_content_change(
             instance,
@@ -153,6 +182,7 @@ class WebsiteSignalOrchestrator:
 
     def handle_blockitem_save(self, sender, instance: BlockItem, **kwargs) -> None:
         """Schedule content orchestration for a block item save."""
+        self.mark_unverified_translations_stale(instance)
         instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_page_content_change(
             instance,
@@ -168,7 +198,15 @@ class WebsiteSignalOrchestrator:
         )
 
     def handle_pageblock_i18n_save(self, sender, instance: PageBlockI18n, **kwargs) -> None:
-        """Schedule i18n orchestration for a localized page block save."""
+        """Schedule i18n orchestration for an editorial localized page block save.
+
+        Technical writes (materialization, batch finalization) are only recorded: they are not
+        an edit, keep the freshness fingerprint and must not start another rebuild (#10).
+        """
+        scope = current_scope()
+        if scope is not None:
+            scope.record(instance)
+            return
         PageBlockI18n.objects.filter(pk=instance.pk).update(source_fingerprint=None)
         instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_i18n_content_change(instance)
@@ -179,7 +217,15 @@ class WebsiteSignalOrchestrator:
         self.page_content_change_orchestrator.schedule_i18n_content_change(instance)
 
     def handle_blockitem_i18n_save(self, sender, instance: BlockItemI18n, **kwargs) -> None:
-        """Schedule i18n orchestration for a localized block item save."""
+        """Schedule i18n orchestration for an editorial localized block item save.
+
+        Technical writes (materialization, batch finalization) are only recorded: they are not
+        an edit, keep the freshness fingerprint and must not start another rebuild (#10).
+        """
+        scope = current_scope()
+        if scope is not None:
+            scope.record(instance)
+            return
         BlockItemI18n.objects.filter(pk=instance.pk).update(source_fingerprint=None)
         instance._cms_change_event = uuid4().hex
         self.page_content_change_orchestrator.schedule_i18n_content_change(instance)

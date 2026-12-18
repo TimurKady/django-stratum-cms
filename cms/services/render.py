@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from hashlib import sha256
 import logging
+from uuid import uuid4
 
 from django.core.cache import cache
 from django.http import HttpRequest
@@ -22,6 +23,7 @@ from cms.models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, WebPa
 from cms.services.cache_policy import WebsitePageCachePolicy
 from cms.services.i18n_materializer import I18nMaterializer
 from cms.services.langs import LanguageResolver
+from cms.services.i18n_writes import technical_i18n_writes
 from cms.services.materialization_jobs import MaterializationJobQueueService
 from cms.tasks import WebsiteTaskDispatcher
 
@@ -46,6 +48,11 @@ class PageRenderService:
         self.lock_ttl_seconds = lock_ttl_seconds
         self.change_lock_ttl_seconds = 5
         self.materialization_lock_ttl_seconds = lock_ttl_seconds
+        self.rebuild_pending_ttl_seconds = 60 * 60
+        # No expiry: under a full cache with volatile-lru eviction (TR-1) an expiring marker would be
+        # evicted first and turn every queued duplicate into a full run again. One small key per
+        # page and language set.
+        self.rebuild_done_ttl_seconds = None
         self.task_dispatcher = task_dispatcher or WebsiteTaskDispatcher()
         self.materialization_job_queue_service = materialization_job_queue_service or MaterializationJobQueueService()
         self.cache_policy = WebsitePageCachePolicy()
@@ -86,7 +93,11 @@ class PageRenderService:
         instance: PageBlockI18n | BlockItemI18n,
         languages: Iterable[str] | None = None,
     ) -> None:
-        """Process localized content change through bump -> rebuild flow without direct materialization."""
+        """Publish an editorial translation edit: bump the revision and refresh the public HTML.
+
+        The edited row is what should be shown, so nothing is rematerialized or translated here: a
+        rebuild would overwrite the edit and, for technical writes, start the next rebuild (#10).
+        """
         if not self.acquire_change_lock_for_instance(instance):
             return
 
@@ -95,12 +106,10 @@ class PageRenderService:
             return
 
         target_languages = self._resolve_languages(languages or [getattr(instance, "lang", "")], page=page)
-        if self.is_materialization_in_progress(page=page, languages=target_languages):
-            return
         self.bump_page_revision(page)
-        if not self._is_page_cache_allowed(page=page, languages=target_languages):
+        if not self._is_page_cache_allowed(page=page, languages=target_languages or None):
             return
-        self.rebuild_for_languages(page=page, languages=target_languages)
+        self.task_dispatcher.enqueue_page_rewarm(page_id=page.pk)
 
     def materialize_entity(
         self,
@@ -170,33 +179,72 @@ class PageRenderService:
 
         lock_key = self._build_rebuild_lock_key(page_id=page.pk, languages=normalized_languages)
         if not cache.add(lock_key, "1", timeout=self.lock_ttl_seconds):
+            # A rebuild is already queued or running: let it run once more instead of queueing a
+            # duplicate, so a change made during that run is not lost (#10).
+            cache.set(self._build_rebuild_pending_key(page_id=page.pk, languages=normalized_languages), "1",
+                      timeout=self.rebuild_pending_ttl_seconds)
             return False
 
         self.task_dispatcher.enqueue_page_rebuild(page_id=page.pk, languages=list(normalized_languages))
         return True
 
     def process_rebuild_task(self, page_id: int, languages: Iterable[str]) -> None:
-        """Perform localized rebuild from background task context and release cache locks."""
+        """Perform localized rebuild from background task context and release cache locks.
+
+        Idempotent per page, languages and render revision (#10): a queued duplicate of a rebuild
+        that already completed for the current revision returns at once. Materialized rows are
+        technical writes: unchanged rows are not saved, and a real change bumps the revision once
+        before the HTML is rebuilt. The run releases only its own materialization lock and runs
+        again when a rebuild was requested while it was busy.
+        """
         page = self._get_page_by_id(page_id)
         normalized_languages = tuple(self._resolve_languages(languages, page=page))
         if not normalized_languages:
             self._release_rebuild_locks(page_id=page_id, languages=tuple(languages))
             return
 
-        page = self._get_page_by_id(page_id)
         if page is None:
             self._release_rebuild_locks(page_id=page_id, languages=normalized_languages)
             return
 
+        start_rev = page.render_rev
+        done_key = self._build_rebuild_done_key(page_id=page_id, languages=normalized_languages)
+        if cache.get(done_key) == start_rev:
+            self._finish_rebuild(page=page, languages=normalized_languages, requested=tuple(languages), token=None)
+            return
+
+        token = uuid4().hex
         materialization_lock_key = self._build_materialization_lock_key(page_id=page_id, languages=normalized_languages)
-        cache.set(materialization_lock_key, "1", timeout=self.materialization_lock_ttl_seconds)
+        cache.set(materialization_lock_key, token, timeout=self.materialization_lock_ttl_seconds)
         try:
-            self._materialize_page_content(page=page, languages=list(normalized_languages))
+            with technical_i18n_writes(publish=False) as scope:
+                self._materialize_page_content(page=page, languages=list(normalized_languages))
+            done_rev = start_rev
+            if scope.rows:
+                self.bump_page_revision(page)
+                current_rev = WebPage.objects.filter(pk=page_id).values_list("render_rev", flat=True).first()
+                if current_rev == start_rev + 1:
+                    done_rev = current_rev  # Only this run's bump happened meanwhile.
             from cms.services.cache_builder import WebPageCacheBuilder
             WebPageCacheBuilder().rebuild_cache(page, normalized_languages)
+            cache.set(done_key, done_rev, timeout=self.rebuild_done_ttl_seconds)
         finally:
-            self._release_rebuild_locks(page_id=page_id, languages=normalized_languages)
-            self._release_rebuild_locks(page_id=page_id, languages=tuple(languages))
+            self._finish_rebuild(page=page, languages=normalized_languages, requested=tuple(languages), token=token)
+
+    def _finish_rebuild(self, *, page: WebPage, languages: tuple[str, ...], requested: tuple[str, ...],
+                        token: str | None) -> None:
+        """Release this run's locks and honour a rebuild requested while it was running."""
+        if token is not None:
+            lock_key = self._build_materialization_lock_key(page_id=page.pk, languages=languages)
+            if cache.get(lock_key) == token:
+                cache.delete(lock_key)
+        cache.delete(self._build_rebuild_lock_key(page_id=page.pk, languages=languages))
+        if requested and tuple(requested) != languages:
+            cache.delete(self._build_rebuild_lock_key(page_id=page.pk, languages=tuple(requested)))
+        pending_key = self._build_rebuild_pending_key(page_id=page.pk, languages=languages)
+        if cache.get(pending_key):
+            cache.delete(pending_key)
+            self.rebuild_for_languages(page=page, languages=languages)
 
 
     def enqueue_page_content_change(
@@ -234,11 +282,12 @@ class PageRenderService:
             if instance is not None:
                 translation_failures: list[dict] = []
                 self.materializer.translation_requirements = set()
-                self.materialize_entity(
-                    instance=instance,
-                    languages=normalized_languages,
-                    translation_failures=translation_failures,
-                )
+                with technical_i18n_writes():
+                    self.materialize_entity(
+                        instance=instance,
+                        languages=normalized_languages,
+                        translation_failures=translation_failures,
+                    )
                 self._log_translation_failures(payload=payload, translation_failures=translation_failures)
                 return {
                     "failures": translation_failures,
@@ -379,6 +428,14 @@ class PageRenderService:
     def _build_materialization_lock_key(self, page_id: int, languages: tuple[str, ...]) -> str:
         language_token = ",".join(sorted(languages))
         return f"website:page-render-service:materialization:{page_id}:{language_token}"
+
+    def _build_rebuild_pending_key(self, page_id: int, languages: tuple[str, ...]) -> str:
+        language_token = ",".join(sorted(languages))
+        return f"website:page-render-service:rebuild-pending:{page_id}:{language_token}"
+
+    def _build_rebuild_done_key(self, page_id: int, languages: tuple[str, ...]) -> str:
+        language_token = ",".join(sorted(languages))
+        return f"website:page-render-service:rebuild-done:{page_id}:{language_token}"
 
     def _build_change_lock_key(self, instance: object) -> str | None:
         instance_id = getattr(instance, "pk", None)

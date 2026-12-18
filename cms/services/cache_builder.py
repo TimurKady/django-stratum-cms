@@ -97,6 +97,114 @@ class BlockProxy:
         return getattr(self._source, field_name)
 
 
+class _FieldLocalizer:
+    """Per-field resolution of localized values for one page and language (#10)."""
+
+    def __init__(self, *, lang: str, source_language: str, blocks: list[PageBlock]) -> None:
+        from cms.services.i18n_materializer import I18nMaterializer
+        from cms.translator.batch import TranslationBatchOrchestrator
+
+        self.lang = lang
+        self.is_source = lang == source_language
+        self._materializer = I18nMaterializer()
+        self._collector = TranslationBatchOrchestrator(materializer=self._materializer)
+        self._markdown = None
+        self._dictionary = {} if self.is_source else self._load_dictionary(blocks)
+
+    def row_is_current(self, source, row) -> bool:
+        """True when the localized row was materialized (or edited) for the current source."""
+        if self.is_source or row is None:
+            return False
+        if row.source_fingerprint is None:
+            return True  # Unverified or manual: trusted until the source text changes.
+        from cms.services.translation_freshness import fingerprint
+        return row.source_fingerprint == fingerprint(self._nodes(source))
+
+    def value(self, source_value, row, field_name: str, row_current: bool) -> tuple[str, str]:
+        """Return ``(value, origin)`` with origin ``source``, ``row`` or ``dictionary``."""
+        source_text = source_value if isinstance(source_value, str) else ("" if source_value is None else str(source_value))
+        if not source_text.strip():
+            return "", "source"
+        if self.is_source:
+            return source_text, "source"
+        if row_current:
+            localized = getattr(row, field_name, None)
+            if isinstance(localized, str) and localized.strip():
+                return localized, "row"
+        translated = self._dictionary.get(source_text.strip())
+        if translated:
+            return translated, "dictionary"
+        return source_text, "source"
+
+    def text_html(self, item: BlockItem, row, text: str, origin: str) -> str:
+        """Rendered item text matching the chosen text value."""
+        if not text.strip():
+            return ""
+        if origin == "row" and isinstance(row.text_html, str) and row.text_html.strip():
+            return row.text_html
+        if origin == "source" and item.text_html:
+            return item.text_html
+        if self._markdown is None:
+            self._markdown = self._materializer.build_block_item_markdown_renderer()
+        return self._materializer._render_translated_text_html(text, self._markdown)
+
+    def data(self, source_data, row, row_current: bool) -> dict:
+        """Current source data with only its translatable string keys localized."""
+        if not isinstance(source_data, dict):
+            return {}
+        localized = row.data_json if (row_current and isinstance(getattr(row, "data_json", None), dict)) else None
+        return self._localize_node(deepcopy(source_data), localized)
+
+    def _nodes(self, source):
+        if isinstance(source, PageBlock):
+            return self._collector._collect_page_block_nodes(job_id=0, block=source, lang=self.lang)
+        return self._collector._collect_block_item_nodes(job_id=0, item=source, lang=self.lang)
+
+    def _localize_node(self, node, localized):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                counterpart = localized.get(key) if isinstance(localized, dict) else None
+                if isinstance(value, (dict, list)):
+                    node[key] = self._localize_node(value, counterpart)
+                elif isinstance(value, str) and self._materializer._is_translatable_data_key(key):
+                    node[key] = self._localize_string(value, counterpart)
+            return node
+        if isinstance(node, list):
+            return [
+                self._localize_node(value, localized[index] if isinstance(localized, list) and index < len(localized) else None)
+                for index, value in enumerate(node)
+            ]
+        return node
+
+    def _localize_string(self, source_text: str, localized) -> str:
+        if not source_text.strip() or self.is_source:
+            return source_text
+        if isinstance(localized, str) and localized.strip():
+            return localized
+        return self._dictionary.get(source_text.strip()) or source_text
+
+    def _load_dictionary(self, blocks: list[PageBlock]) -> dict[str, str]:
+        """One query: dictionary translations of every current source text on the page."""
+        texts: set[str] = set()
+        for block in blocks:
+            texts.update(node.source_text for node in self._nodes(block))
+            for item in block.items.all():
+                texts.update(node.source_text for node in self._nodes(item))
+        if not texts:
+            return {}
+        from cms.translator.models import TranslationEntry
+        from cms.translator.services import get_translation_hash
+
+        by_hash = {get_translation_hash(text): text for text in texts}
+        rows = TranslationEntry.objects.filter(lang=self.lang, hash__in=list(by_hash)).values_list(
+            "hash", "source_text", "translated")
+        return {
+            by_hash[key]: translated
+            for key, source_text, translated in rows
+            if by_hash.get(key) == (source_text or "").strip() and isinstance(translated, str) and translated.strip()
+        }
+
+
 class WebPageTemplateResolver:
     """Resolve configured page templates into existing Django template paths."""
 
@@ -178,25 +286,22 @@ class WebPageCacheBuilder:
         return render_to_string(resolved_template_name, context, request=template_request)
 
     def load_localized_blocks(self, page: WebPage, lang: str) -> list:
-        """Active blocks and items of a page, localized with the default-language fallback."""
+        """Active blocks and items of a page, localized from their current source (see ``_apply_localizations``)."""
         normalized_lang = lang
         blocks = self._load_page_blocks_with_items(page)
         block_ids = [block.pk for block in blocks]
         item_ids = [item.pk for block in blocks for item in block.items.all()]
+        if normalized_lang == self.default_language:
+            block_ids, item_ids = [], []  # The source language never reads localized rows.
 
         block_i18n_by_key = self._load_block_i18n_map(block_ids=block_ids, lang=normalized_lang)
         item_i18n_by_key = self._load_item_i18n_map(item_ids=item_ids, lang=normalized_lang)
-
-        fallback_block_i18n_by_key = self._load_block_i18n_map(block_ids=block_ids, lang=self.default_language)
-        fallback_item_i18n_by_key = self._load_item_i18n_map(item_ids=item_ids, lang=self.default_language)
 
         localized_blocks = self._apply_localizations(
             blocks=blocks,
             lang=normalized_lang,
             block_i18n_by_key=block_i18n_by_key,
             item_i18n_by_key=item_i18n_by_key,
-            fallback_block_i18n_by_key=fallback_block_i18n_by_key,
-            fallback_item_i18n_by_key=fallback_item_i18n_by_key,
         )
         return localized_blocks
 
@@ -220,6 +325,8 @@ class WebPageCacheBuilder:
             if not policy.is_cache_allowed(page, request, lang) or WebsitePageResponseModeResolver().resolve_mode(page=page, request=request, root_slug=root_slug) == WebsitePageResponseModeResolver.VIEW_DRIVEN_PAGE:
                 continue
             html = self.build_page_html(page=page, lang=lang, request=request)
+            if self.build_cache_key(page=page, lang=lang, user=user, site=site) != cache_key:
+                continue  # Content changed while rendering: never store older HTML under the new revision.
             cache.set(cache_key, html, timeout=self.CACHE_TTL_SECONDS)
 
     def fake_request(self, lang: str, user=None, path: str | None = None, *, page=None, site=None):
@@ -301,53 +408,37 @@ class WebPageCacheBuilder:
         lang: str,
         block_i18n_by_key: dict[tuple[int, str], PageBlockI18n],
         item_i18n_by_key: dict[tuple[int, str], BlockItemI18n],
-        fallback_block_i18n_by_key: dict[tuple[int, str], PageBlockI18n],
-        fallback_item_i18n_by_key: dict[tuple[int, str], BlockItemI18n],
     ) -> list[BlockProxy]:
+        """Localize blocks and items under the current-content contract (#10).
+
+        The saved source fields are the authority. The source language shows them as they are.
+        Another language shows, per field: nothing when the source field is empty (a cleared field
+        stays cleared, older translations never resurrect it); the localized row's value while the
+        row belongs to the current source (its fingerprint matches, or it is an unverified/manual
+        row whose source text has not changed since); otherwise the dictionary translation of the
+        current source text; otherwise the current source text until a translation arrives.
+        Non-localizable data (images, icons, styles, links, custom keys) always comes from the
+        source; only translatable string keys of ``data`` are localized in place.
+        """
+        localizer = _FieldLocalizer(lang=lang, source_language=self.default_language, blocks=blocks)
         localized_blocks: list[BlockProxy] = []
         for block in blocks:
-            target_block_i18n = block_i18n_by_key.get((block.pk, lang))
-            default_block_i18n = fallback_block_i18n_by_key.get((block.pk, self.default_language))
-
-            block_title = self._resolve_fallback_value(target_block_i18n, default_block_i18n, "title", block.title)
-            block_subtitle = self._resolve_fallback_value(target_block_i18n, default_block_i18n, "subtitle", block.subtitle)
-            block_text = self._resolve_fallback_value(target_block_i18n, default_block_i18n, "text", block.text)
-
-            resolved_data = block.data if isinstance(block.data, dict) else {}
-            if default_block_i18n and isinstance(default_block_i18n.data_json, dict):
-                resolved_data = deepcopy(default_block_i18n.data_json)
-            if target_block_i18n and isinstance(target_block_i18n.data_json, dict):
-                resolved_data = deepcopy(target_block_i18n.data_json)
-
+            block_row = block_i18n_by_key.get((block.pk, lang))
+            block_fresh = localizer.row_is_current(block, block_row)
             localized_items: list[ItemProxy] = []
             for item in block.items.all():
-                target_item_i18n = item_i18n_by_key.get((item.pk, lang))
-                default_item_i18n = fallback_item_i18n_by_key.get((item.pk, self.default_language))
-
+                item_row = item_i18n_by_key.get((item.pk, lang))
+                item_fresh = localizer.row_is_current(item, item_row)
+                text, text_origin = localizer.value(item.text, item_row, "text", item_fresh)
                 localized_items.append(
                     ItemProxy(
                         source=item,
                         localized_data={
-                            "title": self._resolve_fallback_value(target_item_i18n, default_item_i18n, "title", item.title),
-                            "subtitle": self._resolve_fallback_value(
-                                target_item_i18n,
-                                default_item_i18n,
-                                "subtitle",
-                                item.subtitle,
-                            ),
-                            "text": self._resolve_fallback_value(target_item_i18n, default_item_i18n, "text", item.text),
-                            "text_html": self._resolve_fallback_value(
-                                target_item_i18n,
-                                default_item_i18n,
-                                "text_html",
-                                item.text_html,
-                            ),
-                            "link_text": self._resolve_fallback_value(
-                                target_item_i18n,
-                                default_item_i18n,
-                                "link_text",
-                                item.link_text,
-                            ),
+                            "title": localizer.value(item.title, item_row, "title", item_fresh)[0],
+                            "subtitle": localizer.value(item.subtitle, item_row, "subtitle", item_fresh)[0],
+                            "text": text,
+                            "text_html": localizer.text_html(item, item_row, text, text_origin),
+                            "link_text": localizer.value(item.link_text, item_row, "link_text", item_fresh)[0],
                         },
                     )
                 )
@@ -356,34 +447,15 @@ class WebPageCacheBuilder:
                 BlockProxy(
                     source=block,
                     localized_data={
-                        "title": block_title,
-                        "subtitle": block_subtitle,
-                        "text": block_text,
-                        "data": resolved_data,
+                        "title": localizer.value(block.title, block_row, "title", block_fresh)[0],
+                        "subtitle": localizer.value(block.subtitle, block_row, "subtitle", block_fresh)[0],
+                        "text": localizer.value(block.text, block_row, "text", block_fresh)[0],
+                        "data": localizer.data(block.data, block_row, block_fresh),
                     },
                     item_proxies=localized_items,
                 )
             )
         return localized_blocks
-
-    def _resolve_fallback_value(self, target, fallback, field_name: str, source_value: str | None):
-        localized_value = self._extract_filled_value(target, field_name)
-        if localized_value is not None:
-            return localized_value
-
-        fallback_value = self._extract_filled_value(fallback, field_name)
-        if fallback_value is not None:
-            return fallback_value
-
-        return source_value or ""
-
-    def _extract_filled_value(self, source, field_name: str) -> str | None:
-        if source is None:
-            return None
-        value = getattr(source, field_name, None)
-        if isinstance(value, str) and value.strip():
-            return value
-        return None
 
     def _normalize_languages(self, languages: Iterable[str]) -> list[str]:
         normalized_languages: list[str] = []

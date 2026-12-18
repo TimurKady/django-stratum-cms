@@ -398,6 +398,16 @@ class TranslationBatchOrchestrator:
         for item in item_queryset:
             grouped.setdefault((item.entity, item.lang), []).append(item)
 
+        from cms.services.i18n_writes import technical_i18n_writes, write_localized_row
+
+        # Finalization writes are technical (#10): changed pages get one bump/rewarm at the end.
+        with technical_i18n_writes():
+            self._write_i18n_groups(grouped=grouped, materialization_job=materialization_job, replies=replies,
+                                    counts=counts, markdown_renderer=markdown_renderer,
+                                    write_localized_row=write_localized_row)
+
+    def _write_i18n_groups(self, *, grouped, materialization_job, replies, counts, markdown_renderer,
+                           write_localized_row) -> None:
         for (entity, lang), items in grouped.items():
             with transaction.atomic():
                 # Lock order shared with approval and sync materialization: dictionary keys, then i18n row.
@@ -421,7 +431,7 @@ class TranslationBatchOrchestrator:
                         "text": mapping.get("text", block.text or ""),
                         "data_json": self._apply_data_mapping(source_data=block.data, mapping=mapping),
                     }
-                    PageBlockI18n.objects.update_or_create(block=block, lang=lang, defaults=defaults)
+                    write_localized_row(PageBlockI18n, parent_field="block", parent=block, lang=lang, values=defaults)
                     from cms.services.translation_freshness import mark_complete
                     mark_complete(block, lang)
                     continue
@@ -451,7 +461,7 @@ class TranslationBatchOrchestrator:
                         "text_html": text_html,
                         "link_text": mapping.get("link_text", block_item.link_text or ""),
                     }
-                    BlockItemI18n.objects.update_or_create(item=block_item, lang=lang, defaults=defaults)
+                    write_localized_row(BlockItemI18n, parent_field="item", parent=block_item, lang=lang, values=defaults)
                     from cms.services.translation_freshness import mark_complete
                     mark_complete(block_item, lang)
 

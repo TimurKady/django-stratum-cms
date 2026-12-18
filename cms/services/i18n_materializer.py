@@ -41,12 +41,15 @@ class I18nMaterializer:
         materialized_blocks: list[PageBlockI18n] = []
         for lang in languages:
             localized_block = self._write_authoritative(
+                source=block,
                 lang=lang,
                 translate_fn=translate_fn,
-                build=lambda fn, lang=lang: self._block_payload(block, lang, fn, translation_failures),
-                write=lambda payload, lang=lang: PageBlockI18n.objects.update_or_create(
-                    block=block, lang=lang, defaults=payload)[0],
+                build=lambda source, fn, lang=lang: self._block_payload(source, lang, fn, translation_failures),
+                model=PageBlockI18n,
+                parent_field="block",
             )
+            if localized_block is None:
+                continue
             from cms.services.translation_freshness import mark_complete
             mark_complete(block, lang)
             materialized_blocks.append(localized_block)
@@ -111,12 +114,16 @@ class I18nMaterializer:
         materialized_items: list[BlockItemI18n] = []
         for lang in languages:
             localized_item = self._write_authoritative(
+                source=item,
                 lang=lang,
                 translate_fn=translate_fn,
-                build=lambda fn, lang=lang: self._item_payload(item, lang, fn, markdown_renderer, translation_failures),
-                write=lambda payload, lang=lang: BlockItemI18n.objects.update_or_create(
-                    item=item, lang=lang, defaults=payload)[0],
+                build=lambda source, fn, lang=lang: self._item_payload(
+                    source, lang, fn, markdown_renderer, translation_failures),
+                model=BlockItemI18n,
+                parent_field="item",
             )
+            if localized_item is None:
+                continue
             from cms.services.translation_freshness import mark_complete
             mark_complete(item, lang)
             materialized_items.append(localized_item)
@@ -174,7 +181,7 @@ class I18nMaterializer:
         }
         return translated_payload
 
-    def _write_authoritative(self, *, lang: str, translate_fn: Callable[..., str], build, write):
+    def _write_authoritative(self, *, source, lang: str, translate_fn: Callable[..., str], build, model, parent_field: str):
         """Translate outside any transaction, then write with the dictionary's current authority (#49).
 
         Pass one calls ``translate_fn`` (provider calls happen here, no locks held) and records each
@@ -182,7 +189,14 @@ class I18nMaterializer:
         the payload from the ``TranslationEntry`` read fresh under those locks, falling back to the
         pass-one value only for keys without an entry, so an approval committed meanwhile wins and a
         stale value is never written after it.
+
+        The source object is re-read under lock for pass two (#10): when its translatable text
+        changed since pass one, this (late) run writes nothing, because the run started by that
+        change owns the row. The write is technical: unchanged rows are not saved and no editorial
+        signal chain is started. Returns the row, or ``None`` when the write was skipped.
         """
+        from cms.services.i18n_writes import technical_i18n_writes, write_localized_row
+        from cms.services.translation_freshness import fingerprint, nodes_for
         from cms.translator.services import current_translation, lock_translation_keys
 
         seen: dict[str, str] = {}
@@ -191,15 +205,23 @@ class I18nMaterializer:
             seen[text] = translate_fn(text, lang_code, context=context)
             return seen[text]
 
-        build(recording)
+        build(source, recording)
+        expected_source = fingerprint(nodes_for(source, lang))
 
         def authoritative(text: str, lang_code: str, context: dict | None = None) -> str:
             entry = current_translation(text, lang_code)
             return entry.translated if entry is not None else seen.get(text, text)
 
-        with transaction.atomic():
+        with technical_i18n_writes(), transaction.atomic():
             lock_translation_keys((text, lang) for text in seen)
-            return write(build(authoritative))
+            current = type(source).objects.select_for_update().filter(pk=source.pk).first()
+            if current is None or fingerprint(nodes_for(current, lang)) != expected_source:
+                logger.info("Skipped stale materialization of %s:%s/%s (source changed meanwhile)",
+                            type(source).__name__, source.pk, lang)
+                return None
+            row, _changed = write_localized_row(
+                model, parent_field=parent_field, parent=current, lang=lang, values=build(current, authoritative))
+            return row
 
     def build_block_item_markdown_renderer(self) -> Callable[[str], str]:
         """Build markdown renderer configured exactly as BlockItem markdown rendering settings."""
