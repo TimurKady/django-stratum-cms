@@ -1,5 +1,11 @@
 # Upgrade and host integration
 
+## Upgrading to 1.4.2
+
+No migration. Image references saved as `<id>/name` (without `cms/media/`) are read as the library
+file `cms/media/<id>/name` and normalized on save; a value with white space that names no stored file
+(an icon class typed into an image field) renders no image, so the icon is shown. Content is unchanged.
+
 ## Upgrading to 1.4.1
 
 CMS 1.4.1 has no migration and no new setting. Install the package, run `collectstatic`, restart
