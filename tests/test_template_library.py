@@ -150,6 +150,35 @@ def test_json_export_stays_version_1_without_metadata_and_version_2_imports_meta
 
 
 @editor_only
+def test_replace_from_json_v2_keeps_and_applies_catalogue_details():
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    client = client_with(superuser=True)
+    cards = TemplateCategory.objects.create(slug="cards", name="Cards")
+    data = TemplateCategory.objects.create(slug="data", name="Data")
+    source, target = custom("Source"), custom("Target")
+    TemplateMeta.objects.create(kind="block", key=user_key(source), description="From the file", category=data)
+    TemplateMeta.objects.create(kind="block", key=user_key(target), description="Local", category=cards, archived=True)
+
+    def replace(payload):
+        upload = SimpleUploadedFile("t.json", json.dumps(payload).encode(), content_type="application/json")
+        target.refresh_from_db()
+        response = client.post(f"/admin/block-designer/{target.pk}/", {
+            "action": "replace", "revision_guard": target.revision, "template_file": upload})
+        assert response.status_code == 302, response.content[:500]
+        return TemplateMeta.objects.get(kind="block", key=user_key(target))
+
+    exported = export_definition(source)
+    assert exported["format_version"] == 2
+    meta = replace(exported)
+    assert (meta.description, meta.category, meta.archived) == ("From the file", data, True)
+    meta = replace({key: value for key, value in exported.items() if key != "metadata"} | {"format_version": 1})
+    assert (meta.description, meta.category) == ("From the file", data)
+    meta = replace({**exported, "metadata": {"description": "", "category": "unknown"}})
+    assert (meta.description, meta.category) == ("From the file", data)
+    assert "Template Designer · " in client.get(f"/admin/block-designer/{target.pk}/").content.decode()
+
+
+@editor_only
 def test_templates_replace_block_designer_and_old_urls_keep_working():
     client = client_with(superuser=True)
     html = client.get("/admin/").content.decode()

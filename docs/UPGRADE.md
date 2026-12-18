@@ -2,14 +2,16 @@
 
 ## Upgrading to 1.4.0
 
-CMS 1.4.0 adds the template library (**Templates**, replacing the Block Designer menu entry). It
+CMS 1.4.0 adds the template library (**Templates**, replacing the Block Designer menu entry; the
+editor of Custom templates is now titled **Template Designer**). It
 also requires django-fast-treenode ≥ 3.2.12 and retries render tasks only on transient errors
 (see Configuration). Coming from 1.3.1, apply the 1.3.2 notes below too. One additive migration,
 `0012_template_library`: two new tables
 (`TemplateCategory`, `TemplateMeta`) and the ten initial categories. No existing column or row
 changes: `PageBlock.template`, `WebPage.template`, Custom template identifiers, HTML/CSS, block
-content, translations, access rules and published pages stay exactly as they are, and so does the
-rendered HTML. Install the package, run `migrate`, restart web and workers.
+content, translations, access rules and published pages stay exactly as they are; the page
+content in the rendered HTML is unchanged (only the theme script in `website/base.html` changes, see
+Themes). Install the package, run `migrate`, restart web and workers.
 
 * **URLs:** the library is at `templates/` of the CMS admin. `block-designer/` redirects there
   (its import form still works); `block-designer/new/` and `block-designer/<id>/` are unchanged.
@@ -21,6 +23,14 @@ rendered HTML. Install the package, run `migrate`, restart web and workers.
   active templates. A value that is archived, a system layout or missing stays assigned and is shown
   as the current template, but cannot be chosen anew. Hosts that set `WebPage.template` to a value
   outside `website/pages/` keep it; it appears in Templates → Page layouts.
+* **Themes:** one catalogue for both Appearance selectors (see Configuration → Host-provided
+  public themes). Any theme can be used for light, dark or both; `"mode"` is no longer part of
+  `CMS_PUBLIC_THEMES` and is ignored where it is still present (remove it at your convenience). No
+  migration; saved site choices are kept. The public theme script now keeps the visitor's choice in
+  `data-public-theme` and, when both slots use the same stylesheet, sets `data-bs-theme="light"` in
+  dark mode so the theme's own palette is used. Hosts overriding `website/base.html` should copy
+  the new script; host CSS or scripts that read the light/dark choice should use
+  `data-public-theme`.
 * **Host metadata:** optional `CMS_TEMPLATE_METADATA` (see [Configuration](CONFIGURATION.md)).
 * **JSON:** exports with catalogue details use `format_version` 2; definitions without details are
   still exported as version 1. Version 1 files import unchanged.

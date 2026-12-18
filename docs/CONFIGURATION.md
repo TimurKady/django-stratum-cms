@@ -9,12 +9,11 @@ CMS_PUBLIC_THEMES = {
     "example-light": {
         "label": "Example Light",
         "css": "website/themes/example-light/bootstrap.min.css",
-        "mode": "light",
     },
 }
 ```
 
-Identifiers are lowercase ASCII slugs of at most 30 characters. `b` and built-in Bootswatch names are reserved; invalid or conflicting definitions raise `ImproperlyConfigured`. Each theme must declare `light` or `dark`. The Site Profile selector filters registered themes by mode and shows only stylesheets found by Django staticfiles. If a selected stylesheet is unavailable or no longer valid for the mode, rendering uses that mode's configured fallback, then Bootstrap default. Built-in themes remain available in both selectors. Theme styles and fonts must be loaded by the theme stylesheet itself so switching themes removes them. Deploy the static assets along with the host application and run collectstatic as part of the normal delivery process.
+Identifiers are lowercase ASCII slugs of at most 30 characters. `b` and built-in Bootswatch names are reserved; invalid or conflicting definitions raise `ImproperlyConfigured`. A theme is a resource; light and dark are only the conditions under which a site uses it. Since 1.4.0 there is one catalogue: built-in and registered themes appear in both Site Profile → Appearance selectors, and any theme may be chosen for either mode, including the same theme for both. Registrations from earlier versions that still carry a `"mode"` key are accepted; the value is ignored. Only stylesheets found by Django staticfiles are offered. If a selected stylesheet is unavailable, rendering uses the CMS fallback for that slot (`b` for light, `darkly` for dark), then Bootstrap default. When both slots use the same stylesheet, the dark mode keeps the theme's own palette: the CMS sets `data-bs-theme="light"` (the visitor's choice stays in `data-public-theme`), so Bootstrap's built-in dark variables do not override the theme. Bootstrap default (`b`) in both slots keeps Bootstrap's own dark mode. Theme styles and fonts must be loaded by the theme stylesheet itself so switching themes removes them. Deploy the static assets along with the host application and run collectstatic as part of the normal delivery process.
 
 The Site Profile Appearance section also sets the site's base font size in pixels (12–24, default 16). The value applies to the HTML root in both public and preview rendering and is independent of the selected light or dark theme. Existing profiles receive 16 when migration `0011` runs; host projects overriding `website/base.html` must render `site_config.base_font_size` as the root font size too. Updating a profile changes its cache revision.
 

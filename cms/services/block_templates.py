@@ -203,13 +203,22 @@ def import_definition(payload):
 
 
 def apply_imported_metadata(definition):
-    """Catalogue description and category of a newly imported definition (an unknown category is left empty)."""
+    """Catalogue description and category from a version 2 file, for a new or a replaced definition.
+
+    Only values the file carries are applied: an empty description or an unknown category never clears
+    what the catalogue already has, and display name, archive state and thumbnail are kept.
+    """
     from cms.models import TemplateMeta
     from cms.services.template_library import category_for
     metadata = getattr(definition, "imported_metadata", None) or {}
-    if metadata.get("description") or metadata.get("category"):
-        TemplateMeta.objects.update_or_create(kind=TemplateMeta.BLOCK, key=user_key(definition), defaults={
-            "description": metadata.get("description", ""), "category": category_for(metadata.get("category"))})
+    updates = {}
+    if metadata.get("description", "").strip():
+        updates["description"] = metadata["description"]
+    category = category_for(metadata.get("category"))
+    if category is not None:
+        updates["category"] = category
+    if updates:
+        TemplateMeta.objects.update_or_create(kind=TemplateMeta.BLOCK, key=user_key(definition), defaults=updates)
 
 
 def variable_reference():

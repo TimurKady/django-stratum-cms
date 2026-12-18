@@ -69,8 +69,11 @@
         theme = "light";
       }
 
-      root.setAttribute("data-bs-theme", theme);
-      root.style.colorScheme = theme;
+      // One theme in both slots: the stylesheet decides the look, the mode must not force Bootstrap's dark palette.
+      var palette = theme === "dark" && {% if bootswatch_css_urls.light and bootswatch_css_urls.light == bootswatch_css_urls.dark %}true{% else %}false{% endif %} ? "light" : theme;
+      root.setAttribute("data-public-theme", theme);
+      root.setAttribute("data-bs-theme", palette);
+      root.style.colorScheme = palette;
       root.setAttribute("data-public-theme-storage-key", storageKey);
     })();
   </script>
@@ -146,16 +149,18 @@
 
       var applyTheme = function (candidate, persist) {
         var theme = normalizeTheme(candidate);
+        var palette = theme === "dark" && lightHref && darkHref === lightHref ? "light" : theme;
 
-        root.setAttribute("data-bs-theme", theme);
-        root.style.colorScheme = theme;
+        root.setAttribute("data-public-theme", theme);
+        root.setAttribute("data-bs-theme", palette);
+        root.style.colorScheme = palette;
 
         if (themeLink) {
           themeLink.setAttribute("href", theme === "dark" ? (darkHref || emptyHref) : (lightHref || emptyHref));
         }
 
         if (themeColorMeta) {
-          themeColorMeta.setAttribute("content", themeColors[theme]);
+          themeColorMeta.setAttribute("content", themeColors[palette]);
         }
 
         syncThemeButtons(theme);
@@ -170,7 +175,7 @@
         }
       };
 
-      applyTheme(root.getAttribute("data-bs-theme"), false);
+      applyTheme(root.getAttribute("data-public-theme"), false);
 
       document.addEventListener("click", function (event) {
         var explicitTrigger = event.target.closest("[data-public-theme-toggle]");
@@ -188,7 +193,7 @@
       });
 
       document.addEventListener("DOMContentLoaded", function () {
-        var theme = normalizeTheme(root.getAttribute("data-bs-theme"));
+        var theme = normalizeTheme(root.getAttribute("data-public-theme"));
         syncThemeButtons(theme);
         syncThemeToggleTriggers(theme);
       });

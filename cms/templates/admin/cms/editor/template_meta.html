@@ -1,7 +1,7 @@
 {% extends "admin/cms/editor/base.html" %}{% load static %}
 {% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/templates.css' %}">{% endblock %}
 {% block workspace %}
-<p class="cms-designer-toolbar"><a href="{% url 'admin:cms_templates' %}">← Templates</a>{% if card.preview_url %}<a href="{{ card.preview_url }}">Preview</a>{% endif %}<a href="{{ card.usage_url }}">Where used</a>{% if card.designer_url %}<a href="{{ card.designer_url }}">{% if row.custom %}Open in Designer{% else %}View source{% endif %}</a>{% endif %}</p>
+<p class="cms-designer-toolbar"><a href="{% url 'admin:cms_templates' %}">← Templates</a>{% if card.preview_url %}<a href="{{ card.preview_url }}">Preview</a>{% endif %}<a href="{{ card.usage_url }}">Where used</a>{% if card.designer_url %}<a href="{{ card.designer_url }}">{% if row.custom %}Open in Template Designer{% else %}View source{% endif %}</a>{% endif %}</p>
 <div class="cms-tpl-detail">
 <section class="cms-panel">
 <h2>Catalogue details</h2>

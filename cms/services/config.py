@@ -45,12 +45,10 @@ class SiteConfigurationService:
         light_theme = self._resolve_theme_slug(
             candidate_slug=config.light_theme,
             fallback_slug=self.default_light_theme,
-            mode="light",
         )
         dark_theme = self._resolve_theme_slug(
             candidate_slug=config.dark_theme,
             fallback_slug=self.default_dark_theme,
-            mode="dark",
         )
         return {
             "light": self._build_theme_css_path(light_theme),
@@ -97,8 +95,8 @@ class SiteConfigurationService:
             .replace("&", "\\u0026")
         )
 
-    def _resolve_theme_slug(self, *, candidate_slug: str | None, fallback_slug: str, mode: str) -> str:
-        self._allowed_themes = set(BootswatchThemeCatalog.get_theme_slugs(mode))
+    def _resolve_theme_slug(self, *, candidate_slug: str | None, fallback_slug: str) -> str:
+        self._allowed_themes = set(BootswatchThemeCatalog.get_theme_slugs())
         normalized_candidate = (candidate_slug or "").strip().lower()
         if normalized_candidate == BOOTSTRAP_DEFAULT_THEME:
             return BOOTSTRAP_DEFAULT_THEME

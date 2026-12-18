@@ -26,22 +26,25 @@ class BootswatchThemeCatalog:
 
     @classmethod
     def get_choices(cls, mode=None) -> list[tuple[str, str]]:
-        """Return Bootswatch choices including Bootstrap default fallback."""
+        """Return the single theme catalogue (built-in + registered) with the Bootstrap default.
+
+        A theme is a resource; light/dark only says when it is used, so both selectors share this
+        catalogue. ``mode`` is accepted for compatibility and ignored.
+        """
         choices: list[tuple[str, str]] = [
             (cls.BOOTSTRAP_DEFAULT_SLUG, _("Bootstrap default")),
         ]
         custom = cls._registered_themes()
         choices.extend((slug, custom[slug]["label"] if slug in custom else cls._humanize_theme(slug))
-                       for slug in cls.get_theme_slugs(mode))
+                       for slug in cls.get_theme_slugs())
         return choices
 
     @classmethod
     def get_theme_slugs(cls, mode=None) -> tuple[str, ...]:
+        """Return every usable theme slug; ``mode`` is accepted for compatibility and ignored."""
         builtins = set(cls._builtin_slugs())
         custom = cls._registered_themes()
-        return tuple(sorted(builtins | {slug for slug, theme in custom.items()
-                                        if (mode is None or theme["mode"] == mode)
-                                        and finders.find(theme["css"])}))
+        return tuple(sorted(builtins | {slug for slug, theme in custom.items() if finders.find(theme["css"])}))
 
     @classmethod
     @lru_cache(maxsize=1)
@@ -73,11 +76,12 @@ class BootswatchThemeCatalog:
                     or len(slug) > 30 or slug == cls.BOOTSTRAP_DEFAULT_SLUG or slug in cls._builtin_slugs()):
                 raise ImproperlyConfigured(f"Invalid or conflicting public theme identifier: {slug!r}")
             if (not isinstance(theme, dict) or not isinstance(theme.get("label"), str)
-                    or not theme["label"].strip() or theme.get("mode") not in ("light", "dark")
+                    or not theme["label"].strip()
                     or not isinstance(theme.get("css"), str) or not theme["css"].endswith(".css")
                     or theme["css"].startswith("/") or ".." in theme["css"].split("/")
                     or "\\" in theme["css"]):
                 raise ImproperlyConfigured(f"Invalid public theme definition: {slug!r}")
+        # A legacy "mode" key is still accepted and ignored: it no longer limits where a theme is offered.
         return registered
 
     @classmethod

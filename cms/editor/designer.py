@@ -1,5 +1,5 @@
-"""Block Designer: the editor of Custom definitions, opened from Templates (CMS 1.4.0)."""
-from copy import deepcopy
+"""Template Designer (formerly Block Designer): the editor of Custom definitions, opened from Templates (CMS 1.4.0)."""
+from copy import copy, deepcopy
 import json
 from types import SimpleNamespace
 from urllib.parse import urlencode, urlsplit
@@ -19,7 +19,7 @@ from django.utils.cache import patch_cache_control
 from unfold.widgets import UnfoldAdminFileFieldWidget, UnfoldAdminTextInputWidget, UnfoldAdminTextareaWidget
 
 from cms.models import BlockTemplate, PageBlock, TemplateMeta
-from cms.services.block_templates import DEFAULT_CSS, DEFAULT_HTML, DEFAULT_SAMPLE, apply_imported_metadata, builtin_source, export_definition, import_definition, sample_values, save_definition, user_key, validate_definition, variable_reference
+from cms.services.block_templates import DEFAULT_CSS, DEFAULT_HTML, DEFAULT_SAMPLE, DEFINITION_KEYS, apply_imported_metadata, builtin_source, export_definition, import_definition, sample_values, save_definition, user_key, validate_definition, variable_reference
 from cms.services import template_library
 from cms.services.user_block_renderer import render_user
 from cms.templatetags.block_render import cms_render_block
@@ -195,12 +195,18 @@ def designer_edit(site, request, template_id=None):
         elif action == "replace":
             require(request, "change")
             try:
-                replacement = read_import(request.FILES.get("template_file"))
-                replacement.pk = definition.pk
+                imported = read_import(request.FILES.get("template_file"))
+                # Update the stored row in place: an unsaved instance with this UUID would be INSERTed again.
+                replacement = copy(definition)
+                for key in DEFINITION_KEYS:
+                    setattr(replacement, key, getattr(imported, key))
+                replacement.imported_metadata = imported.imported_metadata
                 if usage_count and request.POST.get("confirm_replace") != "yes":
                     raise ValidationError("Confirm applying replacement to existing blocks.")
                 expected = int(request.POST.get("revision_guard", "-1"))
-                save_definition(replacement, expected)
+                with transaction.atomic():
+                    save_definition(replacement, expected)
+                    apply_imported_metadata(replacement)
             except (ValidationError, ValueError) as exc:
                 form.add_error(None, exc if isinstance(exc, ValidationError) else "Invalid revision.")
             else:
@@ -251,7 +257,7 @@ def designer_edit(site, request, template_id=None):
     from .library import site_roots
     entry = template_library.entry(template_library.BLOCK, key) if existing or builtin else None
     return TemplateResponse(request, "admin/cms/editor/designer.html", {
-        **site.each_context(request), "title": "Block Designer · " + definition.name, "form": form,
+        **site.each_context(request), "title": "Template Designer · " + definition.name, "form": form,
         "entry": entry, "preview_sites": site_roots(), "meta_query": urlencode({"kind": "block", "key": key}),
         "adminform": AdminForm(form, form.fieldsets, {}), "definition": definition, "builtin": builtin,
         "can_change": can_change, "can_add": request.user.has_perm("cms.add_blocktemplate"),

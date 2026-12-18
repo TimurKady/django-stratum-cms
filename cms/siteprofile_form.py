@@ -53,8 +53,9 @@ class SiteProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for mode in ("light", "dark"):
-            self.fields[f"{mode}_theme"].choices = BootswatchThemeCatalog.get_choices(mode)
+        catalogue = BootswatchThemeCatalog.get_choices()  # one catalogue for both selectors
+        for name in ("light_theme", "dark_theme"):
+            self.fields[name].choices = catalogue
         self._original_site_up = bool(self.instance.site_up) if self.instance.pk else False
         adding = self.instance.pk is None
         self.fields["root"].required = False

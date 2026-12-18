@@ -194,7 +194,7 @@ class PageBlockAdmin(ContentEditorMixin, PageContentRebuildAdminMixin, ImportExp
         return obj.template
 
     def get_search_results(self, request, queryset, search_term):
-        """Also find blocks by the name of their Block Designer template (stored as ``user:<id>``)."""
+        """Also find blocks by the name of their Template Designer template (stored as ``user:<id>``)."""
         results, may_have_duplicates = super().get_search_results(request, queryset, search_term)
         term = search_term.strip()
         if term:

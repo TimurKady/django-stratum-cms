@@ -16,9 +16,9 @@ SVG images (1.3.1) are uploaded like JPEG, PNG, GIF, WebP and AVIF, one or sever
 
 ## Templates (1.4.0)
 
-**Templates** (formerly Block Designer; old links still work) is the library of everything a page is built from. Choose by purpose, readable name and appearance rather than by file name.
+**Templates** (formerly Block Designer; old links still work; the editor itself is now the **Template Designer**) is the library of everything a page is built from. Choose by purpose, readable name and appearance rather than by file name.
 
-* **Block templates** — CMS templates, templates of the host project and **Custom** templates made in the Designer. **Page layouts** — the frame around the blocks of a page (for example *Public Page*); their code belongs to the CMS or the host project and is read-only.
+* **Block templates** — CMS templates, templates of the host project and **Custom** templates made in the Template Designer. **Page layouts** — the frame around the blocks of a page (for example *Public Page*); their code belongs to the CMS or the host project and is read-only.
 * Each card shows a preview, the name, category and description, the **source** (CMS, Host project, Custom; *overrides CMS file* when the host project replaces a CMS file of the same path), the **status** (Active, Archived; *Missing* when content still refers to a template that no longer exists) and how many blocks or pages use it. The technical identifier (`hero.html`, `user:<id>`, `public.html`) is shown in small type; it never changes.
 * Search finds names, descriptions and identifiers while you type. Filter by category, source, status, or by **site** and **page** to see only the templates used there (the counts then refer to that site or page). Returning from the Designer restores the last filters.
 * **Edit details** changes the display name, description, category and the thumbnail (an image from Media, or the automatic preview). It needs `cms.change_templatemeta` and does not allow editing HTML/CSS; renaming changes neither the identifier nor any block, page or the public website. The name of a Custom template is its Designer name.
@@ -29,11 +29,11 @@ SVG images (1.3.1) are uploaded like JPEG, PNG, GIF, WebP and AVIF, one or sever
 
 **Add block** in the page editor opens a visual choice of active templates with search, category filter and preview, for the current page's site and languages. **Change template visually** on a block keeps every content field, item, translation and the block's position. If the new Custom template requires a value that is missing or not allowed, the change is refused with the field named; if the new template does not display some filled fields, they are listed and the change needs your confirmation — their values stay stored and appear again with a template that uses them. Pages choose their layout by name; system layouts such as *Maintenance* are not offered.
 
-### Designer
+### Template Designer
 
 Only explicitly trusted administrators should receive `cms.add/change/delete_blocktemplate`. Built-in definitions are read-only. Create a user definition or clone one, edit the HTML/Django template, CSS, fields and sample JSON, and use Validate and Preview before saving; the preview can use any site and the light or dark theme. The help alongside the editor lists permitted variables, tags, filters and CSS. The user template renderer accepts a restricted Django template profile and plain content values, with isolated CSS. Built-in code may need adaptation when cloned. A definition in use cannot be deleted; a change applies to all its blocks after confirmation. A clone is an independent template with a new identifier; it starts with the description and category of its source.
 
-Definitions and catalogue details live in the database, while media lives in Django storage. Both need persistence across upgrades. An overridden host layout must include the CMS block dispatcher described in [Upgrade](UPGRADE.md). JSON export contains the definition and its sample data only; use synthetic sample data. A template with a description or category is exported as version 2 (with a `metadata` part); without them, as version 1, which CMS 1.1–1.3 can import. Both versions can be imported; an unknown category is left empty.
+Definitions and catalogue details live in the database, while media lives in Django storage. Both need persistence across upgrades. An overridden host layout must include the CMS block dispatcher described in [Upgrade](UPGRADE.md). JSON export contains the definition and its sample data only; use synthetic sample data. A template with a description or category is exported as version 2 (with a `metadata` part); without them, as version 1, which CMS 1.1–1.3 can import. Both versions can be imported, as a new template or with **Replace from JSON**: the description and category of a version 2 file are applied in both cases; values the file does not carry (an empty description, an unknown category, a version 1 file) leave the current catalogue details as they are, and the display name, archive state and thumbnail are never changed by an import.
 
 ## Translations
 
@@ -53,6 +53,8 @@ afterwards. Tabs: **General** (root, site name, canonical host, languages, defau
 language, availability with confirmation, maintenance message), **Appearance** (site
 title, light/dark themes, logo, favicon), **SEO** (brand name, default description, crawling & discovery),
 **Open Graph** (image used when pages are shared). Every value belongs to this site.
+Both theme selectors offer the same themes: the light theme is what visitors see in light mode,
+the dark theme what they see in dark mode, and any theme may be used for either or both.
 For the logo, favicon and Open Graph image the editor shows the **current image**
 (thumbnail, file name and a link to open it) separately from the **New … image** file
 field. Saving without choosing a new file keeps the current image; choosing a file

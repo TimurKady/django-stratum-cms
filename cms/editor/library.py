@@ -1,7 +1,7 @@
 """Templates (CMS 1.4.0): the template library on the existing admin site.
 
 Block templates and page layouts in one catalogue with readable names, categories,
-status, usage and visual previews; the Block Designer stays the editor of Custom
+status, usage and visual previews; the Template Designer stays the editor of Custom
 definitions. Previews reuse the public runtime: the block dispatcher
 (``cms_render_block``), the restricted user renderer, the page builder and the
 site's own base template, themes and assets.
@@ -448,7 +448,7 @@ def theme_script(theme):
     if theme != "dark":
         return ""
     return ('<script>(function(){var t=window.CortexPublicTheme;if(t&&t.applyTheme){t.applyTheme("dark");}'
-            'else{document.documentElement.setAttribute("data-bs-theme","dark");}})();</script>')
+            '})();</script>')
 
 
 def sandboxed(response, scripts=True):
@@ -459,12 +459,20 @@ def sandboxed(response, scripts=True):
     return response
 
 
+ICON_CLASS = re.compile(r"""class\s*=\s*["'][^"']*\bbi-[a-z0-9-]""")
+
+
 def block_document(adapter, html, lang, theme="light", base_url="/", thumbnail=False):
+    if thumbnail:
+        # The opaque-origin sandbox cannot fetch the static font (CORS), so a thumbnail embeds it like the
+        # full preview does, but only when the block shows icons; the document is cached as a whole.
+        from cms.services.preview_assets import preview_icon_font
+        icon_font = preview_icon_font() if ICON_CLASS.search(str(html)) else "data:font/woff2;base64,"
+    else:
+        icon_font = getattr(adapter, "cms_preview_icon_font", None)
     response = TemplateResponse(adapter, "admin/cms/editor/block_preview.html", {
         "rendered_block": html, "lang": lang, "preview_base_url": base_url,
-        # A thumbnail is too small to show icons: no icon font download (and no 150 KB data URL per card).
-        "preview_icon_font": "data:font/woff2;base64," if thumbnail else getattr(adapter, "cms_preview_icon_font", None),
-        "preview_thumbnail": thumbnail, "preview_theme_script": theme_script(theme),
+        "preview_icon_font": icon_font, "preview_theme_script": theme_script(theme),
     })
     response.render()
     return response
@@ -483,7 +491,7 @@ def thumbnail_view(site, request):
     row = library.entry(BLOCK, request.GET.get("key", ""))
     if row is None or row.missing:
         return failure("Unknown template.")
-    cache_key = "cms:template-thumbnail:" + sha256(f"{row.key}:{thumbnail_version(row)}:{settings.LANGUAGE_CODE}".encode()).hexdigest()
+    cache_key = "cms:template-thumbnail:2:" + sha256(f"{row.key}:{thumbnail_version(row)}:{settings.LANGUAGE_CODE}".encode()).hexdigest()
     html = cache.get(cache_key)
     if html is None:
         lang = settings.LANGUAGE_CODE[:2]
