@@ -148,6 +148,29 @@ def test_local_media_references_become_storage_names_and_render_without_the_host
     assert media_url("https://cdn.other.test/x.png") == "https://cdn.other.test/x.png"
 
 
+def test_library_names_without_their_folder_resolve_and_non_file_values_render_no_image():
+    """Production forms (1.4.1 delivery): ``<id>/name`` saved without ``cms/media/``; an icon class in ``image``."""
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import default_storage
+
+    name = default_storage.save("cms/media/r141/d.svg", ContentFile(b"<svg/>"))
+    try:
+        short = name[len("cms/media/"):]
+        assert media_url(short) == "/media/" + name and media_url("/" + short) == "/media/" + name
+        assert normalize_media_reference(short) == name and normalize_media_reference("/" + short) == name
+        assert media_url("missing/x.svg") == "/media/missing/x.svg"  # Unknown names are left alone.
+        spaced = default_storage.save("images/r141 a.jpg", ContentFile(b"x"))
+        assert media_url(spaced) == "/media/images/r141%20a.jpg"  # A stored name with a space is still an image.
+        default_storage.delete(spaced)
+        html = render("cards.html", items=[{"title": "Old", "image": short}, {"title": "Class", "image": "bi bi-robot", "icon": "bi bi-robot"}])
+        cards = html.split('class="card h-100')[1:]
+        assert f'src="/media/{name}"' in cards[0]
+        assert "<img" not in cards[1] and 'class="bi bi-robot"' in cards[1]
+        assert "<img" not in render("two_cols_inverce.html", items=[{"title": "A", "image": "bi bi-robot"}, {"title": "B"}])
+    finally:
+        default_storage.delete(name)
+
+
 @override_settings(ALLOWED_HOSTS=["example.test", "localhost"])
 def test_normalize_media_command_reports_then_applies():
     page = WebPage.objects.create(title="Home", slug="home")

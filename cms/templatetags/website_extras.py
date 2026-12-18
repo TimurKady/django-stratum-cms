@@ -80,7 +80,8 @@ def visible_items(items):
     """Items that display something (title, subtitle, text, link text or image); keeps their order."""
     return [
         item for item in (items or [])
-        if any(str(getattr(item, name, "") or "").strip() for name in ("title", "subtitle", "text_html", "link_text", "image"))
+        if any(str(getattr(item, name, "") or "").strip() for name in ("title", "subtitle", "text_html", "link_text"))
+        or media_url(getattr(item, "image", ""))
     ]
 
 

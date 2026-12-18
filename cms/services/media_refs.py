@@ -7,8 +7,10 @@ storage (``cms/media/<id>/diagram.svg``), never the host of the editor that save
 (``http://localhost:8443/media/...`` copied from Media through an SSH tunnel) nor ``MEDIA_URL``.
 ``normalize_media_reference`` turns known local forms into that name on save and import;
 ``media_url`` builds the public URL with ``default_storage.url`` at render time and still
-reads every older form. External URLs, other storages/CDNs and ``data:`` URLs are kept as
-they are.
+reads every older form, including a library name saved without its upload folder
+(``<id>/diagram.svg`` for ``cms/media/<id>/diagram.svg``). External URLs, other storages/CDNs
+and ``data:`` URLs are kept as they are. A value with white space (an icon class typed into an
+image field, ``bi bi-robot``) that names no stored file renders no image.
 
 Version: 1.0.0
 Author: Timur Kady
@@ -23,6 +25,7 @@ from django.conf import settings
 from django.core.files.storage import default_storage
 
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"}
+LIBRARY_FOLDER = "cms/media/"  # MediaFile.file upload_to
 
 
 def _media_prefix() -> tuple[str, str]:
@@ -82,7 +85,8 @@ def _storage_name_from_url(value: str, *, hosts: set[str] | None = None) -> str 
 def normalize_media_reference(value, *, hosts: set[str] | None = None, check_storage: bool = True):
     """Return the storage name for a local media reference; anything else is returned unchanged.
 
-    ``http(s)://<local host>/media/x``, ``/media/x`` and, when the file exists, ``/x`` become ``x``.
+    ``http(s)://<local host>/media/x``, ``/media/x`` and, when the file exists, ``/x`` become ``x``;
+    a missing ``<id>/name`` becomes ``cms/media/<id>/name`` when that library file exists.
     External hosts, CDN/other storage URLs, ``data:`` and every non-string value are untouched.
     """
     if not isinstance(value, str):
@@ -96,10 +100,12 @@ def normalize_media_reference(value, *, hosts: set[str] | None = None, check_sto
             return name
         if text.startswith("/") and not text.startswith("//") and check_storage:
             candidate = text.lstrip("/")
-            if candidate and ".." not in candidate.split("/") and _exists(candidate):
-                return candidate  # A storage name saved with a leading slash.
+            if candidate and ".." not in candidate.split("/"):
+                library = _library_name(candidate)
+                if _exists(library):
+                    return library  # A storage name saved with a leading slash.
         return value
-    return text
+    return _library_name(text) if check_storage else text
 
 
 def media_url(value) -> str:
@@ -107,6 +113,8 @@ def media_url(value) -> str:
     if not isinstance(value, str) or not value.strip():
         return ""
     text = value.strip()
+    if any(char.isspace() for char in text) and "://" not in text and not _exists(_library_name(text.lstrip("/"))):
+        return ""  # Not a file (for example an icon class in an image field); real names may have spaces.
     if text.lower().startswith("data:"):
         return text
     if "://" in text or text.startswith(("//", "/")):
@@ -117,8 +125,19 @@ def media_url(value) -> str:
             candidate = text.lstrip("/")
             if candidate and _exists(candidate):
                 return default_storage.url(candidate)
+            library = _library_name(candidate)
+            if library != candidate:
+                return default_storage.url(library)
         return text
-    return default_storage.url(text)
+    return default_storage.url(_library_name(text))
+
+
+def _library_name(name: str) -> str:
+    """``name``, or ``cms/media/<name>`` when only that library file exists (older saved form)."""
+    if not name or name.startswith(LIBRARY_FOLDER) or ".." in name.split("/") or _exists(name):
+        return name
+    library = LIBRARY_FOLDER + name
+    return library if _exists(library) else name
 
 
 def _exists(name: str) -> bool:
