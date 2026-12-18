@@ -17,7 +17,7 @@ This is a local qualification snapshot, not a completed license or provenance au
 | cssselect2 | 0.10.1 | BSD License |
 | diff-match-patch | 20241021 | Apache Software License |
 | Django | 5.2.20 | BSD-3-Clause |
-| django-fast-treenode | 3.2.10 | MIT License |
+| django-fast-treenode | 3.2.11 | MIT License |
 | django-import-export | 4.4.6 | BSD License |
 | django-unfold | 0.110.1 | MIT |
 | et_xmlfile | 2.0.0 | MIT License |

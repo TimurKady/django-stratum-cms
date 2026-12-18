@@ -11,7 +11,7 @@ cryptography==51.0.1
 cssselect2==0.10.1
 diff-match-patch==20241021
 Django==5.2.20
-django-fast-treenode==3.2.10
+django-fast-treenode==3.2.11
 django-import-export==4.4.6
 django-unfold==0.110.1
 et_xmlfile==2.0.0
