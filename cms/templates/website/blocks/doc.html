@@ -1,3 +1,4 @@
+{% load website_extras %}
 <section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.title|default:'Paragraph'|striptags }}" id="pb-{{ block.pk }}">
   <div class="container py-4">
 
@@ -21,7 +22,7 @@
           {% if block.data.image %}
             <div class="h-100 rounded-1 overflow-hidden bg-body-tertiary">
               <img
-                src="{{ MEDIA_URL }}{{ block.data.image }}"
+                src="{{ block.data.image|media_url }}"
                 class="w-100 h-100"
                 alt="{{ block.data.title|default:'' }}"
                 style="object-fit: cover;"

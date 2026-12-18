@@ -1,3 +1,4 @@
+{% load website_extras %}
 {# Four seamless portrait panels. Provide four BlockItems in display order. #}
 <section class="four-panels-block py-5 {{ block.data.section_style|default:'' }}"
          id="pb-{{ block.pk }}"
@@ -22,7 +23,7 @@
         <figure class="four-panels-tile">
           <div class="four-panels-media">
             {% if item.image %}
-              <img src="{{ MEDIA_URL }}{{ item.image }}"
+              <img src="{{ item.image|media_url }}"
                    alt=""
                    width="540"
                    height="1215"

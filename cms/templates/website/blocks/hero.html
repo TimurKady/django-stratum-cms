@@ -6,7 +6,7 @@
   {% if block.data.image %}
     <div class="background-overlay">
       <img
-        src="{{ MEDIA_URL }}{{ block.data.image }}"
+        src="{{ block.data.image|media_url }}"
         alt=""
         class="w-100 h-100 u-cover"
       />

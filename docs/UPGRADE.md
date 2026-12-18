@@ -1,5 +1,32 @@
 # Upgrade and host integration
 
+## Upgrading to 1.4.1
+
+CMS 1.4.1 has no migration and no new setting. Install the package, run `collectstatic`, restart
+web and workers.
+
+* **Current content:** public pages follow the saved block at once. An emptied field disappears in
+  every language; a translation made for older text is no longer shown, and the current text (or
+  its dictionary translation) is shown until a new translation arrives. Images, icons, styles and
+  links always come from the saved block. Late translation tasks cannot restore older content.
+* **Render tasks:** writes of translation rows no longer start new rebuilds; a finished rebuild
+  leaves a small marker per page and language set (`rebuild-done:*`, no expiry, so that it survives
+  `volatile-*` eviction) and repeats of the same task return at once. A backlog of identical
+  `rebuild_page_i18n` tasks queued by 1.4.0 therefore drains without rendering again. Do not flush
+  the cache or the broker for the upgrade.
+* **Media references:** blocks store library images by storage name and templates build the
+  address with the `media_url` filter of `website_extras` (in place of `{{ MEDIA_URL }}{{ … }}`).
+  Absolute addresses of the CMS itself are converted on save. `manage.py cms_normalize_media`
+  lists older values (dry run); `--apply` converts them and refreshes the affected pages.
+  External, CDN and `data:` addresses are never changed.
+* **Templates:** `cards.html`, `why.html`, `two_cols.html`, `two_cols_inverce.html`, `banner.html`,
+  `image.html` and `tabs.html` changed (see the editor guide, Block appearance). Hosts overriding
+  them should compare. Blocks may carry `data.content_style` for the inner container. The Banner
+  surface reads `--cms-banner-bg`, `--cms-banner-title`, `--cms-banner-subtitle` and
+  `--cms-banner-text`; a host theme sets them, otherwise Bootstrap colours are used.
+* **Rollback:** code-only to 1.4.0. Normalized media values stay valid there; `content_style`
+  is kept in the data and ignored.
+
 ## Upgrading to 1.4.0
 
 CMS 1.4.0 adds the template library (**Templates**, replacing the Block Designer menu entry; the

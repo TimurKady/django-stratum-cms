@@ -9,6 +9,8 @@ email: kadyevtr@yandex.com
 
 from __future__ import annotations
 
+from contextvars import ContextVar
+
 from django.conf import settings
 from django.contrib import admin
 from django.http import HttpResponseRedirect
@@ -19,6 +21,14 @@ from cms.editor.content import ContentEditorMixin
 from ..forms import PageBlockForm, BlockItemEditorForm
 from ..models import BlockItem, BlockItemI18n, PageBlock, PageBlockI18n, WebPage
 from ..services.materialization_jobs import MaterializationJobQueueService
+
+_TEMPLATE_NAMES: ContextVar[dict | None] = ContextVar("cms_block_template_names", default=None)
+
+
+def block_template_names() -> dict[str, str]:
+    """{template key: display name} from Templates, current at every call (renames show at once)."""
+    from cms.services.template_library import BLOCK, names
+    return names(BLOCK)
 
 
 class PageContentRebuildAdminMixin:
@@ -178,6 +188,7 @@ class PageBlockAdmin(ContentEditorMixin, PageContentRebuildAdminMixin, ImportExp
     inlines = [BlockItemInline]
     editor_fieldsets = (
         ("Content", {"fields": ("page", "template", "position", "is_active", "title", "subtitle", "text")}),
+        ("Appearance", {"fields": ("section_style", "content_style")}),
         ("Block data", {"fields": ("data",)}),
     )
 
@@ -191,15 +202,19 @@ class PageBlockAdmin(ContentEditorMixin, PageContentRebuildAdminMixin, ImportExp
 
     @admin.display(description="Template", ordering="template")
     def template_name(self, obj: PageBlock) -> str:
-        return obj.template
+        """The template's display name from Templates; the technical key when it has none."""
+        names = _TEMPLATE_NAMES.get()
+        if names is None:
+            names = block_template_names()
+        return names.get(obj.template) or obj.template
 
     def get_search_results(self, request, queryset, search_term):
-        """Also find blocks by the name of their Template Designer template (stored as ``user:<id>``)."""
+        """Also find blocks by the display name of their template (built-in, host or Custom)."""
         results, may_have_duplicates = super().get_search_results(request, queryset, search_term)
-        term = search_term.strip()
+        term = search_term.strip().lower()
         if term:
-            from cms.models import BlockTemplate
-            keys = [f"user:{pk}" for pk in BlockTemplate.objects.filter(name__icontains=term).values_list("pk", flat=True)]
+            names = _TEMPLATE_NAMES.get() or block_template_names()
+            keys = [key for key, name in names.items() if term in (name or "").lower()]
             if keys:
                 results = results | queryset.filter(template__in=keys)
         return results, may_have_duplicates
@@ -210,7 +225,13 @@ class PageBlockAdmin(ContentEditorMixin, PageContentRebuildAdminMixin, ImportExp
             remembered = request.session.get(SESSION_KEY)
             if remembered:
                 return HttpResponseRedirect(f"{request.path}?{remembered}")
-        response = super().changelist_view(request, extra_context)
+        token = _TEMPLATE_NAMES.set(block_template_names())  # One catalogue read per list, not per row.
+        try:
+            response = super().changelist_view(request, extra_context)
+            if hasattr(response, "render") and not getattr(response, "is_rendered", True):
+                response.render()
+        finally:
+            _TEMPLATE_NAMES.reset(token)
         if request.method == "GET" and getattr(response, "status_code", 200) == 200:
             params = request.GET.copy()
             for key in list(params):

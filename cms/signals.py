@@ -69,6 +69,8 @@ class WebsiteSignalOrchestrator:
 
         pre_save.connect(self.remember_source_fingerprint, sender=PageBlock, dispatch_uid="website.pageblock.pre_save")
         pre_save.connect(self.remember_source_fingerprint, sender=BlockItem, dispatch_uid="website.blockitem.pre_save")
+        pre_save.connect(self.normalize_media, sender=PageBlock, dispatch_uid="website.pageblock.media")
+        pre_save.connect(self.normalize_media, sender=BlockItem, dispatch_uid="website.blockitem.media")
         post_save.connect(self.handle_pageblock_save, sender=PageBlock, dispatch_uid="website.pageblock.post_save")
         post_delete.connect(self.handle_pageblock_delete, sender=PageBlock, dispatch_uid="website.pageblock.post_delete")
         post_save.connect(self.handle_blockitem_save, sender=BlockItem, dispatch_uid="website.blockitem.post_save")
@@ -137,6 +139,13 @@ class WebsiteSignalOrchestrator:
         """Bump menu revision when page access groups are changed."""
         if action in {"post_add", "post_remove", "post_clear"}:
             transaction.on_commit(MenuCacheKeyManager.bump_revision)
+
+    def normalize_media(self, sender, instance, raw=False, **kwargs) -> None:
+        """Store own-storage image references as storage names, whatever host the editor used (#11)."""
+        if raw:
+            return
+        from .services.media_refs import normalize_block_media
+        normalize_block_media(instance)
 
     def remember_source_fingerprint(self, sender, instance, raw=False, **kwargs) -> None:
         """Keep the translatable-source fingerprint of the stored row before an edit (#10)."""

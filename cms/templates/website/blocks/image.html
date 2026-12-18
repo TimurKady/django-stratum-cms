@@ -1,6 +1,9 @@
-<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.subtitle|default:'Sale'|striptags }}" id="pb-{{ block.pk }}">
+{% load website_extras %}
+{# Image with items beside it (50/50, stacked on mobile), or the image alone across the content width. #}
+<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.title|default:block.subtitle|default:'Image'|striptags }}" id="pb-{{ block.pk }}">
   <div class="container py-4">
-      
+
+    {% if block.title or block.subtitle or block.text %}
     <div class="col-12 text-center">
       {% if block.title %}
         <h2 class="h2 fs-2 fw-medium mb-3">
@@ -15,28 +18,33 @@
       {% endif %}
 
       {% if block.text %}
-        <p class="col-12 col-lg-10 py-2 mb-4"> 
+        <p class="col-12 col-lg-10 py-2 mb-4">
           {{ block.text|safe }}
         </p>
       {% endif %}
     </div>
+    {% endif %}
 
-    <div class="align-items-center bg-body mt-5 overflow-hidden rounded-end rounded-start row">
+    {% with items=block.items.all|visible_items %}
+    {% if items or block.data.image %}
+    <div class="image-block {{ block.data.content_style|default:'bg-body rounded-end rounded-start' }} align-items-center mt-5 overflow-hidden row">
 
-      <div class="col-12 col-lg-6 p-0">
-        <div class="image-block-media ratio ratio-16x9">
-            {% if block.data.image %}
-              <img
-                src="{{ MEDIA_URL }}{{ block.data.image }}"
-                class="w-100 h-100 u-cover"
-                alt="{{ block.data.image|default:'Photo' }}"
-              />
-            {% endif %}
+      {% if block.data.image %}
+      <div class="col-12 {% if items %}col-lg-6{% endif %} p-0">
+        <div class="image-block-media">
+          <img
+            src="{{ block.data.image|media_url }}"
+            class="image-block-image"
+            alt="{{ block.title|default:block.subtitle|default:''|striptags }}"
+            loading="lazy"
+          />
         </div>
       </div>
+      {% endif %}
 
-      <div class="align-self-start col-12 col-lg-6 px-4 py-3">
-        {% for item in block.items.all %}
+      {% if items %}
+      <div class="align-self-start col-12 {% if block.data.image %}col-lg-6{% endif %} px-4 py-3">
+        {% for item in items %}
           {% if item.title %}
             <div class="display-6 fw-medium mb-2">{{ item.title }}</div>
           {% endif %}
@@ -52,7 +60,10 @@
           {% endif %}
         {% endfor %}
       </div>
+      {% endif %}
 
     </div>
+    {% endif %}
+    {% endwith %}
   </div>
 </section>

@@ -55,7 +55,7 @@ class PageBlock(models.Model):
             raise ValidationError({"data": "Block data must be a JSON object."})
         keys = self.data.keys()
         allowed_keys = {
-            "section_style", "badge_text", "icon", "image",
+            "section_style", "content_style", "badge_text", "icon", "image",
             "button1_text", "button1_link", "button1_style", "button1_icon",
             "button2_text", "button2_link", "button2_style", "button2_icon",
             "currency", "period", "plan_type",

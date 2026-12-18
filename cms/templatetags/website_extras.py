@@ -66,5 +66,26 @@ class ResolveLinkFilter:
 register.filter("resolve_link", ResolveLinkFilter.resolve_link)
 
 
+def media_url(value):
+    """Public URL of a stored image reference (storage name, /media/ path or older absolute form)."""
+    from cms.services.media_refs import media_url as resolve
+
+    return resolve(value)
+
+
+register.filter("media_url", media_url)
+
+
+def visible_items(items):
+    """Items that display something (title, subtitle, text, link text or image); keeps their order."""
+    return [
+        item for item in (items or [])
+        if any(str(getattr(item, name, "") or "").strip() for name in ("title", "subtitle", "text_html", "link_text", "image"))
+    ]
+
+
+register.filter("visible_items", visible_items)
+
+
 # The End
 

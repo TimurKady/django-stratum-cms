@@ -392,7 +392,7 @@ def filled_paths(block):
     from cms.services.user_block_renderer import BLOCK_FIELDS, DATA_KEYS, ITEM_FIELDS
     paths = [f"block.{name}" for name in sorted(BLOCK_FIELDS) if (getattr(block, name, "") or "").strip()]
     data = block.data if isinstance(block.data, dict) else {}
-    paths += [f"data.{name}" for name in sorted(DATA_KEYS) if str(data.get(name) or "").strip() and name != "section_style"]
+    paths += [f"data.{name}" for name in sorted(DATA_KEYS) if str(data.get(name) or "").strip() and name not in {"section_style", "content_style"}]
     items = list(block.items.all()) if block.pk else []
     paths += [f"items.{name}" for name in sorted(ITEM_FIELDS) if any(str(getattr(item, name, "") or "").strip() for item in items)]
     return paths

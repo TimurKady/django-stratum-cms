@@ -1,3 +1,4 @@
+{% load website_extras %}
 {# templates/blocks/stages.html #}
 <section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.title|default:'Steps'|striptags }}" id="pb-{{ block.pk }}">
   <div class="container py-4">
@@ -22,7 +23,7 @@
         {% if block.data.image %}
           <div class="steps-media h-100 rounded-1 overflow-hidden bg-body-tertiary">
             <img
-              src="{{ MEDIA_URL }}{{ block.data.image }}"
+              src="{{ block.data.image|media_url }}"
               class="h-100 w-100 u-cover"
               alt="{{ block.data.title|default:'' }}"
               fetchpriority="high"

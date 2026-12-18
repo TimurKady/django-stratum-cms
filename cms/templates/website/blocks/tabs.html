@@ -45,10 +45,10 @@
              aria-labelledby="tab-{{ block.id }}-{{ forloop.counter }}"
              tabindex="0">
 
-          <div class="rounded-1 bg-body-tertiary p-4 p-lg-5">
-            <div class="row g-4">
+          <div class="{{ block.data.content_style|default:'rounded-1 bg-body-tertiary p-4 p-lg-5' }}">
+            <div class="row g-4 align-items-start">
 
-              <div class="col-12 col-lg-6">
+              <div class="col-12 {% if item.image %}col-lg-6{% endif %}">
 
                 {% if item.subtitle %}
                   <h3 class="h4 mb-4">
@@ -69,18 +69,16 @@
                 {% endif %}
               </div>
 
+              {% if item.image %}
               <div class="col-12 col-lg-6">
-                <div class="ratio ratio-16x9">
-                  {% if item.image %}
-                    <img
-                      src="{{ MEDIA_URL }}{{ item.image }}"
-                      class="img-fluid w-100 h-100 rounded-2 u-cover"
-                      aria-label="{{ item.title }}"
-                      fetchpriority="low"
-                    />
-                  {% endif %}
-                </div>
+                <img
+                  src="{{ item.image|media_url }}"
+                  class="tabs-media-image rounded-2"
+                  alt="{{ item.title|striptags }}"
+                  loading="lazy"
+                />
               </div>
+              {% endif %}
 
             </div>
           </div>

@@ -16,7 +16,7 @@
               <div class="bg-body-tertiary position-relative ratio ratio-16x9">
                 <div
                   class="promo-media h-100 w-100 p-3 u-bg-cover"
-                  {% if block.data.image %}style="background-image: url('{{ MEDIA_URL }}{{ block.data.image }}');"{% endif %}
+                  {% if block.data.image %}style="background-image: url('{{ block.data.image|media_url }}');"{% endif %}
                 >
 
                   {% if block.title %}

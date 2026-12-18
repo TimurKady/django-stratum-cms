@@ -8,7 +8,7 @@
         <div class="col-12 col-md-6 col-lg-4">
           <div class="bg-transparent border border-0 card h-100 rounded-1 text-secondary">
             {% if item.image %}
-              <img src="{{ MEDIA_URL }}{{ item.image }}" class="card-img-top" alt="{{ item.title }}">
+              <img src="{{ item.image|media_url }}" class="card-img-top" alt="{{ item.title }}">
             {% endif %}
 
             {% if item.title %}

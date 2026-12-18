@@ -2,3 +2,9 @@
 .cms-block-filter{min-width:260px}
 .cms-block-filter select{max-width:28rem}
 #changelist-form[aria-busy="true"]{opacity:.55;transition:opacity .15s}
+/* Search has a label like Site and Page; all three controls share the bottom line (1.4.1). */
+.cms-block-search #toolbar{margin:0}
+@media (min-width:1024px){
+  .cms-block-search{align-self:flex-end;min-width:24rem}
+  .cms-block-filter{align-self:flex-end}
+}

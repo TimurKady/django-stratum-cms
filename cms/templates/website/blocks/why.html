@@ -1,3 +1,4 @@
+{% load website_extras %}
 {# templates/blocks/why.html #}
 <section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.data.title|default:'Advantages'|striptags }}" id="pb-{{ block.pk }}">
   <div class="container py-4">
@@ -21,12 +22,17 @@
           <div class="card h-100 border rounded-1">
             <div class="card-body p-4">
 
+              {% if item.image or item.icon or item.title %}
               <div class="d-flex gap-3 pb-4">
-                <div class="align-items-center bg-body-secondary d-flex flex-shrink-0 fs-4 justify-content-center rounded-circle" style="width:44px;height:44px;">
-                  {% if item.icon %}
+                {% if item.image %}
+                  <div class="card-media d-flex flex-shrink-0 align-items-center justify-content-center">
+                    <img src="{{ item.image|media_url }}" alt="" class="card-media-image" loading="lazy">
+                  </div>
+                {% elif item.icon %}
+                  <div class="align-items-center bg-body-secondary d-flex flex-shrink-0 fs-4 justify-content-center rounded-circle" style="width:44px;height:44px;">
                     <i class="{{ item.icon }}"></i>
-                  {% endif %}
-                </div>
+                  </div>
+                {% endif %}
 
                 {% if item.title %}
                   <div class="align-content-center fw-bold text-uppercase">
@@ -34,6 +40,7 @@
                   </div>
                 {% endif %}
               </div>
+              {% endif %}
 
               {% if item.subtitle %}
                 <div class="fw-medium mb-2">

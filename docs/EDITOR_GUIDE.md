@@ -6,11 +6,22 @@ The admin home links to Sites, Pages, Blocks, Translations, Menus, Media, Templa
 
 ## Blocks
 
-Above the list, **Site** and **Page** narrow the blocks to one site (its root page and every page below it) and, optionally, to one page; root pages can be chosen as pages. The Page list follows the selected site. The search box updates the list while you type (after a short pause, without pressing Enter): it looks in the block title, subtitle, text and template (file name or Custom template name) within the selected site and page. Filters, search, sorting and pages are applied by the server and work together. Saving or leaving a block returns to the list with the same filters; **Blocks** in the navigation also reopens the last filters. Choose **All sites** to see every block again.
+Above the list, **Site** and **Page** narrow the blocks to one site (its root page and every page below it) and, optionally, to one page; root pages can be chosen as pages. The Page list follows the selected site. The search box updates the list while you type (after a short pause, without pressing Enter): it looks in the block title, subtitle, text and template (its name in Templates, such as *Text with Image*, or its identifier) within the selected site and page. The Template column shows the name from Templates (1.4.1). Filters, search, sorting and pages are applied by the server and work together. Saving or leaving a block returns to the list with the same filters; **Blocks** in the navigation also reopens the last filters. Choose **All sites** to see every block again.
+
+### Block appearance (1.4.1)
+
+**Appearance** in the block form holds two lists of CSS classes (letters, digits and `_ : . / -`, separated by spaces). **Section style** styles the whole section, for example `bg-body-tertiary py-5`; on a Banner it replaces the default dark surface. **Content style** styles the inner container of Text with Image, Tabs and Banner, for example `border rounded-3 p-4`, independently of the section. Leave a field empty to use the template's default.
+
+* **Feature Cards** and **Advantages** show the item image in place of the icon when both are set; an item with neither shows no empty circle.
+* **Two Columns** and **Two Columns — Reversed** show an item image after the subtitle: title, subtitle, image, text, links.
+* **Text with Image** puts the image and the items side by side (stacked on mobile) only when at least one item has visible content; otherwise the image spans the content width. **Tabs** use the full width for a tab without an image. Images keep their own proportions and are never cropped.
+* **Banner** is compact; its colours come from the site theme (Operanda Light: deep petrol background, white title, accent subtitle, soft teal text) and text is not forced to upper case.
 
 ## Media
 
 Open Media to upload one or several files, including by dropping them onto the upload area. Any number of files can be chosen or dropped at once: the page sends them 20 at a time and then shows how many were uploaded and which files were refused (without JavaScript, choose at most 20 per upload). Search by filename, open a file, copy its URL, and expand its usage list. Images can be chosen from the same library when editing a block.
+
+Blocks store a library image by its storage name (for example `cms/media/<id>/photo.png`), and the public address is built when the page is rendered, so the same block works on every site and after a domain change. A pasted address of this CMS (including `http://localhost:…/media/…` copied through a tunnel, or `/media/…`) is converted to the storage name on save; external, CDN and `data:` addresses are kept as entered. `manage.py cms_normalize_media` reports older blocks that still hold such addresses; `--apply` converts them (1.4.1).
 
 SVG images (1.3.1) are uploaded like JPEG, PNG, GIF, WebP and AVIF, one or several at a time, up to 5 MB each. They stay vector: the file is the thumbnail and can be chosen for blocks and items. On upload the CMS removes everything that can run code or load another resource (scripts, event handler attributes, embedded HTML, links and `url()` references outside the file, CSS `@import`) and reports how many parts it removed; check the image afterwards. Files with a DOCTYPE or entity declarations, or that are not well-formed SVG, are refused. An unused library file can be deleted after confirmation. CMS checks known literal references in its own content and configuration; it cannot discover arbitrary external or dynamically constructed links. Do not delete a file that an external application uses.
 

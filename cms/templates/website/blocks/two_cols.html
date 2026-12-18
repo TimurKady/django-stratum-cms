@@ -32,6 +32,12 @@
                     <p class="lead mb-4">{{ item.subtitle|safe }}</p>
                   {% endif %}
 
+                  {% if item.image %}
+                    <div class="mb-4">
+                      <img src="{{ item.image|media_url }}" alt="{{ item.title|striptags }}" class="img-fluid d-block mx-auto" loading="lazy">
+                    </div>
+                  {% endif %}
+
                   {% if item.text_html %}
                     <div class="flex-grow-1">{{ item.text_html|safe }}</div>
                   {% else %}
@@ -66,6 +72,12 @@
 
                   {% if item.subtitle %}
                     <p class="lead mb-4">{{ item.subtitle|safe }}</p>
+                  {% endif %}
+
+                  {% if item.image %}
+                    <div class="mb-4">
+                      <img src="{{ item.image|media_url }}" alt="{{ item.title|striptags }}" class="img-fluid d-block mx-auto" loading="lazy">
+                    </div>
                   {% endif %}
 
                   {% if item.text_html %}

@@ -1,3 +1,4 @@
+{% load website_extras %}
 {# templates/blocks/hero.html #}
 <section class="hero-section py-5 {{ block.data.section_style|default:'text-bg-primary' }}" aria-label="{{ block.data.title|default:'Hero'|striptags }}" id="pb-{{ block.pk }}">
 
@@ -5,7 +6,7 @@
   {% if block.data.image %}
     <div class="background-overlay">
       <img
-        src="{{ MEDIA_URL }}{{ block.data.image }}"
+        src="{{ block.data.image|media_url }}"
         alt=""
         class="w-100 h-100 u-cover"
       />

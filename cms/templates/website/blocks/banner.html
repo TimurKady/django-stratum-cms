@@ -1,21 +1,35 @@
-<section class="py-5 {{ block.data.section_style }}" aria-label="{{ block.title|default:block.subtitle|default:'Banner'|striptags }}" id="pb-{{ block.pk }}">
-  <div class="container py-4">
-    <div class="border rounded-1 bg-body-tertiary px-4 py-5 px-lg-5">
-      <div class="ccol-12 text-center w-100 mx-auto">
-        {% if block.subtitle %}
-          <div class="{{ block.data.subtitle_class|default:'text-success' }} small fw-semibold text-uppercase mb-3">
-            {{ block.subtitle|safe }}
-          </div>
-        {% endif %}
+{% load website_extras %}
+{# Compact contrast banner: full-width surface, centred readable text, two close heading lines. #}
+{# Colours come from the theme (--cms-banner-*), with Bootstrap fallbacks; an explicit section_style replaces the surface. #}
+<section class="cms-banner {{ block.data.section_style|default:'cms-banner-surface' }}" aria-label="{{ block.title|default:block.subtitle|default:'Banner'|striptags }}" id="pb-{{ block.pk }}">
+  <div class="container">
+    <div class="cms-banner-content mx-auto text-center {{ block.data.content_style }}">
+      {% if block.title %}
+        <h2 class="cms-banner-title">{{ block.title|safe }}</h2>
+      {% endif %}
 
-        {% if block.title %}
-          <h2 class="display-3 fw-medium my-5 py-4">{{ block.title|safe }}</h2>
-        {% endif %}
+      {% if block.subtitle %}
+        <p class="cms-banner-subtitle {{ block.data.subtitle_class }}">{{ block.subtitle|safe }}</p>
+      {% endif %}
 
-        {% if block.text %}
-          <div class="mb-0 mx-5 px-5 small text-body-secondary">{{ block.text|safe }}</div>
-        {% endif %}
-      </div>
+      {% if block.text %}
+        <div class="cms-banner-text">{{ block.text|safe }}</div>
+      {% endif %}
+
+      {% if block.data.button1_text and block.data.button1_link or block.data.button2_text and block.data.button2_link %}
+        <div class="cms-banner-actions d-flex flex-wrap justify-content-center gap-3">
+          {% if block.data.button1_text and block.data.button1_link %}
+            <a class="btn {{ block.data.button1_style|default:'btn-primary' }} px-4" href="{{ block.data.button1_link|resolve_link:lang }}">
+              {% if block.data.button1_icon %}<i class="{{ block.data.button1_icon }} me-2"></i>{% endif %}{{ block.data.button1_text }}
+            </a>
+          {% endif %}
+          {% if block.data.button2_text and block.data.button2_link %}
+            <a class="btn {{ block.data.button2_style|default:'btn-outline-light' }} px-4" href="{{ block.data.button2_link|resolve_link:lang }}">
+              {% if block.data.button2_icon %}<i class="{{ block.data.button2_icon }} me-2"></i>{% endif %}{{ block.data.button2_text }}
+            </a>
+          {% endif %}
+        </div>
+      {% endif %}
     </div>
   </div>
 </section>

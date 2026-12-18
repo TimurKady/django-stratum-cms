@@ -9,6 +9,8 @@ email: kadyevtr@yandex.com
 
 from __future__ import annotations
 
+import re
+
 from django import forms
 from django.utils.html import format_html
 from cms.translator.utils import translate as _
@@ -70,11 +72,23 @@ class WebPageForm(TreeNodeForm):
         return value
 
 
+STYLE_CLASSES = re.compile(r"^[A-Za-z0-9_:./-]+(?:\s+[A-Za-z0-9_:./-]+)*$")
+STYLE_FIELDS = ("section_style", "content_style")
+
+
 class PageBlockForm(forms.ModelForm):
     """PageBlock Admin Form."""
 
     template = forms.ChoiceField(label="Template", required=True,
                                  help_text="Choose by name. Archived templates are not offered for new blocks; Templates shows the technical keys.")
+    section_style = forms.CharField(
+        label="Section style", required=False, max_length=300,
+        help_text="CSS classes of the full-width section: background and outer spacing, e.g. bg-body-tertiary or op-section-dark. "
+                  "Stored as data.section_style.")
+    content_style = forms.CharField(
+        label="Content style", required=False, max_length=300,
+        help_text="CSS classes of the inner content container: background, border, radius, padding, e.g. bg-white border rounded-3 p-4. "
+                  "Empty keeps the template's own look. Used by Image, Banner and Tabs; stored as data.content_style.")
 
     class Meta:
         """Meta class for PageBlockForm."""
@@ -98,6 +112,10 @@ class PageBlockForm(forms.ModelForm):
         self.fields["template"].choices = choices
         self.fields["template"].widget = template_select()
         self.fields["template"].widget.choices = self.fields["template"].choices
+
+        stored_data = self.instance.data if isinstance(self.instance.data, dict) else {}
+        for key in STYLE_FIELDS:
+            self.fields[key].initial = stored_data.get(key, "") if isinstance(stored_data.get(key, ""), str) else ""
 
         selected = self.data.get(self.add_prefix("template")) if self.is_bound else current
         if selected and selected.startswith("user:"):
@@ -130,6 +148,27 @@ class PageBlockForm(forms.ModelForm):
                 current_help,
                 "Link mode: `<link>` -> `<current_url>/<link>`, `/<link>` -> `<root>/<link>`, `#<link>` -> `<current_url>/#<link>`, `?<link>` -> `<current_url>/?<link>`, `<absolute:link>` -> `<absolute:link>`",
             )
+
+    def clean(self):
+        """Write the explicit style fields into block data; an empty field removes only its own key."""
+        cleaned = super().clean()
+        data = cleaned.get("data")
+        if not isinstance(data, dict):
+            return cleaned
+        data = dict(data)
+        for key in STYLE_FIELDS:
+            if self.add_prefix(key) not in self.data or key not in self.changed_data:
+                continue  # Not submitted or unchanged: the data JSON keeps its value.
+            value = " ".join((cleaned.get(key) or "").split())
+            if value and not STYLE_CLASSES.match(value):
+                self.add_error(key, "Use CSS class names separated by spaces (letters, digits, - _ : / .).")
+                continue
+            if value:
+                data[key] = value
+            else:
+                data.pop(key, None)
+        cleaned["data"] = data
+        return cleaned
 
     def clean_template(self):
         from cms.services.template_library import BLOCK, check_assignable

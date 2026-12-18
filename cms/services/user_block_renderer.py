@@ -19,7 +19,7 @@ from django.utils.safestring import mark_safe
 from cms.models.blockitem import render_block_item_markdown
 
 POLICY_VERSION = 1
-DATA_KEYS = {"section_style", "badge_text", "icon", "image", "button1_text", "button1_link", "button1_style", "button1_icon", "button2_text", "button2_link", "button2_style", "button2_icon", "currency", "period", "plan_type"}
+DATA_KEYS = {"section_style", "content_style", "badge_text", "icon", "image", "button1_text", "button1_link", "button1_style", "button1_icon", "button2_text", "button2_link", "button2_style", "button2_icon", "currency", "period", "plan_type"}
 BLOCK_FIELDS = {"title", "subtitle", "text"}
 ITEM_FIELDS = {"title", "subtitle", "text", "icon", "image", "link", "link_text"}
 PATHS = {*(f"block.{field}" for field in BLOCK_FIELDS), *(f"data.{key}" for key in DATA_KEYS | {"media_url", "button1_href", "button2_href"}), *(f"block.data.{key}" for key in DATA_KEYS | {"media_url", "button1_href", "button2_href"}), "page.title", "page.url", "lang"}
@@ -45,7 +45,8 @@ def media_url(value):
     safe_url(value)
     if value.lower().startswith(("mailto:", "tel:")):
         raise ValidationError("Image references must be HTTP(S) URLs or storage paths.")
-    return value if value.startswith(("/", "http://", "https://")) else safe_url(default_storage.url(value))
+    from cms.services.media_refs import media_url as resolve
+    return safe_url(resolve(value))
 
 
 class FragmentPolicy(HTMLParser):

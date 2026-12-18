@@ -687,3 +687,80 @@ button .bi,
     width: 100%;
   }
 }
+
+/* CMS 1.4.1 (#11): media in natural proportions, never cropped or stretched. */
+.card-media {
+  width: 3rem;
+  height: 3rem;
+}
+
+.card-media-image {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.image-block-image,
+.tabs-media-image {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Compact banner. A theme sets --cms-banner-bg/-title/-subtitle/-text; Bootstrap values otherwise. */
+.cms-banner {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.cms-banner-content {
+  max-width: 62.5rem;
+}
+
+.cms-banner-title,
+.cms-banner-subtitle {
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cms-banner-title {
+  margin-bottom: .25rem;
+}
+
+.cms-banner-subtitle {
+  margin-bottom: 0;
+}
+
+.cms-banner-text {
+  max-width: 53rem;
+  margin: 1.25rem auto 0;
+  font-size: 1.0625rem;
+}
+
+.cms-banner-text > :last-child {
+  margin-bottom: 0;
+}
+
+.cms-banner-actions {
+  margin-top: 1.75rem;
+}
+
+.cms-banner-surface {
+  background-color: var(--cms-banner-bg, var(--bs-dark));
+  color: var(--cms-banner-text, rgba(255, 255, 255, .85));
+}
+
+.cms-banner-surface .cms-banner-title {
+  color: var(--cms-banner-title, #fff);
+}
+
+.cms-banner-surface .cms-banner-subtitle {
+  color: var(--cms-banner-subtitle, var(--bs-info));
+}
+
+.cms-banner-surface .cms-banner-text {
+  color: var(--cms-banner-text, rgba(255, 255, 255, .85));
+}
