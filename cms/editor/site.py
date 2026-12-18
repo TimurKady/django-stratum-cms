@@ -54,11 +54,21 @@ class CmsAdminSite(UnfoldAdminSite):
         from .content import content_action, preview
         from .media import media_view
         from .designer import designer_index, designer_edit
+        from . import library
         from .translations import translations_view
         from .translation_correction import correction_view
         return [
             path("translations/correct/", self.admin_view(lambda request: correction_view(self, request)), name="cms_translation_correct"),
             path("translations/", self.admin_view(lambda request: translations_view(self, request)), name="cms_translations"),
+            path("templates/", self.admin_view(lambda request: library.library_view(self, request)), name="cms_templates"),
+            path("templates/entry/", self.admin_view(lambda request: library.meta_view(self, request)), name="cms_template_meta"),
+            path("templates/categories/", self.admin_view(lambda request: library.categories_view(self, request)), name="cms_template_categories"),
+            path("templates/usage/", self.admin_view(lambda request: library.usage_view(self, request)), name="cms_template_usage"),
+            path("templates/preview/", self.admin_view(lambda request: library.preview_view(self, request)), name="cms_template_preview"),
+            path("templates/preview/render/", self.admin_view(lambda request: library.preview_render(self, request)), name="cms_template_preview_render"),
+            path("templates/thumbnail/", self.admin_view(lambda request: library.thumbnail_view(self, request)), name="cms_template_thumbnail"),
+            path("templates/pick/", self.admin_view(lambda request: library.picker_view(self, request)), name="cms_template_pick"),
+            # 1.1-1.3 URL of the library; kept for bookmarks and links (GET redirects, POST imports).
             path("block-designer/", self.admin_view(lambda request: designer_index(self, request)), name="cms_designer"),
             path("block-designer/new/", self.admin_view(lambda request: designer_edit(self, request)), name="cms_designer_new"),
             path("block-designer/<uuid:template_id>/", self.admin_view(lambda request, template_id: designer_edit(self, request, template_id)), name="cms_designer_edit"),
@@ -83,6 +93,7 @@ class CmsAdminSite(UnfoldAdminSite):
         return {"title": title, "icon": icon, "link": self.url(f"{model._meta.app_label}_{model._meta.model_name}_changelist")}
 
     def navigation(self, request):
+        from .library import can_view_library
         config_admin = self._registry.get(SiteConfiguration)
         can_configure = config_admin is not None and config_admin.has_module_permission(request) and config_admin.has_view_or_change_permission(request)
         user_label = settings.AUTH_USER_MODEL
@@ -95,7 +106,8 @@ class CmsAdminSite(UnfoldAdminSite):
                 {"title": _("Translations"), "icon": "translate", "link": self.url("cms_translations")} if request.user.has_perm("cms.view_pageblocki18n") and request.user.has_perm("cms.view_blockitemi18n") else None,
                 self.model_link(request, "cms.WebPagePlacement", _("Menus"), "menu"),
                 {"title": _("Media"), "icon": "image", "link": self.url("cms_media")} if request.user.has_perm("cms.view_mediafile") else None,
-                {"title": _("Block Designer"), "icon": "code", "link": self.url("cms_designer")} if request.user.has_perm("cms.view_blocktemplate") or request.user.has_perm("cms.change_blocktemplate") else None,
+                {"title": _("Templates"), "icon": "dashboard_customize", "link": self.url("cms_templates"),
+                 "active": lambda request: request.path.startswith((self.url("cms_templates"), self.url("cms_designer")))} if can_view_library(request.user) else None,
                 {"title": _("Appearance"), "icon": "palette", "link": self.url("cms_appearance")} if can_configure else None,
                 {"title": _("Settings"), "icon": "settings", "link": self.url("cms_settings")} if can_configure else None,
             ]),

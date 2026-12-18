@@ -1,0 +1,11 @@
+{% extends "admin/cms/editor/base.html" %}{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/templates.css' %}">{% endblock %}
+{% block workspace %}
+<p class="cms-designer-toolbar"><a href="{% url 'admin:cms_templates' %}">← Templates</a>{% if row and not row.missing %}<a href="{% url 'admin:cms_template_preview' %}?{{ query }}">Preview</a>{% endif %}</p>
+<p class="cms-intro"><strong>{{ name }}</strong> <code>{{ key }}</code> is used by {{ total }} {% if kind == 'layout' %}page{{ total|pluralize }}{% else %}block{{ total|pluralize }}{% endif %}.{% if hidden %} {{ hidden }} of them {{ hidden|pluralize:"is,are" }} not visible with your permissions.{% endif %}</p>
+<table class="cms-tpl-table"><thead><tr><th scope="col">Site</th><th scope="col">Page</th>{% if kind == 'block' %}<th scope="col">Block</th><th scope="col">Position</th><th scope="col">Active</th>{% else %}<th scope="col">Published</th>{% endif %}</tr></thead><tbody>
+{% for use in page_of_rows %}<tr><td>{{ use.site }}</td><td><a href="{{ use.page_url }}">{{ use.page.title }}</a></td>{% if kind == 'block' %}<td><a href="{{ use.url }}">{{ use.block.title|default:'Untitled block' }}</a></td><td>{{ use.block.position|add:1 }}</td><td>{{ use.block.is_active|yesno:"Yes,No" }}</td>{% else %}<td>{{ use.page.published|yesno:"Yes,No" }}</td>{% endif %}</tr>
+{% empty %}<tr><td colspan="5">No uses you can see.</td></tr>{% endfor %}
+</tbody></table>
+{% if page_of_rows.has_other_pages %}<nav class="cms-tpl-pages" aria-label="Usage pages">{% if page_of_rows.has_previous %}<a href="?{{ query }}&amp;p={{ page_of_rows.previous_page_number }}">Previous</a>{% endif %} <span>{{ page_of_rows.number }} / {{ page_of_rows.paginator.num_pages }}</span> {% if page_of_rows.has_next %}<a href="?{{ query }}&amp;p={{ page_of_rows.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+{% endblock %}

@@ -14,6 +14,7 @@ from .config import SiteConfiguration
 from .siteprofile import SiteProfile
 from .mediafile import MediaFile
 from .blocktemplate import BlockTemplate
+from .templatelibrary import TemplateCategory, TemplateMeta
 from .i18n import BlockItemI18n, PageBlockI18n
 from .materialization_job import MaterializationJob
 from .pageblock import PageBlock
@@ -33,6 +34,8 @@ __all__ = [
     "MaterializationJob",
     "MediaFile",
     "BlockTemplate",
+    "TemplateCategory",
+    "TemplateMeta",
 ]
 
 

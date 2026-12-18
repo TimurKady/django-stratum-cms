@@ -155,8 +155,8 @@ class ContentEditorMixin:
                     tree_page.editor_indent = min(tree_page._depth * 12, 96)
                 block_admin = site._registry[PageBlock]
                 if block_admin.has_view_permission(request):
-                    from cms.models import BlockTemplate
-                    template_names = {f"user:{pk}": name for pk, name in BlockTemplate.objects.values_list("pk", "name")}
+                    from cms.services.template_library import BLOCK, names
+                    template_names = names(BLOCK)
                     blocks = list(block_admin.get_queryset(request).filter(page=page).prefetch_related("items").order_by("position", "pk"))
                     for block in blocks:
                         block.editor_template_name = template_names.get(block.template, block.template)

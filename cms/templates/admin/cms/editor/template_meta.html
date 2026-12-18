@@ -1,0 +1,25 @@
+{% extends "admin/cms/editor/base.html" %}{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/templates.css' %}">{% endblock %}
+{% block workspace %}
+<p class="cms-designer-toolbar"><a href="{% url 'admin:cms_templates' %}">← Templates</a>{% if card.preview_url %}<a href="{{ card.preview_url }}">Preview</a>{% endif %}<a href="{{ card.usage_url }}">Where used</a>{% if card.designer_url %}<a href="{{ card.designer_url }}">{% if row.custom %}Open in Designer{% else %}View source{% endif %}</a>{% endif %}</p>
+<div class="cms-tpl-detail">
+<section class="cms-panel">
+<h2>Catalogue details</h2>
+<p class="cms-note">These details help editors choose a template. They do not change its code, the content of blocks or pages, or the public website{% if row.custom %}; the display name of a Custom template is its Designer name{% endif %}.</p>
+<form method="post" class="cms-config">{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}<div class="cms-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<p class="cms-help">{{ field.help_text }}</p>{% endif %}{{ field.errors }}</div>{% endfor %}
+{% if can_change %}<button class="cms-save" name="action" value="save">Save details</button>{% else %}<p>You have read-only access to the catalogue.</p>{% endif %}
+</form>
+</section>
+<aside class="cms-panel cms-tpl-facts">
+{% include "admin/cms/editor/template_thumbnail.html" with c=card %}
+<dl>
+<dt>Technical identifier</dt><dd><code>{{ row.key }}</code> <small>(read-only; stored in {% if row.kind == 'layout' %}pages{% else %}blocks{% endif %})</small></dd>
+<dt>Source</dt><dd>{{ row.source_label }}{% if row.overrides_cms %} — the host project file overrides the CMS file with the same path{% endif %}{% if row.path %} · <code>{{ row.path }}</code>{% endif %}</dd>
+<dt>Status</dt><dd>{{ row.status }}{% if row.system %} · system layout, not offered for pages{% endif %}</dd>
+<dt>Usage</dt><dd><a href="{{ card.usage_url }}">{{ row.uses }} {% if row.kind == 'layout' %}page{{ row.uses|pluralize }}{% else %}block{{ row.uses|pluralize }}{% endif %}</a></dd>
+</dl>
+{% if can_change %}<form method="post">{% csrf_token %}{% if row.archived %}<p>Archived: existing pages keep rendering it; it is not offered for new {% if row.kind == 'layout' %}pages{% else %}blocks{% endif %}.</p><button class="cms-action" name="action" value="restore">Restore</button>{% else %}<p>Archive to stop offering it for new {% if row.kind == 'layout' %}pages{% else %}blocks{% endif %}. Pages that use it keep rendering it.</p><button class="cms-action" name="action" value="archive">Archive</button>{% endif %}</form>{% endif %}
+</aside>
+</div>
+{% endblock %}

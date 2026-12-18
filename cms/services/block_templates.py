@@ -166,19 +166,50 @@ def save_definition(definition, expected_revision):
     return definition
 
 
+DEFINITION_KEYS = ("name", "html_source", "css_source", "field_schema", "sample_data")
+# Version 2 (CMS 1.4.0) = version 1 plus optional catalogue "metadata" {description, category}.
+# A definition without catalogue metadata is still exported as version 1, readable by CMS 1.1-1.3.
+METADATA_FORMAT_VERSION = 2
+
+
 def export_definition(definition):
-    return {"format_version": FORMAT_VERSION, **{key: getattr(definition, key) for key in ("name", "html_source", "css_source", "field_schema", "sample_data")}}
+    payload = {"format_version": FORMAT_VERSION, **{key: getattr(definition, key) for key in DEFINITION_KEYS}}
+    from cms.models import TemplateMeta
+    meta = TemplateMeta.objects.filter(kind=TemplateMeta.BLOCK, key=user_key(definition)).select_related("category").first() if definition.pk else None
+    if meta and (meta.description or meta.category_id):
+        payload["format_version"] = METADATA_FORMAT_VERSION
+        payload["metadata"] = {"description": meta.description, "category": meta.category.slug if meta.category else ""}
+    return payload
 
 
 def import_definition(payload):
-    if type(payload) is not dict or set(payload) != {"format_version", "name", "html_source", "css_source", "field_schema", "sample_data"} or type(payload.get("format_version")) is not int or payload.get("format_version") != FORMAT_VERSION:
+    """A validated, unsaved definition. Catalogue metadata of a version 2 file is kept on ``imported_metadata``."""
+    version = payload.get("format_version") if type(payload) is dict else None
+    expected = {"format_version", *DEFINITION_KEYS}
+    if type(version) is not int or version not in (FORMAT_VERSION, METADATA_FORMAT_VERSION) or not (
+            set(payload) == expected or version == METADATA_FORMAT_VERSION and set(payload) == expected | {"metadata"}):
         raise ValidationError("Unsupported template JSON format/version.")
     for key, maximum in (("name", 160), ("html_source", 50_000), ("css_source", 20_000)):
         if type(payload[key]) is not str or len(payload[key]) > maximum or key == "name" and not payload[key].strip():
             raise ValidationError(f"Invalid {key}.")
-    definition = BlockTemplate(**{key: value for key, value in payload.items() if key != "format_version"})
+    metadata = payload.get("metadata", {})
+    if type(metadata) is not dict or set(metadata) - {"description", "category"} or any(
+            type(metadata.get(key, "")) is not str or len(metadata.get(key, "")) > limit for key, limit in (("description", 500), ("category", 80))):
+        raise ValidationError("Invalid template metadata.")
+    definition = BlockTemplate(**{key: payload[key] for key in DEFINITION_KEYS})
     validate_definition(definition, existing=False)
+    definition.imported_metadata = {"description": metadata.get("description", ""), "category": metadata.get("category", "")}
     return definition
+
+
+def apply_imported_metadata(definition):
+    """Catalogue description and category of a newly imported definition (an unknown category is left empty)."""
+    from cms.models import TemplateMeta
+    from cms.services.template_library import category_for
+    metadata = getattr(definition, "imported_metadata", None) or {}
+    if metadata.get("description") or metadata.get("category"):
+        TemplateMeta.objects.update_or_create(kind=TemplateMeta.BLOCK, key=user_key(definition), defaults={
+            "description": metadata.get("description", ""), "category": category_for(metadata.get("category"))})
 
 
 def variable_reference():

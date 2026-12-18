@@ -17,7 +17,15 @@ from treenode.forms import TreeNodeForm
 from cms.widgets import FlatJsonWidget
 
 from .models import WebPage, PageBlock, BlockItem
-from .templates import list_templates_in
+
+
+def template_select():
+    """Unfold's select in the editor, Django's elsewhere (legacy admin has no Unfold)."""
+    from django.conf import settings
+    if getattr(settings, "CMS_EDITOR_ENABLED", False):
+        from unfold.widgets import UnfoldAdminSelectWidget
+        return UnfoldAdminSelectWidget()
+    return forms.Select()
 
 
 class WebPageForm(TreeNodeForm):
@@ -42,11 +50,31 @@ class WebPageForm(TreeNodeForm):
             "assets": FlatJsonWidget,
         }
 
+    def __init__(self, *args, **kwargs):
+        """Page layouts by readable name (CMS 1.4.0); the stored value stays the layout key."""
+        super().__init__(*args, **kwargs)
+        field = self.fields.get("template")
+        if field is not None:
+            from cms.services.template_library import LAYOUT, choices
+            current = getattr(self.instance, "template", None) if self.instance.pk else None
+            self._original_template = current
+            self.fields["template"] = forms.ChoiceField(
+                label=field.label, required=True, initial=field.initial, disabled=field.disabled, widget=template_select(),
+                choices=choices(LAYOUT, current or self.initial.get("template")),
+                help_text="Page frame around the blocks. Archived and system layouts are not offered for new assignments.")
+
+    def clean_template(self):
+        from cms.services.template_library import LAYOUT, check_assignable
+        value = self.cleaned_data["template"]
+        check_assignable(LAYOUT, value, getattr(self, "_original_template", None))
+        return value
+
 
 class PageBlockForm(forms.ModelForm):
     """PageBlock Admin Form."""
 
-    template = forms.ChoiceField(label="Template Name", required=True)
+    template = forms.ChoiceField(label="Template", required=True,
+                                 help_text="Choose by name. Archived templates are not offered for new blocks; Templates shows the technical keys.")
 
     class Meta:
         """Meta class for PageBlockForm."""
@@ -61,20 +89,16 @@ class PageBlockForm(forms.ModelForm):
         """Initialize template choices for the page block form."""
         super().__init__(*args, **kwargs)
 
-        templates = list_templates_in("website/blocks")
+        from cms.services.template_library import BLOCK, choices as template_choices
 
-        choices = [("", _("— Choice template —"))]
-        for template in templates:
-            value = template.removeprefix("website/blocks/")
-            label = value.rsplit("/", 1)[-1]
-            choices.append((value, label))
-
-        from cms.models import BlockTemplate
-        choices.extend((f"user:{obj.pk}", f"User · {obj.name}") for obj in BlockTemplate.objects.all())
-
-        self.fields["template"].choices = choices
-
+        stored = getattr(self.instance, "template", None) if self.instance.pk else None
+        self._original_template = stored
         current = self.initial.get("template") or getattr(self.instance, "template", None)
+        choices = [("", _("— Choose template —")), *template_choices(BLOCK, stored)]
+        self.fields["template"].choices = choices
+        self.fields["template"].widget = template_select()
+        self.fields["template"].widget.choices = self.fields["template"].choices
+
         selected = self.data.get(self.add_prefix("template")) if self.is_bound else current
         if selected and selected.startswith("user:"):
             from cms.services.block_templates import get_definition
@@ -97,8 +121,6 @@ class PageBlockForm(forms.ModelForm):
                                 target.widget = forms.Select(choices=[("", "—"), *[(choice, choice) for choice in field["choices"]]], attrs={"class": "cms-schema-control"})
                             elif field.get("type") in {"textarea", "markdown"}:
                                 target.widget = forms.Textarea(attrs={"rows": 5, "class": "cms-schema-control"})
-        if current and current not in {value for value, label in choices}:
-            self.fields["template"].choices.append((current, f"{current.rsplit('/', 1)[-1]} (missing)"))
 
         data_field = self.fields.get("data")
         if data_field is not None:
@@ -108,6 +130,12 @@ class PageBlockForm(forms.ModelForm):
                 current_help,
                 "Link mode: `<link>` -> `<current_url>/<link>`, `/<link>` -> `<root>/<link>`, `#<link>` -> `<current_url>/#<link>`, `?<link>` -> `<current_url>/?<link>`, `<absolute:link>` -> `<absolute:link>`",
             )
+
+    def clean_template(self):
+        from cms.services.template_library import BLOCK, check_assignable
+        value = self.cleaned_data["template"]
+        check_assignable(BLOCK, value, self._original_template)
+        return value
 
     def _post_clean(self):
         super()._post_clean()

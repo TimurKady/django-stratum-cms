@@ -1,0 +1,26 @@
+{% extends "admin/cms/editor/base.html" %}{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/templates.css' %}"><script defer src="{% static 'cms/editor/templates.js' %}"></script>{% endblock %}
+{% block workspace %}
+{% comment %}Templates (CMS 1.4.0): block templates and page layouts by name, purpose and appearance.{% endcomment %}
+<div class="cms-tpl-head">
+  <p class="cms-intro">{% if kind == 'layout' %}Page layouts are the frame around the blocks of a page. Their code is part of the CMS or the host project and is read-only here.{% else %}Choose and maintain block templates by purpose and appearance. CMS and host-project templates are read-only; Custom templates are edited in the Designer.{% endif %}</p>
+  <div class="cms-tpl-tools">
+    {% if can_categories %}<a class="cms-action" href="{% url 'admin:cms_template_categories' %}">Categories</a>{% endif %}
+    {% if can_add %}<a class="cms-save" href="{% url 'admin:cms_designer_new' %}">+ New template</a>{% endif %}
+  </div>
+</div>
+{% if can_add %}<details class="cms-tpl-import"><summary>Import a template from JSON</summary><form method="post" enctype="multipart/form-data" action="{% url 'admin:cms_designer' %}">{% csrf_token %}{{ import_widget }}<button class="cms-action">Import as new template</button></form></details>{% endif %}
+{% include "unfold/helpers/tab_list.html" with tabs_list=tabs %}
+<form method="get" id="cms-tpl-filters" class="cms-tpl-filters" data-results="cms-tpl-results" role="search">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label class="cms-tpl-search"><span class="sr-only">Search templates</span><input type="search" name="q" value="{{ params.q }}" placeholder="Search templates..." autocomplete="off" aria-label="Search templates by name, description or key"></label>
+  <label><span class="sr-only">Category</span><select name="category" aria-label="Category"><option value="">All categories</option><option value="none" {% if params.category == 'none' %}selected{% endif %}>Uncategorized</option>{% for category in categories %}<option value="{{ category.pk }}" {% if params.category == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+  <label><span class="sr-only">Source</span><select name="source" aria-label="Source"><option value="">All sources</option>{% for value, label in sources %}{% if kind == 'block' or value != 'custom' %}<option value="{{ value }}" {% if params.source == value %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></label>
+  <label><span class="sr-only">Status</span><select name="status" aria-label="Status"><option value="active" {% if params.status == 'active' or not params.status %}selected{% endif %}>Active</option><option value="archived" {% if params.status == 'archived' %}selected{% endif %}>Archived</option><option value="all" {% if params.status == 'all' %}selected{% endif %}>All statuses</option></select></label>
+  <label><span class="sr-only">Site</span><select name="site" aria-label="Used on site" data-resets="page"><option value="">Any site (all templates)</option>{% for root, name in sites %}<option value="{{ root.pk }}" {% if params.site == root.pk|stringformat:'s' %}selected{% endif %}>Used on {{ name }}</option>{% endfor %}</select></label>
+  {% if pages %}<label><span class="sr-only">Page</span><select name="page" aria-label="Used on page"><option value="">Any page of the site</option>{% for page, depth in pages %}<option value="{{ page.pk }}" {% if params.page == page.pk|stringformat:'s' %}selected{% endif %}>{% for _ in ''|center:depth %}— {% endfor %}{{ page.title }}</option>{% endfor %}</select></label>{% endif %}
+  <label><span class="sr-only">Sort</span><select name="o" aria-label="Sort"><option value="name" {% if params.o == 'name' or not params.o %}selected{% endif %}>Name A–Z</option><option value="-name" {% if params.o == '-name' %}selected{% endif %}>Name Z–A</option><option value="uses" {% if params.o == 'uses' %}selected{% endif %}>Most used</option></select></label>
+  <noscript><button class="cms-action">Apply</button></noscript>
+</form>
+<div id="cms-tpl-results" aria-live="polite">{% include "admin/cms/editor/templates_results.html" %}</div>
+{% endblock %}

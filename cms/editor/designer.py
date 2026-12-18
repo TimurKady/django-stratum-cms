@@ -1,8 +1,8 @@
-"""Task-oriented Block Designer using native Unfold fieldset tabs and Django forms."""
+"""Block Designer: the editor of Custom definitions, opened from Templates (CMS 1.4.0)."""
 from copy import deepcopy
 import json
 from types import SimpleNamespace
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from django import forms
 from django.conf import settings
@@ -13,13 +13,14 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseNotAllowed, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404
-from django.template import Context
+from django.template import RequestContext
 from django.template.response import TemplateResponse
 from django.utils.cache import patch_cache_control
 from unfold.widgets import UnfoldAdminFileFieldWidget, UnfoldAdminTextInputWidget, UnfoldAdminTextareaWidget
 
-from cms.models import BlockTemplate, PageBlock
-from cms.services.block_templates import DEFAULT_CSS, DEFAULT_HTML, DEFAULT_SAMPLE, builtin_source, catalogue, export_definition, import_definition, sample_values, save_definition, user_key, validate_definition, variable_reference
+from cms.models import BlockTemplate, PageBlock, TemplateMeta
+from cms.services.block_templates import DEFAULT_CSS, DEFAULT_HTML, DEFAULT_SAMPLE, apply_imported_metadata, builtin_source, export_definition, import_definition, sample_values, save_definition, user_key, validate_definition, variable_reference
+from cms.services import template_library
 from cms.services.user_block_renderer import render_user
 from cms.templatetags.block_render import cms_render_block
 
@@ -55,6 +56,11 @@ class DesignerForm(forms.ModelForm):
         self.fields["sample_data"].help_text = "Synthetic JSON only: block {title, subtitle, text}, data {existing keys}, items [{existing fields}], page {title, url}, lang. No secrets or production data."
 
 
+def builtin_name(key):
+    entry = template_library.entry(template_library.BLOCK, key)
+    return entry.name if entry else key
+
+
 def require(request, action="view"):
     if action == "view" and request.user.has_perm("cms.change_blocktemplate"):
         return
@@ -76,33 +82,45 @@ def read_import(upload):
 
 
 def designer_index(site, request):
+    """The 1.1-1.3 library URL: GET opens Templates with the same search, POST imports a definition."""
     require(request)
     if request.method not in ("GET", "POST"):
         return HttpResponseNotAllowed(["GET", "POST"])
-    errors = []
-    if request.method == "POST":
-        require(request, "add")
-        try:
-            definition = read_import(request.FILES.get("template_file"))
-            save_definition(definition, 0)
-        except ValidationError as exc:
-            errors = exc.messages
-        else:
-            audit(request, definition, ADDITION, "Imported user block template.")
-            return HttpResponseRedirect(site.url("cms_designer_edit", definition.pk))
-    query = request.GET.get("q", "").lower()
-    kind = request.GET.get("kind", "")
-    entries = []
-    for entry in catalogue():
-        if query not in entry["name"].lower() or kind == "builtin" and not entry["builtin"] or kind == "user" and entry["builtin"]:
-            continue
-        entry["uses"] = PageBlock.objects.filter(template=entry["key"]).count()
-        entries.append(entry)
-    return TemplateResponse(request, "admin/cms/editor/designer_library.html", {
-        **site.each_context(request), "title": "Block Designer", "entries": entries, "query": request.GET.get("q", ""), "kind": kind,
-        "can_add": request.user.has_perm("cms.add_blocktemplate"), "errors": errors,
-        "import_widget": UnfoldAdminFileFieldWidget().render("template_file", None, attrs={"id": "id_template_import", "accept": ".json", "required": True}),
-    })
+    if request.method == "GET":
+        params = {"tab": "blocks"}
+        if request.GET.get("q"):
+            params["q"] = request.GET["q"]
+        if request.GET.get("kind") == "user":
+            params["source"] = "custom"
+        return HttpResponseRedirect(site.url("cms_templates") + "?" + urlencode(params))
+    require(request, "add")
+    try:
+        definition = read_import(request.FILES.get("template_file"))
+        save_definition(definition, 0)
+        apply_imported_metadata(definition)
+    except ValidationError as exc:
+        for error in exc.messages:
+            messages.error(request, error)
+        return HttpResponseRedirect(site.url("cms_templates") + "?tab=blocks")
+    audit(request, definition, ADDITION, "Imported user block template.")
+    return HttpResponseRedirect(site.url("cms_designer_edit", definition.pk))
+
+
+def copy_catalogue_details(source_key, definition):
+    """A clone starts with the description and category of its source (a new, independent entry)."""
+    source = template_library.entry(template_library.BLOCK, source_key)
+    if source and (source.description or source.category):
+        TemplateMeta.objects.update_or_create(kind=TemplateMeta.BLOCK, key=user_key(definition), defaults={
+            "description": source.description, "category": source.category})
+
+
+def preview_context(request):
+    """Site and theme chosen next to the Designer preview (default: the first site, light)."""
+    from .library import preview_request, site_roots
+    roots = site_roots()
+    root = next((root for root, _ in roots if str(root.pk) == request.POST.get("preview_site")), roots[0][0] if roots else None)
+    theme = "dark" if request.POST.get("preview_theme") == "dark" else "light"
+    return roots, root, theme, preview_request
 
 
 def designer_edit(site, request, template_id=None):
@@ -118,7 +136,7 @@ def designer_edit(site, request, template_id=None):
             source = builtin_source(builtin)
         except ValidationError:
             return HttpResponseBadRequest("Unknown built-in template.")
-        definition = BlockTemplate(name=builtin, html_source=source, css_source="", sample_data=deepcopy(DEFAULT_SAMPLE))
+        definition = BlockTemplate(name=builtin_name(builtin), html_source=source, css_source="", sample_data=deepcopy(DEFAULT_SAMPLE))
     else:
         require(request, "add")
         definition = BlockTemplate(name="New block", html_source=DEFAULT_HTML, css_source=DEFAULT_CSS, sample_data=deepcopy(DEFAULT_SAMPLE))
@@ -133,7 +151,7 @@ def designer_edit(site, request, template_id=None):
                 definition = BlockTemplate(**{key: deepcopy(getattr(source, key)) for key in ("name", "html_source", "css_source", "field_schema", "sample_data")})
                 definition.name = (source.name + " (copy)")[:160]
             else:
-                definition.name = (clone + " (copy)")[:160]
+                definition.name = (builtin_name(clone) + " (copy)")[:160]
                 try:
                     definition.html_source = builtin_source(clone)
                 except ValidationError:
@@ -170,8 +188,10 @@ def designer_edit(site, request, template_id=None):
                     form.add_error(None, "Confirm deletion explicitly.")
                 else:
                     audit(request, current, DELETION, "Deleted unused user block template.")
+                    TemplateMeta.objects.filter(kind=TemplateMeta.BLOCK, key=user_key(current)).delete()
                     current.delete()
-                    return HttpResponseRedirect(site.url("cms_designer"))
+                    messages.success(request, "Template deleted.")
+                    return HttpResponseRedirect(site.url("cms_templates") + "?tab=blocks")
         elif action == "replace":
             require(request, "change")
             try:
@@ -195,24 +215,26 @@ def designer_edit(site, request, template_id=None):
                     sample_items = [SimpleNamespace(**item, text_html=render_block_item_markdown(item["text"])) for item in values["items"]]
                     sample_block = SimpleNamespace(pk=0, template=builtin, **{name: values["block"][name] for name in ("title", "subtitle", "text")}, data=values["data"], items=SimpleNamespace(all=lambda: sample_items))
                     sample_page = SimpleNamespace(title=values["page"]["title"], get_absolute_url=lambda: values["page"]["url"])
-                    html = cms_render_block(Context({"MEDIA_URL": settings.MEDIA_URL, "menu_footer": [], "menu_nav": []}), sample_block, sample_page, values["lang"])
+                    _, root, _, adapt = preview_context(request)
+                    context = RequestContext(adapt(request, root, values["lang"]), {"MEDIA_URL": settings.MEDIA_URL, "lang": values["lang"]})
+                    html = cms_render_block(context, sample_block, sample_page, values["lang"])
                 else:
                     html = validate_definition(candidate, existing=action != "preview")
                 if action == "preview":
-                    from cms.services.preview_assets import preview_icon_font
+                    from .library import block_document, sandboxed
                     sample_path = urlsplit(candidate.sample_data.get("page", {}).get("url") or "/").path
                     if not sample_path.startswith("/") or sample_path.startswith("//"):
                         sample_path = "/"
-                    response = TemplateResponse(request, "admin/cms/editor/block_preview.html", {"rendered_block": html, "lang": candidate.sample_data.get("lang", "en"), "preview_icon_font": preview_icon_font(), "preview_base_url": sample_path})
-                    response["Content-Security-Policy"] = "sandbox allow-scripts; frame-ancestors 'self'"
-                    response["X-Frame-Options"] = "SAMEORIGIN"
-                    response["Referrer-Policy"] = "no-referrer"
-                    patch_cache_control(response, private=True, no_store=True)
-                    return response
+                    lang = candidate.sample_data.get("lang", "en")
+                    _, root, theme, adapt = preview_context(request)
+                    # The selected site's base template, theme, brand and assets; same renderer as before.
+                    return sandboxed(block_document(adapt(request, root, lang), html, lang, theme, sample_path))
                 if action == "save":
                     if usage_count and not form.cleaned_data["confirm_apply"]:
                         raise ValidationError("Confirm applying changes to existing blocks and published pages.")
                     save_definition(candidate, form.cleaned_data["revision_guard"])
+                    if not existing and request.GET.get("clone"):
+                        copy_catalogue_details(request.GET["clone"], candidate)
                     audit(request, candidate, CHANGE if existing else ADDITION, "Saved user block template definition.")
                     messages.success(request, "Template saved. Existing pages use it immediately; no deployment is needed.")
                     return HttpResponseRedirect(site.url("cms_designer_edit", candidate.pk))
@@ -226,8 +248,11 @@ def designer_edit(site, request, template_id=None):
             patch_cache_control(response, private=True, no_store=True)
             response["Content-Security-Policy"] = "sandbox; frame-ancestors 'self'"
             return response
+    from .library import site_roots
+    entry = template_library.entry(template_library.BLOCK, key) if existing or builtin else None
     return TemplateResponse(request, "admin/cms/editor/designer.html", {
         **site.each_context(request), "title": "Block Designer · " + definition.name, "form": form,
+        "entry": entry, "preview_sites": site_roots(), "meta_query": urlencode({"kind": "block", "key": key}),
         "adminform": AdminForm(form, form.fieldsets, {}), "definition": definition, "builtin": builtin,
         "can_change": can_change, "can_add": request.user.has_perm("cms.add_blocktemplate"),
         "can_delete": existing and request.user.has_perm("cms.delete_blocktemplate"),

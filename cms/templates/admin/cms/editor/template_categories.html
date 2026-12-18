@@ -1,0 +1,17 @@
+{% extends "admin/cms/editor/base.html" %}{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/templates.css' %}">{% endblock %}
+{% block workspace %}
+<p class="cms-designer-toolbar"><a href="{% url 'admin:cms_templates' %}">← Templates</a></p>
+<p class="cms-intro">One category per template describes its purpose. Renaming or deleting a category never changes templates or pages; templates of a deleted category move to the category you choose.</p>
+{% for error in errors %}<p class="errornote">{{ error }}</p>{% endfor %}
+<section class="cms-panel"><h2>Categories</h2>
+<ul class="cms-tpl-categories">
+{% for category in categories %}<li><div><strong>{{ category.name }}</strong> <small>· {{ category.template_count }} template{{ category.template_count|pluralize }} · <code>{{ category.slug }}</code></small></div>
+{% if can_change %}<form method="post" class="cms-tpl-inline">{% csrf_token %}<input type="hidden" name="action" value="rename"><input type="hidden" name="category" value="{{ category.pk }}"><label><span class="sr-only">New name for {{ category.name }}</span><input name="name" value="{{ category.name }}" maxlength="80" required></label><button class="cms-action">Rename</button></form>{% endif %}
+{% if can_delete %}<form method="post" class="cms-tpl-inline">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="category" value="{{ category.pk }}"><label>Move its templates to <select name="target"><option value="">Uncategorized</option>{% for other in categories %}{% if other.pk != category.pk %}<option value="{{ other.pk }}">{{ other.name }}</option>{% endif %}{% endfor %}</select></label><button class="cms-action">Delete category</button></form>{% endif %}
+</li>{% endfor %}
+<li><strong>Uncategorized</strong> <small>· {{ uncategorized }} template{{ uncategorized|pluralize }} · shown when no category is set</small></li>
+</ul>
+{% if can_add %}<form method="post" class="cms-tpl-inline">{% csrf_token %}<input type="hidden" name="action" value="add"><label>New category <input name="name" maxlength="80" required></label><button class="cms-save">Add category</button></form>{% endif %}
+</section>
+{% endblock %}

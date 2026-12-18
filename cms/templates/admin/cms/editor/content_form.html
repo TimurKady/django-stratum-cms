@@ -2,6 +2,7 @@
 {% load static %}
 {% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/designer.css' %}"><script defer src="{% static 'cms/editor/content.js' %}"></script>{% endblock %}
 {% block form_top %}{{ block.super }}{% if content_snapshot %}<input type="hidden" name="content_snapshot" value="{{ content_snapshot }}">{% endif %}
+{% if opts.model_name == 'pageblock' and has_change_permission and original %}<p class="cms-note"><a href="{% url 'admin:cms_template_pick' %}?block={{ original.pk }}">Change template visually</a> · content is kept; incompatible fields are shown before the change.</p>{% elif opts.model_name == 'pageblock' and not original and request.GET.page %}<p class="cms-note"><a href="{% url 'admin:cms_template_pick' %}?page={{ request.GET.page|urlencode }}">Choose template visually</a></p>{% endif %}
 {% if original and has_change_permission %}<p class="cms-note">{% if can_pick_media and opts.model_name != 'webpage' %}<a href="{% url 'admin:cms_media' %}?kind={% if opts.model_name == 'pageblock' %}block{% else %}item{% endif %}&amp;id={{ original.pk }}">Select / upload image</a> · {% endif %}Move using the parent field. Delete uses Django's dependency confirmation.</p>{% endif %}{% endblock %}
 {% block content %}
 {% if editor_page %}
@@ -13,7 +14,7 @@
 <h2>Structure · {{ editor_page.title }}</h2>
 <p><a href="{% url 'admin:cms_webpage_change' editor_page.pk %}">Page settings</a> · <a href="{% url 'admin:cms_preview' editor_page.pk %}">Preview</a></p>
 <p class="cms-note">Save changes before preview. Saving published content updates the website.</p>
-{% if can_add_blocks %}<a class="cms-action" href="{% url 'admin:cms_pageblock_add' %}?page={{ editor_page.pk }}">+ Add block</a>{% endif %}
+{% if can_add_blocks %}<a class="cms-action" href="{% url 'admin:cms_template_pick' %}?page={{ editor_page.pk }}">+ Add block</a>{% endif %}
 <div class="cms-sort-list" data-form="cms-block-order">
 {% for block in editor_blocks %}
 <article class="cms-sort-row" data-id="{{ block.pk }}" {% if can_edit_blocks %}draggable="true"{% endif %}>

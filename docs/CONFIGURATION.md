@@ -38,6 +38,36 @@ For asynchronous processing configure the existing Celery broker and workers. Ba
 With more than one process (several Gunicorn workers, Celery), `CACHES["default"]` must be a cache shared by all of them (Redis, Memcached or database): django-fast-treenode ≥ 3.2.12 keeps the page tree cache of every process current through it (`TREENODE_SHARED_CACHE`, default `"default"`).
 
 Permissions are ordinary Django Groups and Permissions. Grant content, media and template editing only as required. Translation corrections are restricted to a superuser because one dictionary entry can affect every page. Review actual uses before applying a correction.
+## Template library defaults (1.4.0)
+
+Templates lists the files below `website/blocks/` and `website/pages/` that the Django template
+loaders find, in loader order: a host file with the same path as a CMS file is the same template
+(source *Host project*, marked as overriding the CMS file), never a second entry. Display names,
+descriptions and categories that editors set are stored in the database (`TemplateMeta`,
+`TemplateCategory`) and survive package updates. Before that, the CMS supplies defaults for its own
+files, and a host project can describe its files (or replace CMS defaults) declaratively:
+
+```python
+CMS_TEMPLATE_METADATA = {
+    "block": {
+        "pricing.html": {"name": "Pricing Table", "category": "data",
+                         "description": "Plans side by side with prices and a button each."},
+    },
+    "layout": {
+        "workspace.html": {"name": "Workspace", "description": "Signed-in application pages."},
+        "kiosk.html": {"name": "Kiosk", "system": True},
+    },
+}
+```
+
+`category` is a category slug (`hero`, `content`, `layout`, `cards`, `data`, `process`, `cta`, `forms`,
+`navigation`, `custom`, or one created in Templates → Categories). `system: True` keeps a layout or
+block out of every choice for new assignments (the CMS marks `maintenance.html` this way). Keys
+without metadata get a readable name from the file name. Invalid definitions raise
+`ImproperlyConfigured`. Catalogue permissions are the ordinary model permissions of
+`cms.TemplateMeta` (details, archive) and `cms.TemplateCategory`; they do not grant
+`cms.*_blocktemplate` (HTML/CSS of Custom templates).
+
 ## Crawling & discovery
 
 Each site serves three files at the root of its canonical domain, from the database,

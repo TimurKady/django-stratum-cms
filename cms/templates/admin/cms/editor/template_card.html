@@ -1,0 +1,12 @@
+<article class="cms-tpl-card{% if c.row.archived %} cms-tpl-archived{% endif %}{% if c.row.missing %} cms-tpl-missing{% endif %}">
+  {% include "admin/cms/editor/template_thumbnail.html" %}
+  <div class="cms-tpl-body">
+    <h2>{{ c.row.name }}</h2>
+    <p class="cms-tpl-sub">{{ c.row.category_name }} · <code title="Technical identifier (read-only)">{{ c.row.key }}</code></p>
+    {% if c.row.description %}<p class="cms-tpl-desc">{{ c.row.description }}</p>{% endif %}
+    <p class="cms-tpl-meta"><span class="cms-tpl-badge cms-src-{{ c.row.source }}">{{ c.row.source_label }}</span>{% if c.row.overrides_cms %} <span class="cms-tpl-badge" title="The host project file replaces the CMS file with the same path">overrides CMS file</span>{% endif %}{% if c.row.system %} <span class="cms-tpl-badge">System</span>{% endif %} · <span class="cms-tpl-status">{{ c.row.status }}</span> · <a href="{{ c.usage_url }}">{{ c.row.uses }} {% if c.row.kind == 'layout' %}page{{ c.row.uses|pluralize }}{% else %}block{{ c.row.uses|pluralize }}{% endif %}</a>{% if c.row.custom %} · revision {{ c.row.definition.revision }}{% endif %}</p>
+    {% if c.row.missing %}<p class="cms-tpl-warning">The template file or definition no longer exists. Pages that use it show an error for this block or page until it is restored or the content is moved to another template.</p>{% endif %}
+    <div class="cms-tpl-actions">{% if c.preview_url %}<a href="{{ c.preview_url }}">Preview</a>{% endif %}<a href="{{ c.usage_url }}">Where used</a>{% if c.meta_url %}<a href="{{ c.meta_url }}">Edit details</a>{% endif %}{% if c.designer_url %}<a href="{{ c.designer_url }}">{% if c.row.custom %}Open in Designer{% else %}View source{% endif %}</a>{% endif %}{% if c.clone_url %}<a href="{{ c.clone_url }}">Clone</a>{% endif %}
+    {% if c.meta_url %}<form method="post" action="{{ c.meta_url }}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button name="action" value="{% if c.row.archived %}restore{% else %}archive{% endif %}">{% if c.row.archived %}Restore{% else %}Archive{% endif %}</button></form>{% endif %}</div>
+  </div>
+</article>

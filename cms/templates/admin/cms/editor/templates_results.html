@@ -1,0 +1,5 @@
+<p class="cms-note">{{ total }} template{{ total|pluralize }}{% if params.site or params.page %} used on the selected {% if params.page %}page{% else %}site{% endif %} (counts within it){% endif %}.</p>
+<div class="cms-tpl-list">
+{% for c in cards %}{% include "admin/cms/editor/template_card.html" %}{% empty %}<p class="cms-panel">No templates match. Change the search or filters.</p>{% endfor %}
+</div>
+{% if page_of_rows.has_other_pages %}<nav class="cms-tpl-pages" aria-label="Template pages">{% if page_of_rows.has_previous %}<a href="?{{ pagination_query }}&amp;p={{ page_of_rows.previous_page_number }}">Previous</a>{% endif %} <span>{{ page_of_rows.number }} / {{ page_of_rows.paginator.num_pages }}</span> {% if page_of_rows.has_next %}<a href="?{{ pagination_query }}&amp;p={{ page_of_rows.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}

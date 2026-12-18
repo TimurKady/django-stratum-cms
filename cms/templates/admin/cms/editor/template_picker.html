@@ -1,0 +1,19 @@
+{% extends "admin/cms/editor/base.html" %}{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/templates.css' %}"><script defer src="{% static 'cms/editor/templates.js' %}"></script>{% endblock %}
+{% block workspace %}
+<p class="cms-designer-toolbar"><a href="{{ back_url }}">← {% if picked_block %}Back to the block{% else %}Back to {{ page.title }}{% endif %}</a></p>
+{% if picked_block %}<p class="cms-intro">Current template: <strong>{{ current_row.name|default:picked_block.template }}</strong>{% if current_row.archived %} (archived){% elif current_row.missing %} (missing){% endif %}. Changing it keeps every content field, item, translation and the block's position.</p>{% endif %}
+{% for problem in problems %}<p class="errornote">{{ problem }}</p>{% endfor %}
+<form method="get" id="cms-tpl-filters" class="cms-tpl-filters" data-results="cms-tpl-results" role="search">
+  {% if picked_block %}<input type="hidden" name="block" value="{{ picked_block.pk }}">{% else %}<input type="hidden" name="page" value="{{ page.pk }}">{% endif %}
+  <label class="cms-tpl-search"><span class="sr-only">Find a template</span><input type="search" name="q" value="{{ params.q }}" placeholder="Find a template..." autocomplete="off" aria-label="Find a template"></label>
+  <label><span class="sr-only">Category</span><select name="category" aria-label="Category"><option value="">All categories</option><option value="none" {% if params.category == 'none' %}selected{% endif %}>Uncategorized</option>{% for category in categories %}<option value="{{ category.pk }}" {% if params.category == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+  <noscript><button class="cms-action">Apply</button></noscript>
+</form>
+<form method="{% if picked_block %}post{% else %}get{% endif %}" action="{% if picked_block %}{{ request.get_full_path }}{% else %}{{ add_url }}{% endif %}" class="cms-tpl-pick">
+  {% if picked_block %}{% csrf_token %}<input type="hidden" name="block" value="{{ picked_block.pk }}"><input type="hidden" name="content_snapshot" value="{{ content_snapshot }}">{% else %}<input type="hidden" name="page" value="{{ page.pk }}">{% endif %}
+  <div id="cms-tpl-results" aria-live="polite">{% include "admin/cms/editor/template_picker_results.html" %}</div>
+  {% if hidden %}<section class="cms-panel cms-tpl-warning-panel" role="alert"><h2>Some content will not be shown</h2><p>The chosen template does not display these filled fields. They are kept and appear again if you switch back or to a template that uses them:</p><ul>{% for path in hidden %}<li><code>{{ path }}</code></li>{% endfor %}</ul><label><input type="checkbox" name="confirm_hidden" value="yes" required> Change the template; keep these values unshown</label></section>{% endif %}
+  <footer class="cms-tpl-picker-footer"><span>Site: {{ site_name }} · Languages: {{ languages|join:", " }}</span><button class="cms-save">{% if picked_block %}Change template{% else %}Add block{% endif %}</button></footer>
+</form>
+{% endblock %}

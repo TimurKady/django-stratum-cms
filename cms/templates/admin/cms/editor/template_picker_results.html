@@ -1,0 +1,9 @@
+<div class="cms-tpl-grid" role="radiogroup" aria-label="Block templates">
+{% for c in cards %}<label class="cms-tpl-option">
+  <input type="radio" name="template" value="{{ c.row.key }}" required {% if c.row.key == chosen %}checked{% endif %}{% if picked_block and c.row.key == picked_block.template %} disabled{% endif %}>
+  {% include "admin/cms/editor/template_thumbnail.html" %}
+  <span class="cms-tpl-option-name">{{ c.row.name }}</span>
+  <span class="cms-tpl-option-sub">{{ c.row.category_name }}{% if c.row.description %} · {{ c.row.description|truncatechars:90 }}{% endif %}</span>
+  <a class="cms-tpl-option-preview" href="{{ c.preview_url }}" target="_blank" rel="noopener">Preview</a>
+</label>{% empty %}<p class="cms-panel">No active templates match. Change the search or category.</p>{% endfor %}
+</div>

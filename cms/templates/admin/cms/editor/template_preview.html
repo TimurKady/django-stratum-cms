@@ -1,0 +1,16 @@
+{% extends "admin/cms/editor/base.html" %}{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'cms/editor/content.css' %}"><link rel="stylesheet" href="{% static 'cms/editor/templates.css' %}">{% endblock %}
+{% block workspace %}
+<p class="cms-designer-toolbar">{% if back %}<a href="{{ back }}">← Back</a>{% endif %}<a href="{% url 'admin:cms_templates' %}{% if kind == 'layout' %}?tab=layouts{% endif %}">Templates</a><a href="{{ card.usage_url }}">Where used</a>{% if card.meta_url %}<a href="{{ card.meta_url }}">Edit details</a>{% endif %}</p>
+<p class="cms-note">Rendered by the public renderer with the selected site's base template, theme and assets. {% if kind == 'layout' %}The layout is shown around the saved content of the chosen page; the page keeps its own layout.{% else %}Sample data comes from the template; existing content is shown read-only.{% endif %} Nothing is saved, translated or published.</p>
+<form method="get" class="cms-tpl-filters cms-tpl-preview-controls">
+  <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="key" value="{{ row.key }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  <label>Site <select name="site">{% for site_root, name in roots %}<option value="{{ site_root.pk }}" {% if root and site_root.pk == root.pk %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <label>Language <select name="lang">{% for language in languages %}<option {% if language == lang %}selected{% endif %}>{{ language }}</option>{% endfor %}</select></label>
+  <label>Theme <select name="theme"><option value="light" {% if theme == 'light' %}selected{% endif %}>Light</option><option value="dark" {% if theme == 'dark' %}selected{% endif %}>Dark</option></select></label>
+  <label>Width <select name="width"><option value="desktop" {% if width == 'desktop' %}selected{% endif %}>Desktop · 1280 px</option><option value="mobile" {% if width == 'mobile' %}selected{% endif %}>Mobile · 390 px</option></select></label>
+  <label>{% if kind == 'layout' %}Page{% else %}Data{% endif %} <select name="data">{% if kind == 'layout' %}<option value="">Root page of the site</option>{% else %}<option value="">Sample data</option>{% endif %}{% for value, label in uses %}<option value="{{ value }}" {% if data == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <button class="cms-action">Show</button>
+</form>
+<div class="cms-tpl-stage"><iframe class="cms-tpl-frame" style="width:{{ width_px }}px" title="Template preview: {{ row.name }}" sandbox="allow-scripts" referrerpolicy="no-referrer" src="{{ render_url }}"></iframe></div>
+{% endblock %}
