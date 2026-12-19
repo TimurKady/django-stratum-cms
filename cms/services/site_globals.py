@@ -77,8 +77,21 @@ class SiteGlobalsBuilder:
             "language_switcher": self._get_language_switcher_payload(),
             "language_switcher_disabled": self._is_language_switcher_disabled(),
             "navbar_auth_state_visible": self._is_private_space_request(),
+            "contact_form": self._get_contact_form(),
         }
         return self._apply_overrides(context)
+
+    def _get_contact_form(self) -> dict[str, object]:
+        """Whether this site shows its contact form; only the fact and the endpoint, never the recipient."""
+        if not self.site.config.contact_enabled or getattr(self.request, "website_maintenance", False):
+            return {"enabled": False}
+        from django.urls import NoReverseMatch, reverse
+        from cms.contact import texts
+        try:
+            url = reverse("cms:contact", kwargs={"lang": self.lang})
+        except NoReverseMatch:
+            return {"enabled": False}
+        return {"enabled": True, "url": url, **texts(self.lang, "loading", "load_error")}
 
     def _get_public_branding(self) -> dict[str, object]:
         config = self.site.config

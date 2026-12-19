@@ -230,6 +230,7 @@
 
   <script src="{% static 'website/vendors/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
   <script src="{% static 'website/js/cortex_toast.js' %}"></script>
+  {% include "website/includes/contact_modal.html" %}
 
   {% block extra_js %}
     {% for js_file in js %}

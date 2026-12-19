@@ -1,0 +1,40 @@
+{% comment %}Contact form of the site (1.5.0): the former Talk-to-our-team form, loaded into #talkToTeamModal. Bootstrap only.{% endcomment %}
+<form method="post" action="{{ action }}" data-contact-form data-error="{{ t.failed }}">
+  {% csrf_token %}
+  <div class="modal-header">
+    <h5 class="modal-title" id="talkToTeamModalLabel">{{ t.title }}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ t.close }}"></button>
+  </div>
+  <div class="modal-body">
+    <input type="hidden" name="website" value="">
+    <input type="hidden" name="page" value="">
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="contactName">{{ t.name }}</label>
+        <input class="form-control" id="contactName" name="name" maxlength="120" autocomplete="name" required>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="contactEmail">{{ t.email }}</label>
+        <input class="form-control" id="contactEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="contactCompany">{{ t.company }}</label>
+        <input class="form-control" id="contactCompany" name="company" maxlength="200" autocomplete="organization">
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="contactRole">{{ t.role }}</label>
+        <input class="form-control" id="contactRole" name="role" maxlength="200" autocomplete="organization-title">
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="contactMessage">{{ t.message }}</label>
+        <textarea class="form-control" id="contactMessage" name="message" rows="6" maxlength="5000" required></textarea>
+      </div>
+    </div>
+    {% if privacy %}<p class="form-text mt-3 mb-0">{{ privacy.before }}<a href="{{ privacy.url }}" target="_blank" rel="noopener">{{ privacy.label }}</a>{{ privacy.after }}</p>{% endif %}
+    <div class="alert mt-3 mb-0 d-none" role="alert" data-contact-status></div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ t.close }}</button>
+    <button type="submit" class="btn btn-primary">{{ t.send }}</button>
+  </div>
+</form>

@@ -48,7 +48,8 @@ class SiteProfileForm(forms.ModelForm):
         model = SiteProfile
         fields = ("root", "site_name", "canonical_host", "languages", "x_default_language", "site_up",
                   "maintenance_message", "title", "light_theme", "dark_theme", "base_font_size", "brand_name", "default_description",
-                  "robots_txt", "llms_txt")
+                  "robots_txt", "llms_txt", "contact_form_enabled", "contact_recipient", "contact_subject_prefix",
+                  "contact_privacy_url")
         widgets = {"site_up": forms.CheckboxInput}
 
     def __init__(self, *args, **kwargs):
@@ -92,7 +93,7 @@ class SiteProfileForm(forms.ModelForm):
             for name in ("new_root_title", "new_root_slug"):
                 if name in self.fields:
                     self.fields[name].widget = UnfoldAdminTextInputWidget()
-            for name in ("site_up", "confirm_availability"):
+            for name in ("site_up", "confirm_availability", "contact_form_enabled"):
                 self.fields[name].widget = UnfoldBooleanSwitchWidget()
         for name, placeholder in (("robots_txt", "User-agent: *\nDisallow: /drafts/\nAllow: /"),
                                   ("llms_txt", "# Site name\n\n> One-line description of the site.\n\n## Key pages\n- [Page](https://example.com/en/page/): what it covers")):
@@ -101,6 +102,8 @@ class SiteProfileForm(forms.ModelForm):
                 self.fields[name].widget = UnfoldAdminTextareaWidget()
             self.fields[name].widget.attrs.update(rows=10, spellcheck="false", placeholder=placeholder,
                                                   style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace")
+        self.fields["contact_subject_prefix"].widget.attrs["placeholder"] = "[Site name]"
+        self.fields["contact_privacy_url"].widget.attrs["placeholder"] = "/{lang}/privacy-notice/"
         for name in IMAGES:
             self.fields[f"{name}_upload"].widget.attrs["accept"] = VECTOR_ACCEPT if name in VECTOR_IMAGES else RASTER_ACCEPT
         self._images = {}

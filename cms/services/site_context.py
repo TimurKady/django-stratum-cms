@@ -43,6 +43,7 @@ class EffectiveConfig:
     maintenance_message: str = ""
     og_image: str = ""
     legacy: bool = False
+    contact_enabled: bool = False
 
 
 @dataclass(frozen=True)
@@ -91,6 +92,12 @@ def legacy_values(global_config, profile=None):
         default_brand_name=default_brand_name(), admin_theme_title=admin_theme_title)
 
 
+def contact_available(profile):
+    """The contact form of a site works only with a host, a recipient and a delivery callable of the host project."""
+    return bool(profile.contact_form_enabled and profile.canonical_host and profile.contact_recipient
+                and getattr(settings, "CMS_CONTACT_DELIVERY", None))
+
+
 def profile_config(profile):
     """A profile's own values; empty columns mean CMS defaults, never the singleton."""
     from cms.services.legacy_site import parse_languages
@@ -104,6 +111,8 @@ def profile_config(profile):
         "base_font_size": profile.base_font_size,
         "site_up": bool(profile.site_up), "logo": profile.logo or "", "favicon": profile.favicon,
         "maintenance_message": profile.maintenance_message or "", "og_image": profile.og_image or "",
+        # Only the fact: the recipient never leaves the database row (contact form, 1.5.0).
+        "contact_enabled": contact_available(profile),
     }
     return values
 

@@ -4,6 +4,14 @@ Released versions, newest first. Dates are the publication dates (UTC) of the Gi
 releases. Versions before 1.2.0 were not tagged or published. Upgrade steps and rollback
 for each version are in [docs/UPGRADE.md](docs/UPGRADE.md).
 
+## 1.5.0 — unreleased
+
+* **Contact form** per site: a Bootstrap modal with the former "Talk to our team" form (name, email, company, role, message), opened by any element with the class `.js-talk-to-team-modal-trigger` and by a link ending in `#contact`. The form is loaded on demand and sent by `fetch`; no separate contact page, no stored messages.
+* New **Contact Form** tab in the site profile: enable, recipient email, email subject prefix, privacy notice. Off by default. The recipient stays on the server: it is never put into HTML, JavaScript or the form's JSON.
+* Protection: CSRF, honeypot, an atomic `cache.add()` rate limit per site and visitor address (`request.client_ip`), a message length limit, single-line headers, no redirects. No CAPTCHA service. Technical logs carry the site id and an error class, never the message or personal data.
+* Delivery is the host project's: `CMS_CONTACT_DELIVERY` names a callable that receives the message (SMTP, Celery and secrets are not part of the CMS). Without it the form is unavailable.
+* Migration `0013` adds four columns with database defaults; existing sites are unchanged.
+
 ## 1.4.5 — 2026-12-19
 
 * `robots.txt`, `sitemap.xml` and `llms.txt` no longer answer HTTP 500 when `WEBSITE_CRAWL_POLICY` or `WEBSITE_CANONICAL_HOST` is not set: both settings are optional now. Unset policy means `prelaunch` (robots.txt blocks all; sitemap.xml and llms.txt 404); a site opens only with `launch` and a known canonical host. The Site profile admin page reads the policy the same way.

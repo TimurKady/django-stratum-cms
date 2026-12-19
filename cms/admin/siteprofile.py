@@ -103,6 +103,7 @@ class SiteProfileAdmin(ModelAdmin):
         ("SEO", {"fields": ("brand_name", "default_description", "crawling_discovery", "robots_txt", "robots_effective",
                             "llms_txt", "sitemap_info")}),
         ("Open Graph", {"fields": ("og_image_mode", "og_image_current", "og_image_upload")}),
+        ("Contact Form", {"fields": ("contact_form_enabled", "contact_recipient", "contact_subject_prefix", "contact_privacy_url")}),
     )
 
     @admin.display(description="Crawling & discovery")

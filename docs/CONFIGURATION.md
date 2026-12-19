@@ -125,6 +125,61 @@ and `X-Content-Type-Options: nosniff` keeps any file opened directly inert. SVG 
 already in storage before 1.3.1 were never cleaned: "Add earlier CMS uploads" does not
 adopt them; upload them again through Media.
 
+## Contact form (1.5.0)
+
+A site can offer visitors a contact form without publishing an email address. It is a Bootstrap modal
+(`#talkToTeamModal`) rendered by `website/base.html`, so every layout that extends the base gets it.
+
+**Site profile → Contact Form** (per site, off by default): *Enable contact form*, *Recipient email*,
+*Email subject prefix*, *Privacy notice* (a site path such as `/{lang}/privacy/` or an `https://` address;
+`{lang}` becomes the page language; empty hides the sentence). Enabling needs a canonical host (the site is
+recognised by its host, never by a request parameter) and a recipient.
+
+**Opening it.** Any element with the class `.js-talk-to-team-modal-trigger` (the class of the earlier Cortex
+site), and any link to `#contact` (for example `https://example.com/en/#contact`; also on page load). Both call
+one function. On a site without the form the class and the fragment do nothing special.
+
+**Host project.** Add `CMS_CONTACT_DELIVERY = "myproject.mail.deliver_contact"`: a callable taking one
+JSON-serialisable `dict`. Without it the form stays unavailable. The CMS has no mail settings and stores nothing.
+
+```python
+payload = {
+    "site": {"id": 3, "root_id": 7, "name": "Operanda", "host": "operanda.example.com"},
+    "recipient": "support@example.com",      # from the profile; never sent to the browser
+    "subject_prefix": "[Operanda]", "lang": "en",
+    "name": "...", "email": "...", "company": "", "role": "", "message": "...",   # single-line fields, message up to 5000 characters
+    "page_url": "https://operanda.example.com/en/pricing/",   # "" unless it is a page of the same host
+    "ip": "203.0.113.9", "ua": "...", "ts": "2026-12-19T10:00:00+00:00",
+}
+```
+
+Minimal asynchronous delivery (Celery task retried on failure; configure `EMAIL_*` and `DEFAULT_FROM_EMAIL`):
+
+```python
+# myproject/mail.py
+from celery import shared_task
+from django.core.mail import EmailMultiAlternatives
+
+def deliver_contact(payload):
+    send_contact.delay(payload)
+
+@shared_task(bind=True, autoretry_for=(OSError,), retry_backoff=True, max_retries=5)
+def send_contact(self, payload):
+    site = payload["site"]
+    subject = f"{payload['subject_prefix']} {payload['company'] or payload['name']}".strip()
+    body = f"Site: {site['name']} ({site['host']})\nFrom: {payload['name']} <{payload['email']}>\n\n{payload['message']}"
+    EmailMultiAlternatives(subject, body, to=[payload["recipient"]], reply_to=[payload["email"]]).send()
+```
+
+The payload holds personal data and the recipient: do not log it. The public endpoint is
+`/<lang>/_contact/` (`cms:contact`, part of `cms.urls`: `GET` the form, `POST` the message, JSON answers); proxies
+must pass it to the application like any page. Visitor-facing texts are translated by `cms.translator` (English
+without it). Behind a reverse proxy set `TRUSTED_PROXY_IPS` and install `cms.middleware.ProxyHeaderClientIpMiddleware`,
+otherwise all visitors share the proxy's rate-limit bucket.
+
+Limits: one message per site and visitor address per minute (`cache.add()`; use a shared cache such as Redis with several
+workers); message up to 5000 characters (`CMS_CONTACT_MESSAGE_MAX_LENGTH`).
+
 ## Sites (1.3)
 
 A `SiteProfile` holds the public configuration of one site. It belongs to one root
@@ -284,6 +339,8 @@ All settings are optional unless marked required. `WEBSITE_*`, `CMS_*` and `TRAN
 | `OPENAI_API_KEY`, `OPENAI_PROJECT`, `OPENAI_TRANSLATION_MODEL`, `OPENAI_TRANSLATION_REASONING_EFFORT`, `OPENAI_TRANSLATION_TIMEOUT`, `OPENAI_TRANSLATION_MAX_RETRIES`, `OPENAI_TRANSLATION_BATCH_WINDOW` | | OpenAI backend |
 | `WEBSITE_TRANSLATION_MODE` | `"sync"` | `batch` uses the OpenAI Batch API through `MaterializationJob` |
 | `WEBSITE_REWARM_ON_SITE_CONFIGURATION_SAVE`, `WEBSITE_REWARM_PAGE_LIMIT` | | HTML cache rewarm after a configuration save |
+| `CMS_CONTACT_DELIVERY` | none | dotted path of the host's delivery callable for the contact form; without it the form is unavailable (1.5.0) |
+| `CMS_CONTACT_MESSAGE_MAX_LENGTH` | `5000` | longest accepted contact message |
 | `TRUSTED_PROXY_IPS` | `[]` | proxies whose `X-Forwarded-For` is trusted by `ProxyHeaderClientIpMiddleware` |
 
 Request hooks for host views (unchanged from the source): `request.website_context_overrides`,

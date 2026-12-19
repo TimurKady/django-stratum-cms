@@ -69,6 +69,15 @@ class SiteProfile(models.Model):
     llms_txt = models.TextField(blank=True, default="", db_default="", verbose_name="llms.txt",
         help_text="Markdown or plain text for AI agents: what the site is, guidance and links. Empty: no llms.txt (404). "
                   "Not a replacement for robots.txt or access control.")
+    contact_form_enabled = models.BooleanField(default=False, db_default=False, verbose_name="Enable contact form",
+        help_text="Shows the contact form (a modal window) on this site. Needs a canonical host, a recipient and CMS_CONTACT_DELIVERY in the host project.")
+    contact_recipient = models.EmailField(max_length=254, blank=True, default="", db_default="", verbose_name="Recipient email",
+        help_text="Where messages from this site's contact form are delivered. Never shown to visitors or sent to the browser.")
+    contact_subject_prefix = models.CharField(max_length=60, blank=True, default="", db_default="", verbose_name="Email subject prefix",
+        help_text="Starts the subject of every message from this site, for example [Operanda].")
+    contact_privacy_url = models.CharField(max_length=255, blank=True, default="", db_default="", verbose_name="Privacy notice",
+        help_text="Page or address of the privacy notice linked under the form: /{lang}/privacy/ or https://example.com/privacy/. "
+                  "{lang} becomes the visitor's language. Empty: no link.")
     revision = models.UUIDField(default=uuid4, editable=False)
 
     class Meta:
@@ -93,6 +102,15 @@ class SiteProfile(models.Model):
         legacy = normalize_hostname(getattr(settings, "CMS_LEGACY_HOST", None))
         if self.canonical_host and self.canonical_host in [*reserved, legacy]:
             raise ValidationError({"canonical_host": "This host is reserved by the host project."})
+        self.contact_subject_prefix = " ".join((self.contact_subject_prefix or "").split())
+        self.contact_privacy_url = (self.contact_privacy_url or "").strip()
+        if self.contact_privacy_url and not re.fullmatch(r"(/(?!/)|https?://)\S*", self.contact_privacy_url):
+            raise ValidationError({"contact_privacy_url": "Use a site path starting with / or an http(s) address."})
+        if self.contact_form_enabled:
+            if not self.contact_recipient:
+                raise ValidationError({"contact_recipient": "A recipient is required while the contact form is enabled."})
+            if not self.canonical_host:
+                raise ValidationError({"contact_form_enabled": "The contact form needs the canonical host of the site (General): the site is recognised by its host."})
         for name in ("languages", "x_default_language"):
             value = (getattr(self, name) or "").strip().lower()
             if value and any(not re.fullmatch(r"[a-z]{2}", code.strip()) for code in value.split(",")):

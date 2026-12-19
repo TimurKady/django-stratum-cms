@@ -1,0 +1,102 @@
+{% comment %}
+Modal of the contact form (1.5.0), rendered by website/base.html for a site whose profile enables it.
+Any element with class .js-talk-to-team-modal-trigger opens it; so does a link to #contact.
+The form itself is fetched on demand (it carries a CSRF token; public pages are cached whole).
+{% endcomment %}
+{% if contact_form.enabled %}
+<div class="modal fade" id="talkToTeamModal" tabindex="-1" aria-labelledby="talkToTeamModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content" data-talk-to-team-modal-content data-form-url="{{ contact_form.url }}" data-load-error="{{ contact_form.load_error }}">
+      <div class="modal-body text-center py-5"><div class="spinner-border" role="status"><span class="visually-hidden">{{ contact_form.loading }}</span></div></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var modalElement = document.getElementById("talkToTeamModal");
+  if (!modalElement || !window.bootstrap) { return; }
+  var content = modalElement.querySelector("[data-talk-to-team-modal-content]");
+  var placeholder = content.innerHTML;
+  var loading = null;
+
+  function load() {
+    if (content.dataset.loaded) { return; }
+    if (loading) { return; }
+    loading = fetch(content.dataset.formUrl, {credentials: "same-origin", headers: {"X-Requested-With": "XMLHttpRequest"}})
+      .then(function (response) { if (!response.ok) { throw new Error("form"); } return response.text(); })
+      .then(function (html) { content.innerHTML = html; content.dataset.loaded = "1"; })
+      .catch(function () {
+        content.innerHTML = '<div class="modal-body"></div>';
+        content.firstChild.textContent = content.dataset.loadError;
+      })
+      .then(function () { loading = null; });
+  }
+
+  // The one way to open the modal: clicks on triggers and the #contact fragment both end here.
+  function open() {
+    window.bootstrap.Modal.getOrCreateInstance(modalElement).show();
+    load();
+  }
+
+  function status(form, kind, message) {
+    var box = form.querySelector("[data-contact-status]");
+    box.className = "alert mt-3 mb-0 alert-" + kind;
+    box.textContent = message;
+  }
+
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest(".js-talk-to-team-modal-trigger")) { return; }
+    event.preventDefault();
+    open();
+  });
+
+  function fromFragment() {
+    if (window.location.hash.toLowerCase() === "#contact") { open(); }
+  }
+  window.addEventListener("hashchange", fromFragment);
+  fromFragment();
+
+  modalElement.addEventListener("hidden.bs.modal", function () {
+    if (window.location.hash.toLowerCase() === "#contact") {  // the same link works again
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    if (content.dataset.done) {  // a sent form is replaced by a fresh one (and a fresh CSRF token)
+      content.innerHTML = placeholder;
+      delete content.dataset.loaded;
+      delete content.dataset.done;
+    }
+  });
+
+  content.addEventListener("submit", function (event) {
+    var form = event.target.closest("form[data-contact-form]");
+    if (!form) { return; }
+    event.preventDefault();
+    var submit = form.querySelector("[type=submit]");
+    form.querySelector("[name=page]").value = window.location.href.split("#")[0];
+    form.querySelectorAll(".is-invalid").forEach(function (field) { field.classList.remove("is-invalid"); });
+    submit.disabled = true;
+    fetch(form.action, {method: "POST", body: new FormData(form), credentials: "same-origin",
+                        headers: {"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"}})
+      .then(function (response) {
+        return response.json().then(function (data) { return {ok: response.ok && data.ok, data: data}; });
+      })
+      .then(function (result) {
+        status(form, result.ok ? "success" : "danger", result.data.message || form.dataset.error);
+        if (result.ok) {
+          form.reset();
+          submit.classList.add("d-none");
+          content.dataset.done = "1";
+          form.querySelector(".modal-footer [data-bs-dismiss]").focus();  // the focused Send button is gone
+        } else {
+          (result.data.fields || []).forEach(function (name) {
+            var field = form.elements[name];
+            if (field) { field.classList.add("is-invalid"); }
+          });
+        }
+      })
+      .catch(function () { status(form, "danger", form.dataset.error); })
+      .then(function () { submit.disabled = false; });
+  });
+})();
+</script>
+{% endif %}

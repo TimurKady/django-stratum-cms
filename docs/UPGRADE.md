@@ -1,5 +1,11 @@
 # Upgrade and host integration
 
+## Upgrading to 1.5.0
+
+* Run `migrate`: `0013` adds four columns to the site profile with database defaults (the contact form is off). A code-only rollback to 1.4.x works with the columns present.
+* Nothing changes for a site until its profile enables the contact form. To use it set `CMS_CONTACT_DELIVERY` and see "Contact form" in [CONFIGURATION.md](CONFIGURATION.md).
+* A host layout that does not extend `website/base.html` includes `website/includes/contact_modal.html` itself. A host that already handles `.js-talk-to-team-modal-trigger` must remove its handler for sites that enable the form.
+
 ## Upgrading to 1.4.4 (distribution renamed)
 
 1.4.4 changes packaging only: the distribution is now **`django-stratum-cms`** (wheel
