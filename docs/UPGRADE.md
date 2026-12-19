@@ -1,5 +1,43 @@
 # Upgrade and host integration
 
+## General procedure
+
+1. **Read** the section of each version between yours and the target ([Changelog](../CHANGELOG.md)
+   lists them). Upgrade one minor line at a time if you are unsure (1.3 → 1.4), applying every
+   section in between.
+2. **Back up** the database and the media storage together, and keep `SECRET_KEY` (or
+   `CMS_TRANSLATOR_ENCRYPTION_KEY`) unchanged.
+3. **Install** the new release in the same way as the old one ([Installation](INSTALLATION.md)),
+   including your extras. Dependencies are re-resolved; django-fast-treenode must be ≥ 3.2.12 since 1.4.0.
+4. `python manage.py migrate`, then `python manage.py collectstatic`.
+5. **Restart web processes and Celery workers together.** Do not flush the cache or the broker.
+6. `python manage.py check`, open the public site and the editor; run the commands the version's
+   section mentions (for example `cms_normalize_media`, `cms_site_profiles_report`).
+
+**Migrations** add tables and columns. Reversing one drops only what it added (profile
+settings columns, the template catalogue), never pages, blocks, translations or media; each
+version's section says what is lost and how to roll back. The safest complete rollback is always
+the pre-upgrade backup.
+
+| Version | Last migration | Rollback (details in the version's section) |
+|---|---|---|
+| 1.4.1 – 1.4.3 | `0012_template_library` (no new migration) | code-only to the previous 1.4.x |
+| 1.4.0 | `0012_template_library` | code-only to 1.3.x leaves the two new tables unused and intact |
+| 1.3.2 | `0011_siteprofile_base_font_size` | not qualified separately; restore the pre-upgrade backup |
+| 1.3.1 | `0010_siteprofile_discovery` | `migrate cms 0009_materialize_site_profiles`, then reinstall 1.3.0 (drops robots.txt/llms.txt texts) |
+| 1.3.0 | `0009_materialize_site_profiles` | reinstall 1.2.1 without reversing migrations, or restore the backup |
+| 1.2.x | `0007_siteprofile` | see "Upgrading to 1.2.0" |
+
+**Media compatibility (1.4.1, 1.4.2).** Blocks store library images by storage name
+(`cms/media/<id>/photo.png`); the public address is built at render time with the `media_url`
+filter. Templates you override should use `{{ value|media_url }}` instead of
+`{{ MEDIA_URL }}{{ value }}`. Older values keep rendering; `manage.py cms_normalize_media`
+(dry run) lists them and `--apply` converts them. Rolling back to 1.4.0 keeps converted values valid.
+
+**Page tree compatibility (1.4.0).** The page tree uses django-fast-treenode ≥ 3.2.12, which
+keeps its tree cache in `CACHES["default"]` (`TREENODE_SHARED_CACHE`). With several processes that
+cache must be shared; a per-process local-memory cache can show different trees to different workers.
+
 ## Upgrading to 1.4.3
 
 No migration; run `collectstatic`. Feature Cards and Advantages put an image or an icon in the same
@@ -197,7 +235,7 @@ Media uses Django `default_storage`; check that the selected storage, serving an
 Run Django checks and the host's own compatibility tests before deployment, including overridden templates, URL resolution, access rules, cache namespace, static assets, worker/broker, and real provider access if used. A local demo does not qualify a production host.
 ## Upgrading to 1.2.0
 
-Back up the database and media, install the private wheel and run `manage.py migrate`.
+Back up the database and media, install the wheel and run `manage.py migrate`.
 Migration `0007_siteprofile` adds one table/constraints and creates no profiles or
 content. Existing page IDs, hierarchy and translations are unchanged. A fresh
 installation runs the same migrations. No host-repository or live configuration
@@ -217,3 +255,13 @@ DB/media backup. After removing profiles, migration can be reversed to `0006`;
 this drops profile settings, never page/content/translation rows. Restore the
 backup to recover those settings. Do not run old workers alongside bound sites.
 No PyPI upload, release tag or deployment is included in this change.
+
+## Adopting tables of a former `website` app
+
+An earlier, project-internal version of this CMS used the app label `website` and `website_*`
+tables; the tables here are `cms_*`. Data moves with Django serialization: dump the source
+models, rewrite the model labels `website.*` → `cms.*`, `loaddata` into a database migrated with
+`cms.0001`, then `sqlsequencereset cms translator`. A project that keeps its existing tables renames
+them `website_*` → `cms_*` and records `cms.0001` with `migrate cms 0001 --fake`. Templates keep the
+`website/` namespace (`website/base.html`, `website/blocks/*.html`), so stored `PageBlock.template`
+values resolve unchanged.

@@ -1,122 +1,97 @@
-# cms
+# CMS for Django
 
-Reusable Django app: tree-structured multilingual CMS with pages, blocks, menus, a per-language
-HTML cache and an OpenAI-backed translator. Extracted without new features from the Cortex
-Control Plane `website` app (cortex#3181). Private package: delivered to the Cortex Website as a
-wheel pinned by SHA-256; never published to PyPI. No dependency on Cortex or any host project
-(`tests/test_independence.py`).
+A reusable Django app: a tree-structured, multilingual content management system. Pages
+are built from blocks and items rendered by templates; each public site has its own
+profile (name, languages, themes, branding, optional domain); published pages are cached
+per language. It ships an optional editor workspace (based on
+[django-unfold](https://github.com/unfoldadmin/django-unfold)), a template library, a media
+library and an optional OpenAI-backed translator.
 
-## Packages
+![Page editor](docs/images/editor.png)
 
-| Package | App label | Content |
-|---|---|---|
-| `cms` | `cms` | `WebPage` (django-fast-treenode), `WebPagePlacement`, `PageBlock`, `BlockItem`, `PageBlockI18n`, `BlockItemI18n`, `MaterializationJob`, `SiteConfiguration`; rendering, HTML cache, menus, language switcher, i18n materialization, page ACL (#52), maintenance middleware, robots.txt/sitemap.xml/llms.txt, admin, Celery tasks |
-| `cms.translator` | `translator` | `TranslationEntry`, `TranslationBatchItem`, `translate()` / `{% load translator_filters %}{{ s\|translate:lang }}`, OpenAI interactive and batch backends, approval command |
-| `cms.widgets` | `cms_widgets` | `FlatJsonWidget` with its template and static files |
+## Features
 
-Templates keep the `website/` namespace (`website/base.html`, `website/layout/standard.html`,
-`website/pages/{public,maintenance}.html`, `website/blocks/*.html`): stored
-`PageBlock.template` values (`hero.html`, …) are resolved as `website/blocks/<template>`. A host
-project overrides any of them by putting its own copy earlier in the template search path.
-Static files: `website/vendors/{bootstrap,bootstrap-icons,bootswatch}` (minified builds only),
-`website/css/theme.css`, `website/js/cortex_toast.js`, `admin/flatjson_block_related_modal.js`.
+* **Pages and blocks.** A page tree ([django-fast-treenode](https://pypi.org/project/django-fast-treenode/)),
+  blocks and items on each page, menus and a language switcher, per-page access rules.
+* **Template library.** Built-in block templates and page layouts with names, categories and
+  previews; host projects can add or override templates; trusted administrators can create
+  custom templates in the Template Designer.
+* **Sites.** One site profile per root page: languages, light/dark themes (Bootswatch or
+  themes registered by the host), logo, favicon, Open Graph image, maintenance mode, and
+  optionally one canonical domain, so one installation can serve several domains.
+  This is a shared-administrator CMS, not tenant isolation.
+* **Multilingual.** Content in several languages with a per-language HTML cache and a
+  translation workspace. Automatic translation through OpenAI is optional.
+* **Media library.** Upload, search and reuse images, including SVG (sanitized on upload).
+* **Discovery.** Generated `sitemap.xml`, per-site `robots.txt` and `llms.txt`.
 
-## Installation
+![Template library](docs/images/template-library.png)
 
-For an isolated first run, see [the Fieldnotes demo](demo/README.md). The [editor guide](docs/EDITOR_GUIDE.md), [configuration](docs/CONFIGURATION.md) and [upgrade guide](docs/UPGRADE.md) describe the CMS 1.1 workspace, media, translations and host integration.
+## Requirements
 
-CMS 1.1 package A adds an **opt-in Unfold administrative workspace**. Activation,
-isolated acceptance stand, permissions and screenshots: [package A](docs/CMS_1_1_PACKAGE_A.md).
-The configuration below keeps the existing admin; enabling the editor is explicit.
-Current package A revision: [graphite palette, native tabs, branding and live Translator settings](docs/CMS_1_1_PACKAGE_A_R2.md).
+* Python 3.12 or newer, Django 5.2 (`>=5.2,<6`).
+* SQLite or PostgreSQL. With more than one process, `CACHES["default"]` must be shared
+  (Redis, Memcached or database cache).
+* Optional: Redis or another Celery broker with a worker for background rebuilds and
+  translation jobs; an OpenAI API key for automatic translation. The CMS works without
+  either (see [Configuration](docs/CONFIGURATION.md)).
 
-```python
-INSTALLED_APPS += ["treenode", "import_export", "cms", "cms.translator", "cms.widgets"]
-MIDDLEWARE = [
-    "django.middleware.security.SecurityMiddleware",
-    "cms.middleware.ProxyHeaderClientIpMiddleware",       # request.client_ip (TRUSTED_PROXY_IPS)
-    "django.contrib.sessions.middleware.SessionMiddleware",
-    "django.middleware.locale.LocaleMiddleware",
-    "cms.translator.middleware.TranslationInterceptor",
-    "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
-    "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "cms.middleware.SiteMaintenanceMiddleware",           # site_up gate
-    "django.contrib.messages.middleware.MessageMiddleware",
-]
-TEMPLATES[0]["OPTIONS"]["context_processors"] += [
-    "cms.context_processors.site_globals",
-    "cms.context_processors.main_menu",
-    "cms.translator.context_processors.translator",
-]
-# urls.py — the catch-all goes last:
-urlpatterns += [
-    path("robots.txt", RobotsView.as_view(), name="robots_txt"),   # cms.views.seo
-    path("sitemap.xml", SitemapView.as_view(), name="sitemap"),
-    path("llms.txt", LlmsView.as_view(), name="llms_txt"),
-    path("treenode/", include(("treenode.urls", "treenode"), namespace="treenode")),
-    path("", include("cms.urls")),                                  # namespace "cms"
-]
+The package has no dependency on any other project (`tests/test_independence.py`).
+
+## Quick start
+
+The Fieldnotes demo runs locally with SQLite and sample content. It is not a production
+configuration.
+
+```sh
+git clone --branch v1.4.3 https://github.com/TimurKady/cms.git
+cd cms
+python -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -c demo/constraints.txt '.[editor]'
+
+export FIELDNOTES_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+# PowerShell: $env:FIELDNOTES_SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(48))"
+python demo/manage.py migrate
+python demo/manage.py seed_demo
+python demo/manage.py createsuperuser
+python demo/manage.py runserver 127.0.0.1:8000
 ```
 
-Celery: `cms.tasks.rebuild_page_i18n`, `cms.tasks.process_page_content_change`,
-`cms.tasks.poll_waiting_translation_batches` (schedule it for `WEBSITE_TRANSLATION_MODE="batch"`),
-`cms.translator.tasks.cleanup_expired_cache`.
+Open <http://127.0.0.1:8000/en/> for the public page and <http://127.0.0.1:8000/admin/> for
+the editor. Keep the same `FIELDNOTES_SECRET_KEY` when you restart the demo.
 
-## Settings
+![Public page](docs/images/public-page.png)
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `WEBSITE_CANONICAL_HOST` | required | public host for robots.txt/sitemap.xml absolute URLs of trees without a site profile |
-| `WEBSITE_CRAWL_POLICY` | required | `launch` opens robots.txt, sitemap.xml and llms.txt on each site's canonical host; anything else: robots.txt blocks all, sitemap.xml and llms.txt 404 |
-| `CMS_PRIVATE_ROOTS` | `()` | root slugs of application shells: no HTML cache, view-driven render, signed-in navbar, locked language switcher, excluded from the sitemap |
-| `CMS_MEDIA_ADOPT_PREFIXES` | `("cms/content/", "cms/media/")` | public media folders whose images "Add earlier CMS uploads" registers in the Media Library in place (no copy, move or URL change); CMS-referenced images outside them are skipped |
-| `WEBSITE_NON_CACHEABLE_ROOTS`, `WEBSITE_VIEW_DRIVEN_ROOTS` | `CMS_PRIVATE_ROOTS` | the two uses above, separately |
-| `CMS_ROBOTS_DISALLOW_PREFIXES` | `("/admin/", "/i18n/", "/treenode/")` | root-level `Disallow` lines every launch robots.txt keeps (a site profile cannot reopen them) |
-| `CMS_ROBOTS_DISALLOW_LOCALE_SEGMENTS` | `()` | `/<lang>/<segment>/` families that are not CMS content |
-| `CMS_MAINTENANCE_VIEW_NAMES` | `("cms:root_redirect", "cms:page-view", "sitemap", "llms_txt")` | routes answered with the maintenance 503 while `site_up` is off; `RobotsView` is never gated (block-all 200) |
-| `CMS_MAINTENANCE_NAMESPACES` | `()` | URL namespaces gated the same way |
-| `CMS_DEFAULT_SITE_TITLE` / `CMS_DEFAULT_BRAND_NAME` | `"Site"` | fallbacks when no admin theme title / SEO brand name is set |
-| `TRANSLATOR_SYSTEM_INSTRUCTION` | none | system text of the OpenAI translator; `{language}` is replaced by the target language name. Missing = no translation (interactive path returns the source text, a batch fails) |
-| `DEFAULT_TRANSLATION_ENGINE` | `"mock"` | `openai` in production |
-| `OPENAI_API_KEY`, `OPENAI_PROJECT`, `OPENAI_TRANSLATION_MODEL`, `OPENAI_TRANSLATION_REASONING_EFFORT`, `OPENAI_TRANSLATION_TIMEOUT`, `OPENAI_TRANSLATION_MAX_RETRIES`, `OPENAI_TRANSLATION_BATCH_WINDOW` | | OpenAI backend |
-| `WEBSITE_TRANSLATION_MODE` | `"sync"` | `batch` uses the OpenAI Batch API through `MaterializationJob` |
-| `WEBSITE_REWARM_ON_SITE_CONFIGURATION_SAVE`, `WEBSITE_REWARM_PAGE_LIMIT` | | HTML cache rewarm after a configuration save |
-| `TRUSTED_PROXY_IPS` | `[]` | proxies whose `X-Forwarded-For` is trusted by `ProxyHeaderClientIpMiddleware` |
+To add the CMS to your own project, see [INSTALLATION.md](docs/INSTALLATION.md).
 
-Request hooks for host views (unchanged from the source): `request.website_context_overrides`,
-`request.website_menu_providers`, `request.website_forced_menu_root_slug`,
-`request.website_disable_language_switcher`, `request.website_runtime_renderer`.
+## Documentation
+
+| Document | Content |
+|---|---|
+| [Installation](docs/INSTALLATION.md) | Install the package, settings, URLconf, migrations, static/media, first page |
+| [Configuration](docs/CONFIGURATION.md) | Settings reference, sites and domains, themes, languages, discovery, Celery and translator |
+| [Editor guide](docs/EDITOR_GUIDE.md) | Pages, blocks, templates, media, translations, publishing |
+| [Upgrade](docs/UPGRADE.md) | Upgrading, backups, migrations, compatibility, rollback |
+| [Changelog](CHANGELOG.md) | Released versions |
+| [Demo](demo/README.md) | The Fieldnotes demo and the dual-host example |
+| [Third-party notices](THIRD_PARTY_NOTICES.md), [dependency inventory](docs/OSS_INVENTORY.md) | Bundled assets and dependency licenses |
 
 ## Tests
 
-```
-pip install -e .[translator] pytest
+```sh
+pip install -e '.[translator]' pytest
 python runtests.py                       # SQLite
 CMS_TEST_POSTGRES=1 POSTGRES_USER=… POSTGRES_PASSWORD=… python runtests.py
 ```
 
-Permanent contracts only: page ACL and HTML-cache isolation (#52), maintenance scope,
-robots.txt/sitemap.xml, independence from host-project imports.
+## Distribution
 
-## Moving an existing `website` CMS to `cms`
+Releases are published as GitHub release assets (wheel, source archive, `SHA256SUMS`).
+The package is **not published on PyPI**; the `cms` project on PyPI is unrelated, so
+`pip install cms` installs different software.
 
-Tables are `cms_*` (the source used `website_*`). Data moves with Django serialization: dump
-the source models, rewrite model labels `website.*` → `cms.*`, `loaddata` into a database
-migrated with `cms.0001`, then `sqlsequencereset cms translator`. A project that keeps its
-existing tables renames them `website_*` → `cms_*` and records `cms.0001` with
-`migrate cms 0001 --fake`.
-# Sites (1.3)
+## License
 
-Each public site is a root page with its own `SiteProfile`: name, title, languages,
-availability, maintenance message, light/dark themes, branding, default description,
-Open Graph image and optionally one canonical domain. Profile values are the site's
-own; there is no inheritance from the CMS-wide Settings, which keep only CMS-wide
-configuration (Administration appearance, Translator). Page titles, descriptions,
-canonical and Open Graph tags are generated automatically (`page_meta`).
-
-See [configuration](docs/CONFIGURATION.md#sites-13),
-[editor operations](docs/EDITOR_GUIDE.md#sites-13),
-[upgrade/rollback](docs/UPGRADE.md#upgrading-to-130) and the
-[local dual-host example](demo/README.md#dual-host-example).
-This is a shared trusted-administrator CMS, not tenant isolation.
+The license of the CMS code has not been published yet. Bundled third-party assets keep
+their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

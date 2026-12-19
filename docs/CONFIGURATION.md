@@ -1,5 +1,18 @@
 # Configuration
 
+## Required and optional
+
+| Part | Required? | Without it |
+|---|---|---|
+| Apps, middleware, context processors, URLconf ([Installation](INSTALLATION.md)) | yes | the CMS does not work |
+| A site profile with at least one language | yes, to serve a public site | no public pages |
+| `WEBSITE_CANONICAL_HOST`, `WEBSITE_CRAWL_POLICY` | only if you register the robots.txt/sitemap.xml/llms.txt routes | leave the routes out; nothing reads them |
+| Shared `CACHES["default"]` | with more than one process | page-tree and HTML caches differ between processes |
+| Celery broker and worker | production with translation or large sites | with `CELERY_TASK_ALWAYS_EAGER = True` (as in the demo) tasks run inside the request |
+| OpenAI key (`translator` extra) | only for automatic translation | no external requests are made: `DEFAULT_TRANSLATION_ENGINE` defaults to `"mock"` (test mode), pages show the source text until a translation exists; translations can still be entered by hand |
+| Redis | no; any shared Django cache works | — |
+| Domains / `CMS_LEGACY_HOST` / `CMS_RESERVED_HOSTS` | only to bind a domain to a site | a site without a domain is served on any allowed host |
+
 ## Host-provided public themes
 
 Host applications may register a stylesheet in Django staticfiles without adding a CMS model:
@@ -249,3 +262,30 @@ server {
 Point canonical DNS to the owned proxy, provision TLS, explicitly allow the host,
 then validate Host forwarding and route ownership before binding it in CMS. No DNS,
 certificate, live Nginx or production settings are changed by this package.
+
+## Settings reference
+
+All settings are optional unless marked required. `WEBSITE_*`, `CMS_*` and `TRANSLATOR_*` names are kept from the original application.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `WEBSITE_CANONICAL_HOST` | required with the robots/sitemap/llms routes | public host for robots.txt/sitemap.xml absolute URLs of trees without a site profile |
+| `WEBSITE_CRAWL_POLICY` | required with the robots/sitemap/llms routes | `launch` opens robots.txt, sitemap.xml and llms.txt on each site's canonical host; anything else: robots.txt blocks all, sitemap.xml and llms.txt 404 |
+| `CMS_PRIVATE_ROOTS` | `()` | root slugs of application shells: no HTML cache, view-driven render, signed-in navbar, locked language switcher, excluded from the sitemap |
+| `CMS_MEDIA_ADOPT_PREFIXES` | `("cms/content/", "cms/media/")` | public media folders whose images "Add earlier CMS uploads" registers in the Media Library in place (no copy, move or URL change); CMS-referenced images outside them are skipped |
+| `WEBSITE_NON_CACHEABLE_ROOTS`, `WEBSITE_VIEW_DRIVEN_ROOTS` | `CMS_PRIVATE_ROOTS` | the two uses above, separately |
+| `CMS_ROBOTS_DISALLOW_PREFIXES` | `("/admin/", "/i18n/", "/treenode/")` | root-level `Disallow` lines every launch robots.txt keeps (a site profile cannot reopen them) |
+| `CMS_ROBOTS_DISALLOW_LOCALE_SEGMENTS` | `()` | `/<lang>/<segment>/` families that are not CMS content |
+| `CMS_MAINTENANCE_VIEW_NAMES` | `("cms:root_redirect", "cms:page-view", "sitemap", "llms_txt")` | routes answered with the maintenance 503 while `site_up` is off; `RobotsView` is never gated (block-all 200) |
+| `CMS_MAINTENANCE_NAMESPACES` | `()` | URL namespaces gated the same way |
+| `CMS_DEFAULT_SITE_TITLE` / `CMS_DEFAULT_BRAND_NAME` | `"Site"` | fallbacks when no admin theme title / SEO brand name is set |
+| `TRANSLATOR_SYSTEM_INSTRUCTION` | none | system text of the OpenAI translator; `{language}` is replaced by the target language name. Missing = no translation (interactive path returns the source text, a batch fails) |
+| `DEFAULT_TRANSLATION_ENGINE` | `"mock"` | `openai` in production |
+| `OPENAI_API_KEY`, `OPENAI_PROJECT`, `OPENAI_TRANSLATION_MODEL`, `OPENAI_TRANSLATION_REASONING_EFFORT`, `OPENAI_TRANSLATION_TIMEOUT`, `OPENAI_TRANSLATION_MAX_RETRIES`, `OPENAI_TRANSLATION_BATCH_WINDOW` | | OpenAI backend |
+| `WEBSITE_TRANSLATION_MODE` | `"sync"` | `batch` uses the OpenAI Batch API through `MaterializationJob` |
+| `WEBSITE_REWARM_ON_SITE_CONFIGURATION_SAVE`, `WEBSITE_REWARM_PAGE_LIMIT` | | HTML cache rewarm after a configuration save |
+| `TRUSTED_PROXY_IPS` | `[]` | proxies whose `X-Forwarded-For` is trusted by `ProxyHeaderClientIpMiddleware` |
+
+Request hooks for host views (unchanged from the source): `request.website_context_overrides`,
+`request.website_menu_providers`, `request.website_forced_menu_root_slug`,
+`request.website_disable_language_switcher`, `request.website_runtime_renderer`.

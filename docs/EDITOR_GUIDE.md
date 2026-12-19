@@ -2,7 +2,27 @@
 
 The admin home links to Sites, Pages, Blocks, Translations, Menus, Media, Templates, Appearance and Settings. **Sites** configures each public site, **Pages** its structure and content, **Appearance** only this administration interface and **Settings** CMS-wide system settings. Available actions depend on Django permissions. Save a published page or block to apply its changes to the website; there is no draft or approval workflow. Preview shows saved page content. The page editor includes buttons and drag handles to reorder blocks and items.
 
-## Media
+## Pages, blocks and items
+
+**Pages** shows the page tree on the left (search with *Find page*; the root pages are the
+sites). Choose a page to edit it:
+
+* **Content** holds the title, slug, layout (template) and the page's **blocks**. A block is one
+  section of the page, drawn by a block template; many templates give a block **items** (cards,
+  slides, list entries) that you add with **Add item**. Use **Add block** to pick a template from
+  the visual library, **Duplicate block** / **Duplicate item** to copy, and the arrows or drag
+  handles to reorder. Clear a block's active checkbox to hide it without deleting it.
+* **Access** sets who may see the page (everyone, signed-in users, staff only, or selected groups).
+* **Site Profile** (root pages only) links to the site's settings; **Advanced** holds additional settings and
+  JSON data (see Advanced JSON below).
+* **Published** controls whether the page is public. To move a page, change its parent.
+
+**Publishing.** There is no draft or approval step: saving a published page or block changes the
+public site (cached HTML is rebuilt as needed). Unpublish a page to take it offline.
+
+**Preview.** *Preview* in the page editor renders the **saved** page with its site's theme and
+languages on the admin origin, without a public domain. Save first, then preview; unsaved edits
+are not shown. A template can also be previewed from the library (see Templates).
 
 ## Blocks
 
@@ -15,7 +35,7 @@ Above the list, **Site** and **Page** narrow the blocks to one site (its root pa
 * **Feature Cards** and **Advantages** show the item image in place of the icon when both are set; an item with neither shows no empty circle.
 * **Two Columns** and **Two Columns — Reversed** show an item image after the subtitle: title, subtitle, image, text, links.
 * **Text with Image** puts the image and the items side by side (stacked on mobile) only when at least one item has visible content; otherwise the image spans the content width. **Tabs** use the full width for a tab without an image. Images keep their own proportions and are never cropped.
-* **Banner** is compact; its colours come from the site theme (Operanda Light: deep petrol background, white title, accent subtitle, soft teal text) and text is not forced to upper case.
+* **Banner** is compact; its colours come from the site theme (for example a theme that sets a dark petrol background, white title and accent subtitle) and text is not forced to upper case.
 
 ## Media
 
