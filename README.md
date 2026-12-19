@@ -1,3 +1,5 @@
+[![Published on Django Packages](https://img.shields.io/badge/Published%20on-Django%20Packages-0c3c26)](https://djangopackages.org/packages/p/django-stratum-cms/)
+
 # Stratum CMS
 
 Stratum CMS is a reusable Django app: a tree-structured, multilingual content management system. Pages
