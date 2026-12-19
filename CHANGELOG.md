@@ -6,6 +6,7 @@ for each version are in [docs/UPGRADE.md](docs/UPGRADE.md).
 
 ## 1.4.4 — 2026-12-19
 
+* Also published on PyPI as `django-stratum-cms`.
 * Packaging and documentation only; no code, template or migration change besides the neutral footer default (`© Stratum CMS`).
 * MIT License; the distribution is renamed from `cms` to `django-stratum-cms` (the `cms` import and Django app label are unchanged); license, classifiers and project URLs in the metadata; `LICENSE` and `docs/INSTALLATION.md` shipped in the wheel and sdist.
 

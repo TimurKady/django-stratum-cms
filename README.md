@@ -88,9 +88,9 @@ CMS_TEST_POSTGRES=1 POSTGRES_USER=… POSTGRES_PASSWORD=… python runtests.py
 ## Distribution
 
 Releases are published as GitHub release assets (wheel, source archive, `SHA256SUMS`).
-The distribution is named `django-stratum-cms`; the Python package and Django app stay `cms`.
-It is **not published on PyPI** yet. The `cms` project on PyPI is unrelated software, so
-`pip install cms` installs something else.
+The distribution is named `django-stratum-cms` and is on PyPI
+(`pip install "django-stratum-cms[editor]"`); the Python package and Django app stay `cms`.
+The `cms` project on PyPI is unrelated software, so `pip install cms` installs something else.
 
 ## License
 
