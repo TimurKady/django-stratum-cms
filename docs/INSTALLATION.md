@@ -14,19 +14,22 @@ This guide adds the CMS to an existing Django project. To try it first, use the
 
 ## 2. Install the package
 
-The CMS is distributed as GitHub release assets. It is **not on PyPI**, and the `cms`
-project on PyPI is unrelated software: never run `pip install cms`.
+The distribution is named `django-stratum-cms`; you still `import cms` and add `cms` to
+`INSTALLED_APPS`. It is distributed as GitHub release assets and is **not on PyPI** yet. The
+`cms` project on PyPI is unrelated software: never run `pip install cms`. If an earlier
+`cms` 1.x wheel from this project is installed, `pip uninstall cms` first: both distributions
+provide the same `cms` package and must not be installed together.
 
 Install the wheel of a release (replace the version):
 
 ```sh
-python -m pip install "https://github.com/TimurKady/django-stratum-cms/releases/download/v1.4.3/cms-1.4.3-py3-none-any.whl"
+python -m pip install "https://github.com/TimurKady/django-stratum-cms/releases/download/v1.4.4/django_stratum_cms-1.4.4-py3-none-any.whl"
 ```
 
 or from the tagged source:
 
 ```sh
-python -m pip install "git+https://github.com/TimurKady/django-stratum-cms.git@v1.4.3"
+python -m pip install "git+https://github.com/TimurKady/django-stratum-cms.git@v1.4.4"
 ```
 
 Each release also carries `SHA256SUMS`; download the wheel and check it with

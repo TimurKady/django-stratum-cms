@@ -18,9 +18,9 @@ jobs:
           python -m build
           git rev-parse HEAD > dist/SOURCE.txt
           cd dist
-          sha256sum cms-*.whl cms-*.tar.gz > SHA256SUMS
+          sha256sum django_stratum_cms-*.whl django_stratum_cms-*.tar.gz > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: cms-supplier
+          name: stratum-cms-dist
           path: dist/*
           if-no-files-found: error

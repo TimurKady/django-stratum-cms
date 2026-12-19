@@ -3,10 +3,22 @@ requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "cms"
-version = "1.4.3"
+name = "django-stratum-cms"
+version = "1.4.4"
 description = "Tree-structured multilingual CMS for Django: pages, blocks, menus, per-language HTML cache and an OpenAI-backed translator."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Web Environment",
+    "Framework :: Django",
+    "Framework :: Django :: 5.2",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+]
 requires-python = ">=3.12"
 dependencies = [
     "Django>=5.2,<6",
@@ -36,6 +48,7 @@ admin-interface = ["django-admin-interface>=0.31"]
 packages = ["cms"]
 
 [tool.hatch.build.targets.wheel.force-include]
+"docs/INSTALLATION.md" = "cms/docs/INSTALLATION.md"
 "docs/EDITOR_GUIDE.md" = "cms/docs/EDITOR_GUIDE.md"
 "docs/CONFIGURATION.md" = "cms/docs/CONFIGURATION.md"
 "docs/UPGRADE.md" = "cms/docs/UPGRADE.md"
@@ -53,4 +66,4 @@ packages = ["cms"]
 "demo/fieldnotes/management/commands/seed_multisite.py" = "cms/demo/fieldnotes/management/commands/seed_multisite.py"
 
 [tool.hatch.build.targets.sdist]
-include = ["cms", "demo", "docs", "tests", "tools", "runtests.py", "README.md", "THIRD_PARTY_NOTICES.md"]
+include = ["cms", "demo", "docs", "tests", "tools", "runtests.py", "README.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]

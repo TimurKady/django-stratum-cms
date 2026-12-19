@@ -4,6 +4,11 @@ Released versions, newest first. Dates are the publication dates (UTC) of the Gi
 releases. Versions before 1.2.0 were not tagged or published. Upgrade steps and rollback
 for each version are in [docs/UPGRADE.md](docs/UPGRADE.md).
 
+## 1.4.4 — 2026-12-19
+
+* Packaging and documentation only; no code, template or migration change besides the neutral footer default (`© Stratum CMS`).
+* MIT License; the distribution is renamed from `cms` to `django-stratum-cms` (the `cms` import and Django app label are unchanged); license, classifiers and project URLs in the metadata; `LICENSE` and `docs/INSTALLATION.md` shipped in the wheel and sdist.
+
 ## 1.4.3 — 2026-12-18
 
 * Feature Cards and Advantages: image or icon in the same themed circle; Image block geometry made symmetric.

@@ -44,7 +44,7 @@ The Fieldnotes demo runs locally with SQLite and sample content. It is not a pro
 configuration.
 
 ```sh
-git clone --branch v1.4.3 https://github.com/TimurKady/django-stratum-cms.git
+git clone --branch v1.4.4 https://github.com/TimurKady/django-stratum-cms.git
 cd django-stratum-cms
 python -m venv .venv
 source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
@@ -88,10 +88,11 @@ CMS_TEST_POSTGRES=1 POSTGRES_USER=… POSTGRES_PASSWORD=… python runtests.py
 ## Distribution
 
 Releases are published as GitHub release assets (wheel, source archive, `SHA256SUMS`).
-The package is **not published on PyPI**; the `cms` project on PyPI is unrelated, so
-`pip install cms` installs different software.
+The distribution is named `django-stratum-cms`; the Python package and Django app stay `cms`.
+It is **not published on PyPI** yet. The `cms` project on PyPI is unrelated software, so
+`pip install cms` installs something else.
 
 ## License
 
-The license of the CMS code has not been published yet. Bundled third-party assets keep
+Stratum CMS is released under the [MIT License](LICENSE). Bundled third-party assets keep
 their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

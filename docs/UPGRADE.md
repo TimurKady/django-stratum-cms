@@ -1,5 +1,22 @@
 # Upgrade and host integration
 
+## Upgrading to 1.4.4 (distribution renamed)
+
+1.4.4 changes packaging only: the distribution is now **`django-stratum-cms`** (wheel
+`django_stratum_cms-1.4.4-py3-none-any.whl`). The Python package `cms`, the Django app labels,
+migrations, templates and static paths are unchanged, so no `migrate` is needed and settings keep
+working. Both distributions provide the same `cms` package: **uninstall the old one first**,
+then install the new one, never both:
+
+```sh
+python -m pip uninstall cms
+python -m pip install "https://github.com/TimurKady/django-stratum-cms/releases/download/v1.4.4/django_stratum_cms-1.4.4-py3-none-any.whl"
+```
+
+Update requirements files, lock files and build scripts that name `cms` or `cms-1.x` wheel files.
+The footer block's default text changed from `© Cortex Team, 2026` to `© Stratum CMS`; blocks
+with their own title are unaffected. Rollback: reinstall the previous wheel.
+
 ## General procedure
 
 1. **Read** the section of each version between yours and the target ([Changelog](../CHANGELOG.md)
