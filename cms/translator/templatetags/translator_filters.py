@@ -5,7 +5,7 @@ Usage:
     {% load translator_filters %}
     {{ some_text|translate:"ru" }}
 
-This filter uses the translate() function from the Cortex services stack,
+This filter uses the translate() function from the CMS translator services,
 which automatically fetches or generates translations.
 
 Version: 0.1.0

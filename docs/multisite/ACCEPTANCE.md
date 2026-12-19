@@ -1,6 +1,6 @@
 # CMS 1.2.0 SOURCE acceptance
 
-Issue: https://github.com/TimurKady/cms/issues/3
+Issue: https://github.com/TimurKady/django-stratum-cms/issues/3
 Post-review performance/menu changes: [REVIEW.md](REVIEW.md). The full PostgreSQL
 result on the frozen final PR SHA is published in the issue after committing;
 the table below records the original delivery and its targeted checks.

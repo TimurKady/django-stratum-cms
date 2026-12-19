@@ -1,6 +1,6 @@
-# CMS for Django
+# Stratum CMS
 
-A reusable Django app: a tree-structured, multilingual content management system. Pages
+Stratum CMS is a reusable Django app: a tree-structured, multilingual content management system. Pages
 are built from blocks and items rendered by templates; each public site has its own
 profile (name, languages, themes, branding, optional domain); published pages are cached
 per language. It ships an optional editor workspace (based on
@@ -44,8 +44,8 @@ The Fieldnotes demo runs locally with SQLite and sample content. It is not a pro
 configuration.
 
 ```sh
-git clone --branch v1.4.3 https://github.com/TimurKady/cms.git
-cd cms
+git clone --branch v1.4.3 https://github.com/TimurKady/django-stratum-cms.git
+cd django-stratum-cms
 python -m venv .venv
 source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -c demo/constraints.txt '.[editor]'

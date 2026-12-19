@@ -25,7 +25,7 @@ from cms.models import SiteConfiguration, SiteProfile, WebPage
 from cms.services import robots
 
 BLOCK_ALL = b"User-agent: *\nDisallow: /\n"
-HOSTS = ["suite.test", "operanda.test", "legacy.test", "admin.test", "www.suite.test"]
+HOSTS = ["alpha.test", "beta.test", "legacy.test", "admin.test", "www.alpha.test"]
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -44,7 +44,7 @@ def sites(database):
                            WEBSITE_CRAWL_POLICY="launch"):
         SiteConfiguration.objects.create(pk=1, site_name="GLOBAL", languages="en", site_up=True)
         data = {}
-        for label, langs in (("suite", "en,ru"), ("operanda", "en,tr")):
+        for label, langs in (("alpha", "en,ru"), ("beta", "en,tr")):
             root = WebPage.objects.create(title=f"ROOT-{label}", slug=f"internal-{label}")
             WebPage.objects.create(title="About", slug="about", parent=root)
             WebPage.objects.create(title="Hidden", slug="hidden", parent=root)
@@ -59,7 +59,7 @@ def sites(database):
         yield data
 
 
-def get(path, host="suite.test", client=None):
+def get(path, host="alpha.test", client=None):
     return (client or Client()).get(path, HTTP_HOST=host)
 
 
@@ -82,12 +82,12 @@ def parser_for(body: bytes) -> RobotFileParser:
 def test_required_restrictions_win_over_profile_rules_for_first_and_longest_match_crawlers():
     text = ("User-agent: *\nAllow: /\nAllow: /admin/public/\nAllow: /*admin*\nDisallow: /drafts/\n\n"
             "User-agent: Googlebot\nAllow: /en/api/\nCrawl-delay: 2\nSitemap: https://other.test/s.xml\n")
-    result = robots.effective(text, languages=["en", "ru"], sitemap_url="https://suite.test/sitemap.xml")
+    result = robots.effective(text, languages=["en", "ru"], sitemap_url="https://alpha.test/sitemap.xml")
     body = result.text
     removed = [line.text for line in result.lines if line.origin == "removed"]
     assert len(removed) == 3 and all(line.startswith("# Removed by the CMS") for line in removed)
     assert "Allow: /\n" in body and "Disallow: /drafts/" in body and "Sitemap: https://other.test/s.xml" in body
-    assert body.count("Sitemap: https://suite.test/sitemap.xml") == 1
+    assert body.count("Sitemap: https://alpha.test/sitemap.xml") == 1
     # Required lines open each group, before the site's own rules (first-match crawlers).
     lines = body.splitlines()
     for agent in ("User-agent: *", "User-agent: Googlebot"):
@@ -101,9 +101,9 @@ def test_required_restrictions_win_over_profile_rules_for_first_and_longest_matc
         assert robots.allowed(robots.rules_for(body, agent), "/en/about/")
     assert not robots.allowed(robots.rules_for(body, "*"), "/drafts/x")
     # The same group text twice does not duplicate the Sitemap line.
-    again = robots.effective(text + "Sitemap: https://suite.test/sitemap.xml\n", languages=["en"],
-                             sitemap_url="https://suite.test/sitemap.xml")
-    assert again.text.count("Sitemap: https://suite.test/sitemap.xml") == 1
+    again = robots.effective(text + "Sitemap: https://alpha.test/sitemap.xml\n", languages=["en"],
+                             sitemap_url="https://alpha.test/sitemap.xml")
+    assert again.text.count("Sitemap: https://alpha.test/sitemap.xml") == 1
 
 
 def test_profile_without_a_star_group_gets_one_and_empty_text_keeps_the_automatic_file():
@@ -135,20 +135,20 @@ def test_valid_robots_text_is_normalized():
 # HTTP, per domain
 
 def test_each_domain_serves_its_own_robots_and_llms_text(sites):
-    save(sites["suite"], robots_txt="User-agent: *\nDisallow: /en/hidden/\n", llms_txt="# Cortex Suite\n\nSUITE-ONLY\n")
-    save(sites["operanda"], robots_txt="User-agent: *\nDisallow: /tr/\n", llms_txt="# Operanda\r\n\r\nOPERANDA-ONLY")
-    suite, operanda = get("/robots.txt").content.decode(), get("/robots.txt", "operanda.test").content.decode()
-    assert "Disallow: /en/hidden/" in suite and "/tr/" not in suite and "Sitemap: https://suite.test/sitemap.xml" in suite
-    assert "Disallow: /tr/" in operanda and "hidden" not in operanda and "Sitemap: https://operanda.test/sitemap.xml" in operanda
-    for host, own, other in (("suite.test", b"SUITE-ONLY", b"OPERANDA"), ("operanda.test", b"OPERANDA-ONLY", b"SUITE")):
+    save(sites["alpha"], robots_txt="User-agent: *\nDisallow: /en/hidden/\n", llms_txt="# Alpha Suite\n\nALPHA-ONLY\n")
+    save(sites["beta"], robots_txt="User-agent: *\nDisallow: /tr/\n", llms_txt="# Beta\r\n\r\nBETA-ONLY")
+    suite, beta = get("/robots.txt").content.decode(), get("/robots.txt", "beta.test").content.decode()
+    assert "Disallow: /en/hidden/" in suite and "/tr/" not in suite and "Sitemap: https://alpha.test/sitemap.xml" in suite
+    assert "Disallow: /tr/" in beta and "hidden" not in beta and "Sitemap: https://beta.test/sitemap.xml" in beta
+    for host, own, other in (("alpha.test", b"ALPHA-ONLY", b"BETA"), ("beta.test", b"BETA-ONLY", b"ALPHA")):
         response = get("/llms.txt", host)
         assert response.status_code == 200 and response["Content-Type"] == "text/plain; charset=utf-8"
         assert own in response.content and other not in response.content and b"\r" not in response.content
     # Empty llms.txt: 404; empty robots.txt: the automatic file.
-    save(sites["operanda"], llms_txt="", robots_txt="")
-    assert get("/llms.txt", "operanda.test").status_code == 404
-    assert get("/robots.txt", "operanda.test").content.decode() == robots.default_robots(
-        ["en", "tr"], "https://operanda.test/sitemap.xml")
+    save(sites["beta"], llms_txt="", robots_txt="")
+    assert get("/llms.txt", "beta.test").status_code == 404
+    assert get("/robots.txt", "beta.test").content.decode() == robots.default_robots(
+        ["en", "tr"], "https://beta.test/sitemap.xml")
 
 
 def locs(host):
@@ -158,55 +158,55 @@ def locs(host):
 
 
 def test_sitemap_is_isolated_per_domain_and_follows_publishing_and_robots(sites):
-    assert locs("suite.test") == {f"https://suite.test/{lang}/{tail}" for lang in ("en", "ru") for tail in ("", "about/", "hidden/")}
-    assert locs("operanda.test") == {f"https://operanda.test/{lang}/{tail}" for lang in ("en", "tr") for tail in ("", "about/", "hidden/")}
-    root = sites["suite"].root
+    assert locs("alpha.test") == {f"https://alpha.test/{lang}/{tail}" for lang in ("en", "ru") for tail in ("", "about/", "hidden/")}
+    assert locs("beta.test") == {f"https://beta.test/{lang}/{tail}" for lang in ("en", "tr") for tail in ("", "about/", "hidden/")}
+    root = sites["alpha"].root
     page = WebPage.objects.create(title="New", slug="news", parent=root, published=False)
-    assert "https://suite.test/en/news/" not in locs("suite.test")
+    assert "https://alpha.test/en/news/" not in locs("alpha.test")
     page.published = True
     page.save()
-    assert {"https://suite.test/en/news/", "https://suite.test/ru/news/"} <= locs("suite.test")
-    assert not any("news" in loc for loc in locs("operanda.test"))
+    assert {"https://alpha.test/en/news/", "https://alpha.test/ru/news/"} <= locs("alpha.test")
+    assert not any("news" in loc for loc in locs("beta.test"))
     page.published = False
     page.save()
-    assert not any("news" in loc for loc in locs("suite.test"))
+    assert not any("news" in loc for loc in locs("alpha.test"))
     # A path the site's robots.txt disallows is not advertised.
-    save(sites["suite"], robots_txt="User-agent: *\nDisallow: /en/hidden/\n")
-    assert "https://suite.test/en/hidden/" not in locs("suite.test") and "https://suite.test/ru/hidden/" in locs("suite.test")
+    save(sites["alpha"], robots_txt="User-agent: *\nDisallow: /en/hidden/\n")
+    assert "https://alpha.test/en/hidden/" not in locs("alpha.test") and "https://alpha.test/ru/hidden/" in locs("alpha.test")
 
 
 def test_closed_sites_disclose_nothing(sites):
-    save(sites["suite"], llms_txt="# Suite\n", robots_txt="User-agent: *\nAllow: /\n")
+    save(sites["alpha"], llms_txt="# Suite\n", robots_txt="User-agent: *\nAllow: /\n")
     # Foreign or unknown hosts.
-    for host in ("www.suite.test", "legacy.test", "admin.test"):
+    for host in ("www.alpha.test", "legacy.test", "admin.test"):
         assert get("/robots.txt", host).content == BLOCK_ALL, host
         assert get("/llms.txt", host).status_code == 404, host
         assert get("/sitemap.xml", host).status_code == 404, host
     # Prelaunch: block-all everywhere, nothing else.
     with override_settings(WEBSITE_CRAWL_POLICY="prelaunch"):
-        for host in ("suite.test", "operanda.test"):
+        for host in ("alpha.test", "beta.test"):
             assert get("/robots.txt", host).content == BLOCK_ALL
             assert get("/llms.txt", host).status_code == 404 and get("/sitemap.xml", host).status_code == 404
     # Maintenance of one site: robots stays reachable with block-all; the other files 503.
-    save(sites["suite"], site_up=False)
+    save(sites["alpha"], site_up=False)
     response = get("/robots.txt")
     assert response.status_code == 200 and response.content == BLOCK_ALL
     for path in ("/sitemap.xml", "/llms.txt"):
         response = get(path)
         assert response.status_code == 503 and response["Retry-After"] == "300", path
-        assert b"suite.test/en" not in response.content and b"# Suite" not in response.content
-    assert get("/sitemap.xml", "operanda.test").status_code == 200
+        assert b"alpha.test/en" not in response.content and b"# Suite" not in response.content
+    assert get("/sitemap.xml", "beta.test").status_code == 200
 
 
 # Site Profile editor
 
 def test_profile_editor_saves_and_reopens_discovery_texts_with_the_effective_robots(sites):
-    profile = sites["suite"]
+    profile = sites["alpha"]
     user = get_user_model().objects.create_superuser("owner", "owner@example.test", "fixture-only")
     client = Client()
     client.force_login(user)
     url = f"/admin/cms/siteprofile/{profile.pk}/change/"
-    data = {"root": profile.root_id, "canonical_host": "suite.test", "site_name": "Suite", "title": "Suite",
+    data = {"root": profile.root_id, "canonical_host": "alpha.test", "site_name": "Suite", "title": "Suite",
             "brand_name": "Suite", "languages": "en,ru", "x_default_language": "en", "light_theme": "b",
             "dark_theme": "darkly", "base_font_size": 16, "default_description": "", "maintenance_message": "", "site_up": "on",
             "confirm_availability": "on", "logo_mode": "none", "favicon_mode": "default", "og_image_mode": "none",
@@ -223,7 +223,7 @@ def test_profile_editor_saves_and_reopens_discovery_texts_with_the_effective_rob
     assert "Disallow: /en/hidden/\n</textarea>" in html and "AI-GUIDE\n</textarea>" in html
     assert '<span data-origin="system"' in html and '<span data-origin="removed"' in html
     assert "Removed by the CMS (would reopen a required restriction): Allow: /admin/x/" in html
-    assert 'href="https://suite.test/sitemap.xml"' in html and "<span data-sitemap-count>5</span>" in html
-    assert 'href="https://suite.test/llms.txt"' in html
+    assert 'href="https://alpha.test/sitemap.xml"' in html and "<span data-sitemap-count>5</span>" in html
+    assert 'href="https://alpha.test/llms.txt"' in html
     with override_settings(WEBSITE_CRAWL_POLICY="prelaunch"):
         assert 'data-discovery-status="closed"' in client.get(url, HTTP_HOST="admin.test").content.decode()

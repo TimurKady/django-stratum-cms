@@ -20,13 +20,13 @@ project on PyPI is unrelated software: never run `pip install cms`.
 Install the wheel of a release (replace the version):
 
 ```sh
-python -m pip install "https://github.com/TimurKady/cms/releases/download/v1.4.3/cms-1.4.3-py3-none-any.whl"
+python -m pip install "https://github.com/TimurKady/django-stratum-cms/releases/download/v1.4.3/cms-1.4.3-py3-none-any.whl"
 ```
 
 or from the tagged source:
 
 ```sh
-python -m pip install "git+https://github.com/TimurKady/cms.git@v1.4.3"
+python -m pip install "git+https://github.com/TimurKady/django-stratum-cms.git@v1.4.3"
 ```
 
 Each release also carries `SHA256SUMS`; download the wheel and check it with

@@ -240,19 +240,19 @@ def test_profile_editor_shows_current_images_after_save_and_reopen():
 # Blocks: filters and search
 
 def two_sites():
-    a = WebPage.objects.create(title="Cortex Suite", slug="cortex")
+    a = WebPage.objects.create(title="Alpha Suite", slug="alpha")
     a_child = WebPage.objects.create(title="Capabilities", slug="capabilities", parent=a)
     a_grandchild = WebPage.objects.create(title="Deep", slug="deep", parent=a_child)
-    b = WebPage.objects.create(title="Operanda", slug="operanda")
+    b = WebPage.objects.create(title="Beta", slug="beta")
     b_child = WebPage.objects.create(title="Pricing", slug="pricing", parent=b)
-    make_profile("x", root=a, site_name="Cortex Suite")
+    make_profile("x", root=a, site_name="Alpha Suite")
     blocks = {
         "hero": PageBlock.objects.create(page=a, template="hero.html", title="AI Worker Platform"),
         "why": PageBlock.objects.create(page=a, template="image.html", title="Why now", subtitle="Momentum"),
         "cards": PageBlock.objects.create(page=a_child, template="cards.html", title="Capabilities", text="Unique needle"),
         "deep": PageBlock.objects.create(page=a_grandchild, template="text_cards.html", title="Deep block"),
         "price": PageBlock.objects.create(page=b_child, template="cards.html", title="Plans"),
-        "b_hero": PageBlock.objects.create(page=b, template="hero.html", title="Operanda hero"),
+        "b_hero": PageBlock.objects.create(page=b, template="hero.html", title="Beta hero"),
     }
     return (a, a_child, b, b_child), blocks
 
@@ -267,7 +267,7 @@ def test_blocks_filter_by_site_tree_and_page_on_the_server_with_search_and_sorti
     (a, a_child, b, b_child), blocks = two_sites()
     client = superuser_client()
     assert listed(client, f"site={a.pk}") == {"AI Worker Platform", "Why now", "Capabilities", "Deep block"}
-    assert listed(client, f"site={b.pk}") == {"Plans", "Operanda hero"}
+    assert listed(client, f"site={b.pk}") == {"Plans", "Beta hero"}
     # Root pages are pages: only the blocks placed on the root itself.
     assert listed(client, f"site={a.pk}&page={a.pk}") == {"AI Worker Platform", "Why now"}
     assert listed(client, f"page={b_child.pk}") == {"Plans"}
@@ -289,8 +289,8 @@ def test_blocks_filter_by_site_tree_and_page_on_the_server_with_search_and_sorti
     assert f"site={a.pk}" in response.context_data["cl"].get_query_string({"p": 2})
     # Page choices follow the site, roots included.
     filters = {spec.parameter_name: spec for spec in response.context_data["cl"].filter_specs}
-    assert [label for _, label in filters["page"].lookup_choices] == ["Cortex Suite", "— Capabilities", "— — Deep"]
-    assert [label for _, label in filters["site"].lookup_choices] == ["Cortex Suite", "Operanda"]
+    assert [label for _, label in filters["page"].lookup_choices] == ["Alpha Suite", "— Capabilities", "— — Deep"]
+    assert [label for _, label in filters["site"].lookup_choices] == ["Alpha Suite", "Beta"]
 
 
 def test_blocks_list_remembers_filters_for_the_return_from_a_block_editor():
@@ -314,7 +314,7 @@ def test_blocks_editor_list_has_filters_above_the_list_block_title_column_and_li
     html = client.get(f"/admin/cms/pageblock/?site={a.pk}").content.decode()
     assert 'data-cms-block-filter="site"' in html and 'data-cms-block-filter="page"' in html
     assert html.index('data-cms-block-filter="site"') < html.index('id="result_list"')
-    assert f'<option value="{a.pk}" selected>Cortex Suite</option>' in html
+    assert f'<option value="{a.pk}" selected>Alpha Suite</option>' in html
     assert "Block title" in html and "Page title" not in html and "Template Name" not in html
     assert "cms/editor/blocks.js" in html and 'id="cms-block-pagination"' in html
     assert 'id="changelist-filter"' not in html  # no second, vertical copy of the filters

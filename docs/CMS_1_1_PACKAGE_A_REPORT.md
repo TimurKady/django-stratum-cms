@@ -3,7 +3,7 @@
 После замечаний OWNER выпущена [ревизия A/R2](CMS_1_1_PACKAGE_A_R2.md).
 Этот документ сохраняет результаты первой поставки a1.
 
-Дата: 5 декабря 2026. Основа: `16ac309` в `TimurKady/cms`, ветка `main`.
+Дата: 5 декабря 2026. Основа: `16ac309` в репозиторий CMS, ветка `main`.
 Результат: частный prerelease `1.1.0a1`, готов к приёмке OWNER.
 Инструкция подключения и полный набор скриншотов: [пакет A](CMS_1_1_PACKAGE_A.md).
 
@@ -71,7 +71,7 @@ Wheel собран из sdist; package smoke действительно импо
 
 ## Границы доказательств и STOP
 
-- Production, Cortex Website, Control Plane и Profpark не изменялись.
+- Production и host-проекты не изменялись.
   Это SOURCE/package/local-browser приёмка, не production qualification.
 - Настоящие переводы OpenAI и асинхронная инфраструктура — NOT TESTED в A.
   На отдельном синтетическом стенде выбран существующий mock, что явно видно в System.

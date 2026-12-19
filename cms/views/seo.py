@@ -47,7 +47,7 @@ PRELAUNCH_ROBOTS = "User-agent: *\nDisallow: /\n"
 
 
 def canonical_origin(site=None) -> str:
-    """Return the one public HTTPS origin, e.g. ``https://cortexsuite.app``."""
+    """Return the one public HTTPS origin, e.g. ``https://www.example.com``."""
     return site.origin if site and site.origin else f"https://{settings.WEBSITE_CANONICAL_HOST}"
 
 

@@ -49,7 +49,7 @@ class PageRenderService:
         self.change_lock_ttl_seconds = 5
         self.materialization_lock_ttl_seconds = lock_ttl_seconds
         self.rebuild_pending_ttl_seconds = 60 * 60
-        # No expiry: under a full cache with volatile-lru eviction (TR-1) an expiring marker would be
+        # No expiry: under a full cache with volatile-lru eviction an expiring marker would be
         # evicted first and turn every queued duplicate into a full run again. One small key per
         # page and language set.
         self.rebuild_done_ttl_seconds = None

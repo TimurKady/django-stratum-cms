@@ -1,6 +1,6 @@
 # OSS preparation inventory
 
-This is a local qualification snapshot, not a completed license or provenance audit. The repository remains private. The following are Python distributions installed for the clean Windows wheel + editor demonstration; declared metadata is not an independent legal conclusion. Optional translator/admin-interface, build and test extras are not covered by this table.
+This is a local qualification snapshot, not a completed license or provenance audit. The repository is public; this file is not a legal opinion. The following are Python distributions installed for the clean Windows wheel + editor demonstration; declared metadata is not an independent legal conclusion. Optional translator/admin-interface, build and test extras are not covered by this table.
 
 | Distribution | Version | Declared license metadata |
 |---|---|---|
@@ -43,6 +43,6 @@ This is a local qualification snapshot, not a completed license or provenance au
 | wcwidth | 0.9.6 | MIT License |
 | webencodings | 0.6.1 | BSD License |
 
-Bundled assets and their license files are listed in [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md). Some Bootswatch themes reference remote fonts. The source tree currently contains 29 source maps, of which 2 contain a sourcesContent key; their contents and origins require review before public publication.
+Bundled assets and their license files are listed in [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md). Some Bootswatch themes reference remote fonts. The source tree currently contains 29 source maps, of which 2 contain a sourcesContent key; their contents and origins still need review.
 
-Not yet independently verified: rights to republish every extracted source file; full repository history and credential scan; exact distribution archives and all optional/build/test transitive licenses; compatibility of the chosen public license with all included assets and their notices. No LICENSE for CMS-owned code or public-release claim is inferred from this preliminary inventory. Do not change repository visibility or publish artifacts without the separate OWNER decision in the plan.
+Not yet independently verified: rights to republish every extracted source file; full repository history and credential scan; exact distribution archives and all optional/build/test transitive licenses; compatibility of the chosen public license with all included assets and their notices. No LICENSE for CMS-owned code or public-release claim is inferred from this preliminary inventory.

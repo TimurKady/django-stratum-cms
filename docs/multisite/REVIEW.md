@@ -111,5 +111,5 @@ No process-wide memoization or cross-request configuration cache is introduced.
 
 Permanent regression contracts protect constant config/profile read counts as
 menu size grows on cookie runtime requests, and forced-root context isolation.
-Website fixture traces and corrected timings belong to vps-1 #76; the older
+Host-project fixture traces and corrected timings are recorded outside this repository; the older
 CMS demo benchmark above has a different fixture and is not a Website baseline.
