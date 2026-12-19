@@ -1,4 +1,8 @@
+[![Docs](https://img.shields.io/badge/Documentation-GitHub-blue)](https://github.com/TimurKady/django-stratum-cms/tree/main/docs)
+[![PyPI](https://img.shields.io/pypi/v/django-stratum-cms.svg)](https://pypi.org/project/django-stratum-cms/)
+[![License](https://img.shields.io/github/license/TimurKady/django-stratum-cms)](https://github.com/TimurKady/django-stratum-cms/blob/main/LICENSE)
 [![Published on Django Packages](https://img.shields.io/badge/Published%20on-Django%20Packages-0c3c26)](https://djangopackages.org/packages/p/django-stratum-cms/)
+[![Sponsor](https://img.shields.io/github/sponsors/TimurKady)](https://github.com/sponsors/TimurKady)
 
 # Stratum CMS
 
