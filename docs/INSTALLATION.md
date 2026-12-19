@@ -23,13 +23,13 @@ provide the same `cms` package and must not be installed together.
 Or install the wheel of a release (replace the version):
 
 ```sh
-python -m pip install "https://github.com/TimurKady/django-stratum-cms/releases/download/v1.4.5/django_stratum_cms-1.4.5-py3-none-any.whl"
+python -m pip install "https://github.com/TimurKady/django-stratum-cms/releases/download/v1.5.0/django_stratum_cms-1.5.0-py3-none-any.whl"
 ```
 
 or from the tagged source:
 
 ```sh
-python -m pip install "git+https://github.com/TimurKady/django-stratum-cms.git@v1.4.5"
+python -m pip install "git+https://github.com/TimurKady/django-stratum-cms.git@v1.5.0"
 ```
 
 Each release also carries `SHA256SUMS`; download the wheel and check it with

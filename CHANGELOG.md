@@ -4,7 +4,7 @@ Released versions, newest first. Dates are the publication dates (UTC) of the Gi
 releases. Versions before 1.2.0 were not tagged or published. Upgrade steps and rollback
 for each version are in [docs/UPGRADE.md](docs/UPGRADE.md).
 
-## 1.5.0 — unreleased
+## 1.5.0 — 2026-12-19
 
 * **Contact form** per site: a Bootstrap modal with the former "Talk to our team" form (name, email, company, role, message), opened by any element with the class `.js-talk-to-team-modal-trigger` and by a link ending in `#contact`. The form is loaded on demand and sent by `fetch`; no separate contact page, no stored messages.
 * New **Contact Form** tab in the site profile: enable, recipient email, email subject prefix, privacy notice. Off by default. The recipient stays on the server: it is never put into HTML, JavaScript or the form's JSON.
