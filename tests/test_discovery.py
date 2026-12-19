@@ -137,3 +137,18 @@ def test_sitemap_lists_only_public_published_served_pages_on_canonical_https():
     for loc in locs:  # Every advertised URL really answers 200 without a redirect.
         page = get(loc.removeprefix(f"https://{CANONICAL}"))
         assert page.status_code == 200, loc
+
+
+def test_unset_discovery_settings_stay_closed_instead_of_500():
+    # 1.4.5: WEBSITE_CRAWL_POLICY / WEBSITE_CANONICAL_HOST are optional; unset means prelaunch.
+    from django.conf import settings
+    with override_settings():
+        del settings.WEBSITE_CRAWL_POLICY
+        del settings.WEBSITE_CANONICAL_HOST
+        assert get("/robots.txt").content == PRELAUNCH
+        assert get("/sitemap.xml").status_code == 404
+        assert get("/llms.txt").status_code == 404
+    with override_settings(WEBSITE_CRAWL_POLICY="launch"):
+        del settings.WEBSITE_CANONICAL_HOST  # launch without any fallback host: still closed
+        assert get("/robots.txt").content == PRELAUNCH
+        assert get("/sitemap.xml").status_code == 404

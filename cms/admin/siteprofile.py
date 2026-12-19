@@ -62,9 +62,8 @@ def current_image(obj, name):
 
 def discovery(obj):
     """What the three discovery files of this site serve now, and the robots.txt at launch."""
-    from django.conf import settings
     from cms.services.site_context import context_for_page
-    from cms.views.seo import SitemapView, canonical_origin, effective_robots
+    from cms.views.seo import SitemapView, canonical_origin, crawl_policy, effective_robots
     if getattr(obj, "_cms_discovery", None) is not None:  # three read-only fields, one computation
         return obj._cms_discovery
     site = context_for_page(root_id=obj.root_id, profile=obj)
@@ -72,7 +71,7 @@ def discovery(obj):
     if not obj.canonical_host:
         state = ("none", "This site has no canonical host: it has no robots.txt, llms.txt or sitemap.xml of its own. "
                          "Set the canonical host (General) to serve them on its domain.")
-    elif settings.WEBSITE_CRAWL_POLICY != "launch":
+    elif crawl_policy() != "launch":
         state = ("closed", "Prelaunch (WEBSITE_CRAWL_POLICY): robots.txt blocks all crawlers on every host; "
                            "sitemap.xml and llms.txt answer 404. The rules below apply after launch.")
     elif not obj.site_up:

@@ -6,6 +6,9 @@ All three are served by Django at the site root, per domain, from the database (
 server owns no copy of them; profile changes apply without a reload). Absolute URLs are
 built from the site's canonical host over HTTPS, never from the request Host.
 
+Both settings are optional: an unset ``WEBSITE_CRAWL_POLICY`` means ``prelaunch`` and an
+unset ``WEBSITE_CANONICAL_HOST`` means no fallback host (the views stay closed, never 500).
+
 Gate (``discovery_open``): ``WEBSITE_CRAWL_POLICY=launch``, the site available and the
 request on its canonical host. Otherwise robots.txt is block-all (always 200), and
 sitemap.xml and llms.txt disclose nothing: 503 + Retry-After while the site is in
@@ -46,9 +49,25 @@ def private_locale_segments() -> tuple[str, ...]:
 PRELAUNCH_ROBOTS = "User-agent: *\nDisallow: /\n"
 
 
+def crawl_policy() -> str:
+    """``WEBSITE_CRAWL_POLICY``; an unset setting means ``prelaunch`` (closed)."""
+    return str(getattr(settings, "WEBSITE_CRAWL_POLICY", "") or "prelaunch")
+
+
+def fallback_host() -> str:
+    """``WEBSITE_CANONICAL_HOST`` for trees without a domain; empty when unset."""
+    return str(getattr(settings, "WEBSITE_CANONICAL_HOST", "") or "").strip().rstrip(".").lower()
+
+
 def canonical_origin(site=None) -> str:
-    """Return the one public HTTPS origin, e.g. ``https://www.example.com``."""
-    return site.origin if site and site.origin else f"https://{settings.WEBSITE_CANONICAL_HOST}"
+    """Return the one public HTTPS origin, e.g. ``https://www.example.com``.
+
+    Empty when neither the site nor ``WEBSITE_CANONICAL_HOST`` names a host.
+    """
+    if site and site.origin:
+        return site.origin
+    host = fallback_host()
+    return f"https://{host}" if host else ""
 
 
 def _request_host(request) -> str:
@@ -71,10 +90,12 @@ def site_profile(site):
 
 def discovery_open(request, site) -> bool:
     """Launch policy, site available, request on the site's canonical host."""
+    expected = site.canonical_host or fallback_host()
     return (
-        settings.WEBSITE_CRAWL_POLICY == "launch"
+        crawl_policy() == "launch"
         and bool(site.config.site_up)
-        and _request_host(request).rstrip(".").lower() == (site.canonical_host or settings.WEBSITE_CANONICAL_HOST)
+        and bool(expected)
+        and _request_host(request).rstrip(".").lower() == expected
     )
 
 

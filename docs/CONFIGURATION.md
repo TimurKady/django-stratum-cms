@@ -6,7 +6,7 @@
 |---|---|---|
 | Apps, middleware, context processors, URLconf ([Installation](INSTALLATION.md)) | yes | the CMS does not work |
 | A site profile with at least one language | yes, to serve a public site | no public pages |
-| `WEBSITE_CANONICAL_HOST`, `WEBSITE_CRAWL_POLICY` | only if you register the robots.txt/sitemap.xml/llms.txt routes | leave the routes out; nothing reads them |
+| `WEBSITE_CANONICAL_HOST`, `WEBSITE_CRAWL_POLICY` | no; only read by the robots.txt/sitemap.xml/llms.txt routes | unset means prelaunch: robots.txt blocks all, sitemap.xml and llms.txt 404 |
 | Shared `CACHES["default"]` | with more than one process | page-tree and HTML caches differ between processes |
 | Celery broker and worker | production with translation or large sites | with `CELERY_TASK_ALWAYS_EAGER = True` (as in the demo) tasks run inside the request |
 | OpenAI key (`translator` extra) | only for automatic translation | no external requests are made: `DEFAULT_TRANSLATION_ENGINE` defaults to `"mock"` (test mode), pages show the source text until a translation exists; translations can still be entered by hand |
@@ -269,8 +269,8 @@ All settings are optional unless marked required. `WEBSITE_*`, `CMS_*` and `TRAN
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `WEBSITE_CANONICAL_HOST` | required with the robots/sitemap/llms routes | public host for robots.txt/sitemap.xml absolute URLs of trees without a site profile |
-| `WEBSITE_CRAWL_POLICY` | required with the robots/sitemap/llms routes | `launch` opens robots.txt, sitemap.xml and llms.txt on each site's canonical host; anything else: robots.txt blocks all, sitemap.xml and llms.txt 404 |
+| `WEBSITE_CANONICAL_HOST` | none (empty) | fallback public host for robots.txt/sitemap.xml absolute URLs of trees without a site profile |
+| `WEBSITE_CRAWL_POLICY` | `"prelaunch"` | `launch` opens robots.txt, sitemap.xml and llms.txt on each site's canonical host; anything else: robots.txt blocks all, sitemap.xml and llms.txt 404 |
 | `CMS_PRIVATE_ROOTS` | `()` | root slugs of application shells: no HTML cache, view-driven render, signed-in navbar, locked language switcher, excluded from the sitemap |
 | `CMS_MEDIA_ADOPT_PREFIXES` | `("cms/content/", "cms/media/")` | public media folders whose images "Add earlier CMS uploads" registers in the Media Library in place (no copy, move or URL change); CMS-referenced images outside them are skipped |
 | `WEBSITE_NON_CACHEABLE_ROOTS`, `WEBSITE_VIEW_DRIVEN_ROOTS` | `CMS_PRIVATE_ROOTS` | the two uses above, separately |

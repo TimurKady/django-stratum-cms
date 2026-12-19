@@ -4,6 +4,11 @@ Released versions, newest first. Dates are the publication dates (UTC) of the Gi
 releases. Versions before 1.2.0 were not tagged or published. Upgrade steps and rollback
 for each version are in [docs/UPGRADE.md](docs/UPGRADE.md).
 
+## 1.4.5 — 2026-12-19
+
+* `robots.txt`, `sitemap.xml` and `llms.txt` no longer answer HTTP 500 when `WEBSITE_CRAWL_POLICY` or `WEBSITE_CANONICAL_HOST` is not set: both settings are optional now. Unset policy means `prelaunch` (robots.txt blocks all; sitemap.xml and llms.txt 404); a site opens only with `launch` and a known canonical host. The Site profile admin page reads the policy the same way.
+* No migration, no template change.
+
 ## 1.4.4 — 2026-12-19
 
 * Also published on PyPI as `django-stratum-cms`.

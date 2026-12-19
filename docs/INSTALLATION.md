@@ -136,8 +136,8 @@ urlpatterns += [
 ```
 
 ```python
-WEBSITE_CANONICAL_HOST = "www.example.com"   # required by these three views
-WEBSITE_CRAWL_POLICY = "prelaunch"           # "launch" opens crawling; anything else blocks all
+WEBSITE_CANONICAL_HOST = "www.example.com"   # optional; fallback host for trees without a domain
+WEBSITE_CRAWL_POLICY = "prelaunch"           # default "prelaunch"; "launch" opens crawling, anything else blocks all
 ```
 
 Leave these routes out if your project serves its own `robots.txt`; the settings are then not read.
