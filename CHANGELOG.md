@@ -4,6 +4,12 @@ Released versions, newest first. Dates are the publication dates (UTC) of the Gi
 releases. Versions before 1.2.0 were not tagged or published. Upgrade steps and rollback
 for each version are in [docs/UPGRADE.md](docs/UPGRADE.md).
 
+## 1.5.1 — 2026-12-20
+
+* **Text Cards** follows the general content rules of the other templates: the block title and subtitle are centred above the whole composition (no empty containers when missing); *Page text* is Markdown or HTML rendered by the same renderer as item text, with Media Library images resolved (new `page_text` filter in `website_extras`); the item graphic is the icon, else the image, else nothing (no empty circle); the Block Data *image* is the cover background of the left block only (`cover`, `center`, `no-repeat`); without text and background the cards use the full width.
+* Page text written before this version as raw HTML with explicit `<br>` keeps its line breaks (a newline next to `<br>` is not doubled).
+* No migration, no model or Block Data change.
+
 ## 1.5.0 — 2026-12-19
 
 * **Contact form** per site: a Bootstrap modal with the former "Talk to our team" form (name, email, company, role, message), opened by any element with the class `.js-talk-to-team-modal-trigger` and by a link ending in `#contact`. The form is loaded on demand and sent by `fetch`; no separate contact page, no stored messages.

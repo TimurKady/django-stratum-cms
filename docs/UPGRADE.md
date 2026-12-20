@@ -1,5 +1,10 @@
 # Upgrade and host integration
 
+## Upgrading to 1.5.1
+
+* Template-only release: no `migrate`, no setting. Install the wheel, restart, and invalidate cached pages (saving content or `MenuCacheKeyManager.bump_revision()`), because the public HTML of Text Cards blocks changes.
+* A host that overrides `website/blocks/text_cards.html` (and its own Page text filter) can drop the override; the CMS template now renders Page text as Markdown/HTML. Rollback: reinstall 1.5.0.
+
 ## Upgrading to 1.5.0
 
 * Run `migrate`: `0013` adds four columns to the site profile with database defaults (the contact form is off). A code-only rollback to 1.4.x works with the columns present.
