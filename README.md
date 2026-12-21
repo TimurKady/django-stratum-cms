@@ -50,7 +50,7 @@ The Fieldnotes demo runs locally with SQLite and sample content. It is not a pro
 configuration.
 
 ```sh
-git clone --branch v1.5.3 https://github.com/TimurKady/django-stratum-cms.git
+git clone --branch v1.5.4 https://github.com/TimurKady/django-stratum-cms.git
 cd django-stratum-cms
 python -m venv .venv
 source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
