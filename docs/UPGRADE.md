@@ -1,5 +1,9 @@
 # Upgrade and host integration
 
+## Upgrading to 1.5.3
+
+* Same as 1.5.2: no `migrate`, no setting; install, restart, `collectstatic`, `MenuCacheKeyManager.bump_revision()`. Hosts overriding `website/blocks/banner.html` also add the class `cms-surface` to the `cms-banner-content` container. Rollback: reinstall 1.5.2.
+
 ## Upgrading to 1.5.2
 
 * Stylesheet and template release: no `migrate`, no setting. Install the wheel, restart, run `collectstatic`, and invalidate cached pages (`MenuCacheKeyManager.bump_revision()`), because the section markup of Hero, Hero — Compact and Banner gains the class `cms-surface`.

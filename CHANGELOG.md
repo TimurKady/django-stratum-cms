@@ -4,6 +4,11 @@ Released versions, newest first. Dates are the publication dates (UTC) of the Gi
 releases. Versions before 1.2.0 were not tagged or published. Upgrade steps and rollback
 for each version are in [docs/UPGRADE.md](docs/UPGRADE.md).
 
+## 1.5.3 — 2026-12-21
+
+* Completes 1.5.2: a Banner **Content style** surface (for example `bg-primary text-light` on the inner container) now gets readable title, subtitle, text and links like a Section style surface does, whether the section is light or dark; a light Content style inside the default dark Banner surface keeps dark text. Light surfaces (`bg-body*`, `bg-white`) take the page colours back when they sit inside a coloured one.
+* CSS and templates only; no migration.
+
 ## 1.5.2 — 2026-12-21
 
 * **Text on coloured surfaces.** Hero, Hero — Compact and Banner now follow the surface chosen in *Section style*: on Primary, Dark and the other `text-bg-*` / `bg-*` surfaces the title, subtitle, text, links (underlined), light/outline-light buttons, a solid button of the surface's own colour, and the keyboard focus ring take readable colours automatically; on Soft accent the heading may be themed. Before, Bootstrap's `text-bg-*` set only the section's `color`, so headings kept the theme's dark heading colour (2.9:1 on Primary, 1.2:1 on Dark).

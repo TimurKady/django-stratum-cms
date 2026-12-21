@@ -52,3 +52,14 @@ def test_individual_styling_stays_possible():
     for template in SURFACE_TEMPLATES:
         html = (ROOT / "templates/website/blocks" / template).read_text(encoding="utf-8")
         assert "block.data.section_style" in html
+
+
+def test_banner_content_style_is_a_surface_of_its_own_and_light_surfaces_reset_the_tokens():
+    # CMS 1.5.3: Content style such as `bg-primary text-light` on the inner container (and a light one
+    # inside a dark section) gets the same treatment as Section style.
+    html = (ROOT / "templates/website/blocks/banner.html").read_text(encoding="utf-8")
+    content = re.search(r"<div class=\"cms-banner-content([^\"]*)\"", html).group(1)
+    assert "cms-surface" in content and "block.data.content_style" in content
+    assert re.search(r":where\(\.bg-body, \.bg-body-secondary, \.bg-body-tertiary, \.bg-white\) \{[^}]*--cms-s-heading: var\(--cms-root-heading\)", CSS, re.S)
+    # the default dark Banner surface reads its colours through the tokens, so a light Content style wins
+    assert re.search(r"\.cms-banner-surface \.cms-banner-title \{\s*color: var\(--cms-s-heading", CSS)

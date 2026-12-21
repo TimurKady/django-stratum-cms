@@ -3,7 +3,7 @@
 {# Colours come from the theme (--cms-banner-*), with Bootstrap fallbacks; an explicit section_style replaces the surface. #}
 <section class="cms-banner cms-surface {{ block.data.section_style|default:'cms-banner-surface' }}" aria-label="{{ block.title|default:block.subtitle|default:'Banner'|striptags }}" id="pb-{{ block.pk }}">
   <div class="container">
-    <div class="cms-banner-content mx-auto text-center {{ block.data.content_style }}">
+    <div class="cms-banner-content cms-surface mx-auto text-center {{ block.data.content_style }}">
       {% if block.title %}
         <h2 class="cms-banner-title">{{ block.title|safe }}</h2>
       {% endif %}

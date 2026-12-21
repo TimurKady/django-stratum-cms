@@ -760,16 +760,18 @@ button .bi,
   color: var(--cms-banner-text, rgba(255, 255, 255, .85));
 }
 
+/* Same values as before, read through the surface tokens so a light Content style inside the default
+   dark surface keeps readable text (CMS 1.5.3). */
 .cms-banner-surface .cms-banner-title {
-  color: var(--cms-banner-title, #fff);
+  color: var(--cms-s-heading, var(--cms-banner-title, #fff));
 }
 
 .cms-banner-surface .cms-banner-subtitle {
-  color: var(--cms-banner-subtitle, var(--bs-info));
+  color: var(--cms-s-subtitle, inherit);
 }
 
 .cms-banner-surface .cms-banner-text {
-  color: var(--cms-banner-text, rgba(255, 255, 255, .85));
+  color: var(--cms-s-text, inherit);
 }
 
 /* =====================================================================================
@@ -791,6 +793,7 @@ button .bi,
    ===================================================================================== */
 :root {
   --cms-root-heading: var(--bs-heading-color);
+  --cms-root-body: var(--bs-body-color);
 }
 
 /* primary */
@@ -920,8 +923,21 @@ button .bi,
   color: var(--cms-s-on);
 }
 
-/* Soft accent: only the heading may be themed */
+/* Light surfaces take the page's own colours back, also when they sit inside a coloured surface
+   (Banner Content style on a Section style surface, or the reverse). Soft accent may theme its heading. */
+:where(.cms-surface):where(.bg-body, .bg-body-secondary, .bg-body-tertiary, .bg-white) {
+  --cms-s-bg: var(--bs-body-bg);
+  --cms-s-on: var(--cms-root-body);
+  --cms-s-subtitle: initial;
+  --cms-s-text: initial;
+  --cms-s-link: var(--bs-link-color);
+  --cms-s-heading: var(--cms-root-heading);
+  --cms-s-focus: var(--bs-focus-ring-color, currentColor);
+  --bs-heading-color: var(--cms-root-heading);
+  color: var(--cms-root-body);
+}
 :where(.cms-surface):where(.bg-body-secondary) {
+  --cms-s-heading: var(--cms-soft-heading, var(--cms-root-heading));
   --bs-heading-color: var(--cms-soft-heading, var(--cms-root-heading));
 }
 
