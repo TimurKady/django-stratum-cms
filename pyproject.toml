@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-stratum-cms"
-version = "1.5.1"
+version = "1.5.2"
 description = "Tree-structured multilingual CMS for Django: pages, blocks, menus, per-language HTML cache and an OpenAI-backed translator."
 readme = "README.md"
 license = "MIT"

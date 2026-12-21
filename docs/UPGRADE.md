@@ -1,5 +1,11 @@
 # Upgrade and host integration
 
+## Upgrading to 1.5.2
+
+* Stylesheet and template release: no `migrate`, no setting. Install the wheel, restart, run `collectstatic`, and invalidate cached pages (`MenuCacheKeyManager.bump_revision()`), because the section markup of Hero, Hero — Compact and Banner gains the class `cms-surface`.
+* Hosts that override `website/css/theme.css` or `website/blocks/hero.html`, `hero-small.html` or `banner.html` do not receive the fix: copy the "surface contexts" section of the CMS `theme.css` and the `cms-surface` class on the section.
+* A theme can set the colours for a surface with `--cms-<surface>-heading|subtitle|text|link|focus` (see CHANGELOG); the Banner keeps `--cms-banner-*`. Rollback: reinstall 1.5.1.
+
 ## Upgrading to 1.5.1
 
 * Template-only release: no `migrate`, no setting. Install the wheel, restart, and invalidate cached pages (saving content or `MenuCacheKeyManager.bump_revision()`), because the public HTML of Text Cards blocks changes.

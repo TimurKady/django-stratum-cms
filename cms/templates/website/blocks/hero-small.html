@@ -1,6 +1,6 @@
 {% load website_extras %}
 {# templates/blocks/hero.html #}
-<section class="hero-section py-5 {{ block.data.section_style|default:'text-bg-primary' }}" aria-label="{{ block.data.title|default:'Hero'|striptags }}" id="pb-{{ block.pk }}">
+<section class="hero-section cms-surface py-5 {{ block.data.section_style|default:'text-bg-primary' }}" aria-label="{{ block.data.title|default:'Hero'|striptags }}" id="pb-{{ block.pk }}">
 
   {# Overlay layer #}
   {% if block.data.image %}

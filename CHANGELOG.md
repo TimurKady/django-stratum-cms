@@ -4,6 +4,12 @@ Released versions, newest first. Dates are the publication dates (UTC) of the Gi
 releases. Versions before 1.2.0 were not tagged or published. Upgrade steps and rollback
 for each version are in [docs/UPGRADE.md](docs/UPGRADE.md).
 
+## 1.5.2 — 2026-12-21
+
+* **Text on coloured surfaces.** Hero, Hero — Compact and Banner now follow the surface chosen in *Section style*: on Primary, Dark and the other `text-bg-*` / `bg-*` surfaces the title, subtitle, text, links (underlined), light/outline-light buttons, a solid button of the surface's own colour, and the keyboard focus ring take readable colours automatically; on Soft accent the heading may be themed. Before, Bootstrap's `text-bg-*` set only the section's `color`, so headings kept the theme's dark heading colour (2.9:1 on Primary, 1.2:1 on Dark).
+* Theme contract (all optional): `--cms-<primary|secondary|success|info|danger|dark|warning|light>-heading|-subtitle|-text|-link|-focus|-on`, `--cms-soft-heading`, `--cms-banner-link`, `--cms-banner-focus`. Without them the colours derive from the surface (`contrast-color()` where the browser has it, Bootstrap's white/black pair otherwise), so any palette works. Rules have zero specificity: classes in Section style and Content style still win.
+* CSS and templates only; no migration, no model, Block Data or content change.
+
 ## 1.5.1 — 2026-12-20
 
 * **Text Cards** follows the general content rules of the other templates: the block title and subtitle are centred above the whole composition (no empty containers when missing); *Page text* is Markdown or HTML rendered by the same renderer as item text, with Media Library images resolved (new `page_text` filter in `website_extras`); the item graphic is the icon, else the image, else nothing (no empty circle); the Block Data *image* is the cover background of the left block only (`cover`, `center`, `no-repeat`); without text and background the cards use the full width.

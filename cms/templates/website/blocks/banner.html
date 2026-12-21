@@ -1,7 +1,7 @@
 {% load website_extras %}
 {# Compact contrast banner: full-width surface, centred readable text, two close heading lines. #}
 {# Colours come from the theme (--cms-banner-*), with Bootstrap fallbacks; an explicit section_style replaces the surface. #}
-<section class="cms-banner {{ block.data.section_style|default:'cms-banner-surface' }}" aria-label="{{ block.title|default:block.subtitle|default:'Banner'|striptags }}" id="pb-{{ block.pk }}">
+<section class="cms-banner cms-surface {{ block.data.section_style|default:'cms-banner-surface' }}" aria-label="{{ block.title|default:block.subtitle|default:'Banner'|striptags }}" id="pb-{{ block.pk }}">
   <div class="container">
     <div class="cms-banner-content mx-auto text-center {{ block.data.content_style }}">
       {% if block.title %}

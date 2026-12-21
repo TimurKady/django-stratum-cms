@@ -772,6 +772,238 @@ button .bi,
   color: var(--cms-banner-text, rgba(255, 255, 255, .85));
 }
 
+/* =====================================================================================
+   CMS 1.5.2 - surface contexts for Hero, Hero - Compact and Banner
+
+   Defect fixed: Bootstrap's .text-bg-* sets only `color` on the section, while headings read
+   --bs-heading-color directly, so a heading kept the theme's dark colour on a Primary or Dark
+   surface. The section now re-scopes the Bootstrap tokens for the surface it sits on, so the
+   editor picks the surface (Section style) and the text colours follow automatically.
+
+   Contract (all optional; a theme sets them, Bootstrap-derived values are used otherwise).
+   <s> is one of primary, secondary, success, info, danger, dark:
+     --cms-<s>-heading | -subtitle | -text | -link | -focus   colours ON that surface
+     --cms-soft-heading                                         heading on bg-body-secondary
+     --cms-banner-link                                          link on the default Banner surface
+   Fallbacks follow the readable on-colour of the surface (contrast-color where the browser has it,
+   Bootstrap's white/black pair otherwise), so they hold for any palette; the body-text tint is mixed from it and the surface colour.
+   Everything is zero-specificity (:where) so utilities in Section style / Content style win.
+   ===================================================================================== */
+:root {
+  --cms-root-heading: var(--bs-heading-color);
+}
+
+/* primary */
+:where(.cms-surface):where(.text-bg-primary,.bg-primary) {
+  --cms-s-bg: var(--bs-primary);
+  --cms-s-on: var(--cms-primary-on, #fff);
+  --cms-s-heading: var(--cms-primary-heading, var(--cms-s-on));
+  --cms-s-subtitle: var(--cms-primary-subtitle, var(--cms-s-heading));
+  --cms-s-text: var(--cms-primary-text, color-mix(in srgb, var(--cms-s-on) 92%, var(--bs-primary)));
+  --cms-s-link: var(--cms-primary-link, var(--cms-s-heading));
+  --cms-s-focus: var(--cms-primary-focus, var(--cms-s-on));
+}
+/* secondary */
+:where(.cms-surface):where(.text-bg-secondary,.bg-secondary) {
+  --cms-s-bg: var(--bs-secondary);
+  --cms-s-on: var(--cms-secondary-on, #fff);
+  --cms-s-heading: var(--cms-secondary-heading, var(--cms-s-on));
+  --cms-s-subtitle: var(--cms-secondary-subtitle, var(--cms-s-heading));
+  --cms-s-text: var(--cms-secondary-text, color-mix(in srgb, var(--cms-s-on) 92%, var(--bs-secondary)));
+  --cms-s-link: var(--cms-secondary-link, var(--cms-s-heading));
+  --cms-s-focus: var(--cms-secondary-focus, var(--cms-s-on));
+}
+/* success */
+:where(.cms-surface):where(.text-bg-success,.bg-success) {
+  --cms-s-bg: var(--bs-success);
+  --cms-s-on: var(--cms-success-on, #fff);
+  --cms-s-heading: var(--cms-success-heading, var(--cms-s-on));
+  --cms-s-subtitle: var(--cms-success-subtitle, var(--cms-s-heading));
+  --cms-s-text: var(--cms-success-text, color-mix(in srgb, var(--cms-s-on) 92%, var(--bs-success)));
+  --cms-s-link: var(--cms-success-link, var(--cms-s-heading));
+  --cms-s-focus: var(--cms-success-focus, var(--cms-s-on));
+}
+/* info */
+:where(.cms-surface):where(.text-bg-info,.bg-info) {
+  --cms-s-bg: var(--bs-info);
+  --cms-s-on: var(--cms-info-on, #fff);
+  --cms-s-heading: var(--cms-info-heading, var(--cms-s-on));
+  --cms-s-subtitle: var(--cms-info-subtitle, var(--cms-s-heading));
+  --cms-s-text: var(--cms-info-text, color-mix(in srgb, var(--cms-s-on) 92%, var(--bs-info)));
+  --cms-s-link: var(--cms-info-link, var(--cms-s-heading));
+  --cms-s-focus: var(--cms-info-focus, var(--cms-s-on));
+}
+/* danger */
+:where(.cms-surface):where(.text-bg-danger,.bg-danger) {
+  --cms-s-bg: var(--bs-danger);
+  --cms-s-on: var(--cms-danger-on, #fff);
+  --cms-s-heading: var(--cms-danger-heading, var(--cms-s-on));
+  --cms-s-subtitle: var(--cms-danger-subtitle, var(--cms-s-heading));
+  --cms-s-text: var(--cms-danger-text, color-mix(in srgb, var(--cms-s-on) 92%, var(--bs-danger)));
+  --cms-s-link: var(--cms-danger-link, var(--cms-s-heading));
+  --cms-s-focus: var(--cms-danger-focus, var(--cms-s-on));
+}
+/* dark */
+:where(.cms-surface):where(.text-bg-dark,.bg-dark) {
+  --cms-s-bg: var(--bs-dark);
+  --cms-s-on: var(--cms-dark-on, #fff);
+  --cms-s-heading: var(--cms-dark-heading, var(--cms-s-on));
+  --cms-s-subtitle: var(--cms-dark-subtitle, var(--cms-s-heading));
+  --cms-s-text: var(--cms-dark-text, color-mix(in srgb, var(--cms-s-on) 92%, var(--bs-dark)));
+  --cms-s-link: var(--cms-dark-link, var(--cms-s-heading));
+  --cms-s-focus: var(--cms-dark-focus, var(--cms-s-on));
+}
+/* warning */
+:where(.cms-surface):where(.text-bg-warning,.bg-warning) {
+  --cms-s-bg: var(--bs-warning);
+  --cms-s-on: var(--cms-warning-on, #000);
+  --cms-s-heading: var(--cms-warning-heading, var(--cms-s-on));
+  --cms-s-subtitle: var(--cms-warning-subtitle, var(--cms-s-heading));
+  --cms-s-text: var(--cms-warning-text, color-mix(in srgb, var(--cms-s-on) 92%, var(--bs-warning)));
+  --cms-s-link: var(--cms-warning-link, var(--cms-s-on));
+  --cms-s-focus: var(--cms-warning-focus, var(--cms-s-on));
+}
+/* light */
+:where(.cms-surface):where(.text-bg-light,.bg-light) {
+  --cms-s-bg: var(--bs-light);
+  --cms-s-on: var(--cms-light-on, #000);
+  --cms-s-heading: var(--cms-light-heading, var(--cms-s-on));
+  --cms-s-subtitle: var(--cms-light-subtitle, var(--cms-s-heading));
+  --cms-s-text: var(--cms-light-text, color-mix(in srgb, var(--cms-s-on) 92%, var(--bs-light)));
+  --cms-s-link: var(--cms-light-link, var(--cms-s-on));
+  --cms-s-focus: var(--cms-light-focus, var(--cms-s-on));
+}
+/* Where the browser can pick the readable on-colour itself (contrast-color), use it for any palette */
+@supports (color: contrast-color(red)) {
+  :where(.cms-surface):where(.text-bg-primary, .bg-primary) {
+    --cms-s-on: var(--cms-primary-on, contrast-color(var(--bs-primary)));
+  }
+  :where(.cms-surface):where(.text-bg-secondary, .bg-secondary) {
+    --cms-s-on: var(--cms-secondary-on, contrast-color(var(--bs-secondary)));
+  }
+  :where(.cms-surface):where(.text-bg-success, .bg-success) {
+    --cms-s-on: var(--cms-success-on, contrast-color(var(--bs-success)));
+  }
+  :where(.cms-surface):where(.text-bg-info, .bg-info) {
+    --cms-s-on: var(--cms-info-on, contrast-color(var(--bs-info)));
+  }
+  :where(.cms-surface):where(.text-bg-danger, .bg-danger) {
+    --cms-s-on: var(--cms-danger-on, contrast-color(var(--bs-danger)));
+  }
+  :where(.cms-surface):where(.text-bg-dark, .bg-dark) {
+    --cms-s-on: var(--cms-dark-on, contrast-color(var(--bs-dark)));
+  }
+  :where(.cms-surface):where(.text-bg-warning, .bg-warning) {
+    --cms-s-on: var(--cms-warning-on, contrast-color(var(--bs-warning)));
+  }
+  :where(.cms-surface):where(.text-bg-light, .bg-light) {
+    --cms-s-on: var(--cms-light-on, contrast-color(var(--bs-light)));
+  }
+}
+
+/* Default Banner surface: the theme's --cms-banner-* palette */
+:where(.cms-surface):where(.cms-banner-surface) {
+  --cms-s-bg: var(--cms-banner-bg, var(--bs-dark));
+  --cms-s-on: var(--cms-banner-title, #fff);
+  --cms-s-heading: var(--cms-banner-title, #fff);
+  --cms-s-subtitle: var(--cms-banner-subtitle, var(--bs-info));
+  --cms-s-text: var(--cms-banner-text, rgba(255, 255, 255, .85));
+  --cms-s-link: var(--cms-banner-link, var(--cms-banner-subtitle, #fff));
+  --cms-s-focus: var(--cms-banner-focus, var(--cms-s-link));
+}
+
+/* bg-* alone sets no text colour (text-bg-* does): give it the Bootstrap on-colour */
+:where(.cms-surface):where(.bg-primary, .bg-secondary, .bg-success, .bg-info, .bg-danger, .bg-dark) {
+  color: var(--cms-s-on);
+}
+:where(.cms-surface):where(.bg-warning, .bg-light) {
+  color: var(--cms-s-on);
+}
+
+/* Soft accent: only the heading may be themed */
+:where(.cms-surface):where(.bg-body-secondary) {
+  --bs-heading-color: var(--cms-soft-heading, var(--cms-root-heading));
+}
+
+/* The surface drives the Bootstrap tokens its content reads */
+:where(.cms-surface):where(.text-bg-primary, .bg-primary, .text-bg-secondary, .bg-secondary, .text-bg-success, .bg-success,
+  .text-bg-info, .bg-info, .text-bg-danger, .bg-danger, .text-bg-dark, .bg-dark, .text-bg-warning, .bg-warning,
+  .text-bg-light, .bg-light, .cms-banner-surface) {
+  --bs-heading-color: var(--cms-s-heading);
+}
+
+/* Hierarchy: subtitle and body text have their own colour on a surface; a class on the element wins */
+.cms-surface :where(.hero-subtitle, .cms-banner-subtitle) {
+  color: var(--cms-s-subtitle, inherit);
+}
+.cms-surface :where(.hero-copy, .cms-banner-text) {
+  color: var(--cms-s-text, inherit);
+}
+.cms-surface :where(.hero-copy, .cms-banner-text) :where(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
+  color: var(--cms-s-heading, var(--bs-heading-color));
+}
+
+/* Links are told apart by more than colour (WCAG 1.4.1) */
+.cms-surface:where(.text-bg-primary, .bg-primary, .text-bg-secondary, .bg-secondary, .text-bg-success, .bg-success,
+  .text-bg-info, .bg-info, .text-bg-danger, .bg-danger, .text-bg-dark, .bg-dark, .text-bg-warning, .bg-warning,
+  .text-bg-light, .bg-light, .cms-banner-surface) a:where(:not(.btn)) {
+  color: var(--cms-s-link, inherit);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.cms-surface:where(.text-bg-primary, .bg-primary, .text-bg-secondary, .bg-secondary, .text-bg-success, .bg-success,
+  .text-bg-info, .bg-info, .text-bg-danger, .bg-danger, .text-bg-dark, .bg-dark, .text-bg-warning, .bg-warning,
+  .text-bg-light, .bg-light, .cms-banner-surface) a:where(:not(.btn)):hover {
+  color: var(--cms-s-heading, inherit);
+}
+
+/* Keyboard focus is visible on the surface, whatever colour the theme gives :focus-visible */
+.cms-surface:where(.text-bg-primary, .bg-primary, .text-bg-secondary, .bg-secondary, .text-bg-success, .bg-success,
+  .text-bg-info, .bg-info, .text-bg-danger, .bg-danger, .text-bg-dark, .bg-dark, .text-bg-warning, .bg-warning,
+  .text-bg-light, .bg-light, .cms-banner-surface) :focus-visible {
+  outline-color: var(--cms-s-focus, currentColor);
+}
+.cms-surface:where(.text-bg-primary, .bg-primary, .text-bg-secondary, .bg-secondary, .text-bg-success, .bg-success,
+  .text-bg-info, .bg-info, .text-bg-danger, .bg-danger, .text-bg-dark, .bg-dark, .text-bg-warning, .bg-warning,
+  .text-bg-light, .bg-light, .cms-banner-surface) .btn:focus-visible {
+  outline: 3px solid var(--cms-s-focus, currentColor);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Buttons: light / outline-light are the on-dark pair in Bootstrap (some themes re-skin them for light
+   pages), and a solid button of the surface's own colour would vanish - both are drawn for the surface. */
+.cms-surface:where(.text-bg-primary, .bg-primary, .text-bg-secondary, .bg-secondary, .text-bg-success, .bg-success,
+  .text-bg-info, .bg-info, .text-bg-danger, .bg-danger, .text-bg-dark, .bg-dark, .cms-banner-surface) .btn-outline-light {
+  --bs-btn-color: var(--cms-s-on);
+  --bs-btn-border-color: var(--cms-s-on);
+  --bs-btn-bg: transparent;
+  --bs-btn-hover-color: var(--cms-s-bg);
+  --bs-btn-hover-bg: var(--cms-s-on);
+  --bs-btn-hover-border-color: var(--cms-s-on);
+  --bs-btn-active-color: var(--cms-s-bg);
+  --bs-btn-active-bg: var(--cms-s-on);
+  --bs-btn-active-border-color: var(--cms-s-on);
+}
+.cms-surface:where(.text-bg-primary, .bg-primary, .text-bg-secondary, .bg-secondary, .text-bg-success, .bg-success,
+  .text-bg-info, .bg-info, .text-bg-danger, .bg-danger, .text-bg-dark, .bg-dark, .cms-banner-surface) .btn-light,
+.cms-surface:where(.text-bg-primary, .bg-primary) .btn-primary,
+.cms-surface:where(.text-bg-secondary, .bg-secondary) .btn-secondary,
+.cms-surface:where(.text-bg-success, .bg-success) .btn-success,
+.cms-surface:where(.text-bg-info, .bg-info) .btn-info,
+.cms-surface:where(.text-bg-danger, .bg-danger) .btn-danger,
+.cms-surface:where(.text-bg-dark, .bg-dark) .btn-dark {
+  --bs-btn-color: var(--cms-s-bg);
+  --bs-btn-bg: var(--cms-s-on);
+  --bs-btn-border-color: var(--cms-s-on);
+  --bs-btn-hover-color: var(--cms-s-bg);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--cms-s-on) 88%, var(--cms-s-bg));
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--cms-s-on) 88%, var(--cms-s-bg));
+  --bs-btn-active-color: var(--cms-s-bg);
+  --bs-btn-active-bg: color-mix(in srgb, var(--cms-s-on) 78%, var(--cms-s-bg));
+  --bs-btn-active-border-color: color-mix(in srgb, var(--cms-s-on) 78%, var(--cms-s-bg));
+}
+
 /* CMS 1.4.3 (#12): saved section styles may use the non-Bootstrap "bg-tertiary"; it means the
    theme's tertiary surface (same as bg-body-tertiary) and follows the active light/dark theme. */
 .bg-tertiary {
