@@ -37,6 +37,33 @@ Above the list, **Site** and **Page** narrow the blocks to one site (its root pa
 * **Text with Image** puts the image and the items side by side (stacked on mobile) only when at least one item has visible content; otherwise the image spans the content width. **Tabs** use the full width for a tab without an image. Images keep their own proportions and are never cropped.
 * **Banner** is compact; its colours come from the site theme (for example a theme that sets a dark petrol background, white title and accent subtitle) and text is not forced to upper case.
 
+### Horizontal Card
+
+Choose **Horizontal Card** in the Cards category. It fills the page content container and
+uses **Page title**, **Page subtitle** and **Page text** (Markdown or HTML) for its body.
+It does not use block items. The image and Bootstrap icon are independent: either, both,
+or neither can be displayed. The optional header and footer span the whole card.
+
+Set the following optional keys in **Block Data**:
+
+| Key | Value |
+| --- | --- |
+| `image` | Media Library storage name or image URL |
+| `image_alt_text` | Accessible description of the image (leave empty for decorative images) |
+| `image_position` | `left` (default) or `right` on desktop |
+| `image_width` | String `25`, `33` (default) or `50`, as a percentage of the card width |
+| `icon` | Bootstrap Icons classes, e.g. `bi bi-phone` |
+| `card_header_text`, `card_footer_text` | Plain text above or below the body |
+| `button1_text`, `button1_link`, `button1_style`, `button1_icon` | First footer action |
+| `button2_text`, `button2_link`, `button2_style`, `button2_icon` | Second footer action |
+
+An action needs both its text and its link. By default it looks like a link (`btn-link`);
+choose a Bootstrap button class such as `btn-primary` for a filled button. The existing
+Section style and Content style fields style the outer section and the card body.
+An absent image leaves the entire width for text; below the Bootstrap `md` breakpoint
+(768 px) the image appears above the text, regardless of its desktop position.
+Header, footer and alternative image text are translatable; layout choices are not.
+
 ## Media
 
 Open Media to upload one or several files, including by dropping them onto the upload area. Any number of files can be chosen or dropped at once: the page sends them 20 at a time and then shows how many were uploaded and which files were refused (without JavaScript, choose at most 20 per upload). Search by filename, open a file, copy its URL, and expand its usage list. Images can be chosen from the same library when editing a block.

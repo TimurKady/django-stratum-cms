@@ -1,0 +1,63 @@
+{% load website_extras %}
+<section class="py-4 {{ block.data.section_style }}" id="pb-{{ block.pk }}">
+  <div class="container">
+    <div class="card w-100 overflow-hidden">
+      {% if block.data.card_header_text %}
+        <div class="card-header">{{ block.data.card_header_text }}</div>
+      {% endif %}
+
+      {% with src=block.data.image|media_url %}
+      <div class="row g-0 align-items-stretch">
+        {% if src %}
+          <div class="col-12 {% if block.data.image_width == '25' %}col-md-3{% elif block.data.image_width == '50' %}col-md-6{% else %}col-md-4{% endif %}{% if block.data.image_position == 'right' %} order-md-last{% endif %} d-flex align-items-center justify-content-center">
+            <img src="{{ src }}" alt="{{ block.data.image_alt_text|default:'' }}" class="img-fluid w-100" loading="lazy">
+          </div>
+        {% endif %}
+
+        <div class="{% if src %}col-md{% endif %} col-12 d-flex">
+          <div class="card-body p-4 align-self-center {{ block.data.content_style }}">
+            {% if block.data.icon or block.title %}
+              <div class="d-flex align-items-center gap-3 mb-3">
+                {% if block.data.icon %}
+                  <i class="{{ block.data.icon }} fs-2 flex-shrink-0" aria-hidden="true"></i>
+                {% endif %}
+                {% if block.title %}
+                  <h2 class="card-title h4 mb-0 text-break">{{ block.title }}</h2>
+                {% endif %}
+              </div>
+            {% endif %}
+            {% if block.subtitle %}
+              <p class="card-subtitle mb-3 text-break">{{ block.subtitle }}</p>
+            {% endif %}
+            {% if block.text %}
+              <div class="card-text text-break">{{ block.text|page_text }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endwith %}
+
+      {% if block.data.card_footer_text or block.data.button1_text and block.data.button1_link or block.data.button2_text and block.data.button2_link %}
+        <div class="card-footer d-flex flex-wrap align-items-center gap-2">
+          {% if block.data.card_footer_text %}
+            <small class="text-break">{{ block.data.card_footer_text }}</small>
+          {% endif %}
+          {% if block.data.button1_text and block.data.button1_link or block.data.button2_text and block.data.button2_link %}
+            <div class="ms-auto d-flex flex-wrap gap-2">
+              {% if block.data.button1_text and block.data.button1_link %}
+                <a class="btn {{ block.data.button1_style|default:'btn-link' }}" href="{{ block.data.button1_link|resolve_link:lang }}">
+                  {% if block.data.button1_icon %}<i class="{{ block.data.button1_icon }} me-1" aria-hidden="true"></i>{% endif %}{{ block.data.button1_text }}
+                </a>
+              {% endif %}
+              {% if block.data.button2_text and block.data.button2_link %}
+                <a class="btn {{ block.data.button2_style|default:'btn-link' }}" href="{{ block.data.button2_link|resolve_link:lang }}">
+                  {% if block.data.button2_icon %}<i class="{{ block.data.button2_icon }} me-1" aria-hidden="true"></i>{% endif %}{{ block.data.button2_text }}
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>

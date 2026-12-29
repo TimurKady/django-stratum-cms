@@ -27,7 +27,7 @@ class I18nMaterializer:
 
     def __init__(self, *, data_key_whitelist: Iterable[str] | None = None) -> None:
         """Initialize materializer settings for data JSON translation."""
-        default_data_key_whitelist = {"badge_text", "button1_text", "button2_text"}
+        default_data_key_whitelist = {"badge_text", "button1_text", "button2_text", "card_header_text", "card_footer_text", "image_alt_text"}
         self.data_key_whitelist = set(data_key_whitelist or default_data_key_whitelist)
 
     def materialize_block(

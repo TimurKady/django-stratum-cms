@@ -143,6 +143,13 @@ class PageBlockForm(forms.ModelForm):
         data_field = self.fields.get("data")
         if data_field is not None:
             current_help = data_field.help_text or ""
+            if selected == "horizontal_card.html":
+                current_help = format_html(
+                    "{}<br>{}", current_help,
+                    'Horizontal Card: optional card_header_text, card_footer_text, image_alt_text, '
+                    'image_position (left/right), image_width (25/33/50; default 33). '
+                    'Image, icon and button fields are independent.'
+                )
             data_field.help_text = format_html(
                 "{}<br>{}",
                 current_help,

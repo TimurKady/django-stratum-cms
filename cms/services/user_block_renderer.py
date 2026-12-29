@@ -19,7 +19,7 @@ from django.utils.safestring import mark_safe
 from cms.models.blockitem import render_block_item_markdown
 
 POLICY_VERSION = 1
-DATA_KEYS = {"section_style", "content_style", "badge_text", "icon", "image", "button1_text", "button1_link", "button1_style", "button1_icon", "button2_text", "button2_link", "button2_style", "button2_icon", "currency", "period", "plan_type"}
+DATA_KEYS = {"section_style", "content_style", "badge_text", "icon", "image", "button1_text", "button1_link", "button1_style", "button1_icon", "button2_text", "button2_link", "button2_style", "button2_icon", "currency", "period", "plan_type", "card_header_text", "card_footer_text", "image_alt_text", "image_position", "image_width"}
 BLOCK_FIELDS = {"title", "subtitle", "text"}
 ITEM_FIELDS = {"title", "subtitle", "text", "icon", "image", "link", "link_text"}
 PATHS = {*(f"block.{field}" for field in BLOCK_FIELDS), *(f"data.{key}" for key in DATA_KEYS | {"media_url", "button1_href", "button2_href"}), *(f"block.data.{key}" for key in DATA_KEYS | {"media_url", "button1_href", "button2_href"}), "page.title", "page.url", "lang"}

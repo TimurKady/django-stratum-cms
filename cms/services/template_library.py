@@ -52,6 +52,7 @@ DEFAULTS = {
         "contacts.html": {"name": "Contacts", "category": "content", "description": "Contact cards with an image, text and a link for each item."},
         "cards.html": {"name": "Feature Cards", "category": "cards", "description": "Cards with an icon, title and text for each feature or advantage."},
         "why.html": {"name": "Advantages", "category": "cards", "description": "Reasons to choose you: icon cards with short explanations."},
+        "horizontal_card.html": {"name": "Horizontal Card", "category": "cards", "description": "Full-width card with optional header, footer, image, icon and two actions."},
         "text_cards.html": {"name": "Text Cards", "category": "cards", "description": "A responsive grid of text cards with optional icons."},
         "cases.html": {"name": "Case Studies", "category": "cards", "description": "Customer stories with an image, text and a button each."},
         "mosaic.html": {"name": "Statistics Mosaic", "category": "data", "description": "Figures and images arranged as a mosaic of tiles."},
