@@ -1,5 +1,9 @@
 # Upgrade and host integration
 
+## Upgrading to 1.5.5
+
+* Adds the Horizontal Card block template: no `migrate`, no setting. Install and restart; existing pages do not change. The card uses Bootstrap 5.3 utilities (`object-fit-cover`). Rollback: reinstall 1.5.4 (first remove or deactivate Horizontal Card blocks created meanwhile).
+
 ## Upgrading to 1.5.4
 
 * Template-only: no `migrate`, no setting. Install, restart, `collectstatic`, `MenuCacheKeyManager.bump_revision()` (cached pages carry the old class). Hosts overriding `website/blocks/promo.html` change the subtitle classes themselves (`display-6` → `fs-2 lh-sm`). Rollback: reinstall 1.5.3.

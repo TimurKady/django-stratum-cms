@@ -4,6 +4,11 @@ Released versions, newest first. Dates are the publication dates (UTC) of the Gi
 releases. Versions before 1.2.0 were not tagged or published. Upgrade steps and rollback
 for each version are in [docs/UPGRADE.md](docs/UPGRADE.md).
 
+## 1.5.5 — 2026-12-29
+
+* New built-in block **Horizontal Card** (Cards): the Page title in the header, an image covering the left third (above the text on small screens), an optional icon beside the Page text, the Page subtitle and up to two links in the footer. The icon is Bootstrap Icons classes or inline `<svg>`, cleaned like an uploaded SVG (new `icon_markup` template filter). See the editor guide.
+* Template and template filter only; no migration, model or Block Data key change.
+
 ## 1.5.4 — 2026-12-21
 
 * **Promo** subtitle uses Bootstrap's adaptive `fs-2` (2rem on desktop, scaling down on small screens) with `lh-sm` instead of `display-6` (2.5rem), so it no longer competes with the title. Template only; no CSS, palette, model or Block Data change.
