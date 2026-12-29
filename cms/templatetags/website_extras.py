@@ -127,3 +127,40 @@ def page_text(value):
 
 
 register.filter("page_text", page_text)
+
+
+def icon_markup(value):
+    """A decorative icon: inline ``<svg>`` markup (cleaned) or icon font classes.
+
+    The SVG takes the size of the surrounding font, like a font icon. ``<style>``
+    elements are dropped because inline they would apply to the whole page.
+    Invalid SVG shows nothing.
+    """
+    from xml.etree import ElementTree
+
+    from django.core.exceptions import ValidationError
+    from django.utils.html import format_html
+
+    from cms.services.svg import SVG_NS, clean_svg, serialize
+
+    value = str(value or "").strip()
+    if not value:
+        return ""
+    if not value.startswith("<"):
+        return format_html('<i class="{}" aria-hidden="true"></i>', value)
+    try:
+        data, width, height, _removed = clean_svg(value)
+    except ValidationError:
+        return ""
+    root = ElementTree.fromstring(data)
+    for parent in list(root.iter()):
+        for child in list(parent):
+            if child.tag == f"{{{SVG_NS}}}style":
+                parent.remove(child)
+    root.attrib.setdefault("viewBox", f"0 0 {width} {height}")
+    root.attrib.pop("style", None)
+    root.attrib.update({"width": "1em", "height": "1em", "aria-hidden": "true", "focusable": "false"})
+    return mark_safe(serialize(root, top=True))
+
+
+register.filter("icon_markup", icon_markup)

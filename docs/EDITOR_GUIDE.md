@@ -40,29 +40,32 @@ Above the list, **Site** and **Page** narrow the blocks to one site (its root pa
 ### Horizontal Card
 
 Choose **Horizontal Card** in the Cards category. It fills the page content container and
-uses **Page title**, **Page subtitle** and **Page text** (Markdown or HTML) for its body.
-It does not use block items. The image and Bootstrap icon are independent: either, both,
-or neither can be displayed. The optional header and footer span the whole card.
+does not use block items.
+
+| Part of the card | Filled from |
+| --- | --- |
+| Header | **Page title** |
+| Image (left third; above the text below 768 px) | `image` |
+| Body | Side by side: `icon` (centred, at the top) and **Page text** (Markdown or HTML, top left) |
+| Footer, left | **Page subtitle** |
+| Footer, right | Up to two links |
 
 Set the following optional keys in **Block Data**:
 
 | Key | Value |
 | --- | --- |
 | `image` | Media Library storage name or image URL |
-| `image_alt_text` | Accessible description of the image (leave empty for decorative images) |
-| `image_position` | `left` (default) or `right` on desktop |
-| `image_width` | String `25`, `33` (default) or `50`, as a percentage of the card width |
-| `icon` | Bootstrap Icons classes, e.g. `bi bi-phone` |
-| `card_header_text`, `card_footer_text` | Plain text above or below the body |
-| `button1_text`, `button1_link`, `button1_style`, `button1_icon` | First footer action |
-| `button2_text`, `button2_link`, `button2_style`, `button2_icon` | Second footer action |
+| `icon` | Bootstrap Icons classes, e.g. `bi bi-phone`, or inline `<svg>…</svg>` markup |
+| `button1_text`, `button1_link`, `button1_style`, `button1_icon` | First footer link |
+| `button2_text`, `button2_link`, `button2_style`, `button2_icon` | Second footer link |
 
-An action needs both its text and its link. By default it looks like a link (`btn-link`);
-choose a Bootstrap button class such as `btn-primary` for a filled button. The existing
-Section style and Content style fields style the outer section and the card body.
-An absent image leaves the entire width for text; below the Bootstrap `md` breakpoint
-(768 px) the image appears above the text, regardless of its desktop position.
-Header, footer and alternative image text are translatable; layout choices are not.
+The image covers its area and is cropped as needed; its alternative text is the Page title.
+Without Page text and icon the image takes the full width.
+SVG markup is cleaned like an uploaded SVG (no scripts or external links; `<style>` elements
+are dropped); use `fill="currentColor"` to follow the text colour. A link needs both its text and its link;
+it is a plain link unless a Bootstrap button class such as `btn-primary` is set as its style.
+**Section style** styles the outer section, **Content style** styles the card itself
+(for a dark card use `text-bg-dark` and the like).
 
 ## Media
 

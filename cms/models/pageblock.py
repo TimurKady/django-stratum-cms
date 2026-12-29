@@ -59,8 +59,6 @@ class PageBlock(models.Model):
             "button1_text", "button1_link", "button1_style", "button1_icon",
             "button2_text", "button2_link", "button2_style", "button2_icon",
             "currency", "period", "plan_type",
-            "card_header_text", "card_footer_text", "image_alt_text",
-            "image_position", "image_width",
         }
         for key in keys:
             if key not in allowed_keys:
